@@ -1,0 +1,95 @@
+// The Shared cM Project table is typed in by hand, so these tests are mostly about catching a typo in it,
+// plus the two claims the chapter makes out loud: that a number never names one relationship, and that
+// relationships the same distance through the family cannot be told apart at all.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { SCP, consistentWith, groupsIn } from '../js/shared-cm.js';
+import { MATCHES, FILTERS, START_POOL, DATABASES } from '../js/case.js';
+
+test('every row of the table is internally consistent', () => {
+  assert.equal(SCP.length, 48, 'the report analysed 48 relationships');
+  for (const r of SCP) {
+    assert.ok(r.min <= r.avg, `${r.rel}: min above avg`);
+    assert.ok(r.avg <= r.max, `${r.rel}: avg above max`);
+    assert.ok(r.sd > 0, `${r.rel}: no spread`);
+    assert.ok(r.n > 0, `${r.rel}: no submissions`);
+  }
+  // Every row with min = 0 is one where a real pair shared nothing detectable — from third cousins out.
+  const zeros = SCP.filter(r => r.min === 0);
+  assert.ok(zeros.length > 20, 'most distant relationships should have a recorded zero');
+  assert.ok(zeros.every(r => r.avg > 0), 'averages exclude the zeros, so none should be zero');
+});
+
+test('relationships in one meiosis grouping share an expected amount, which is why they are confusable', () => {
+  const byGroup = new Map();
+  for (const r of SCP) {
+    if (r.grp == null) continue;
+    if (!byGroup.has(r.grp)) byGroup.set(r.grp, []);
+    byGroup.get(r.grp).push(r);
+  }
+  assert.ok(byGroup.size >= 9);
+  for (const [g, rows] of byGroup) {
+    const exp = new Set(rows.map(r => r.exp));
+    assert.equal(exp.size, 1, `grouping ${g} has more than one expected value`);
+  }
+});
+
+test('a shared-cM figure never names one relationship', () => {
+  for (const cm of [218, 141, 96, 73, 433, 866]) {
+    const hits = consistentWith(cm);
+    assert.ok(hits.length > 1, `${cm} cM resolved to a single relationship`);
+  }
+  // The chapter's case turns on 218 cM. It should be ambiguous across several distances, not just names.
+  const at218 = consistentWith(218);
+  assert.ok(at218.length >= 10, `218 cM: only ${at218.length} relationships`);
+  assert.ok(groupsIn(at218).length >= 3, '218 cM should span several distances through the family');
+});
+
+test('the ranking is a share of one, ordered, and only over relationships that recorded the figure', () => {
+  const hits = consistentWith(229);
+  const total = hits.reduce((s, h) => s + h.share, 0);
+  assert.ok(Math.abs(total - 1) < 1e-9, `shares summed to ${total}`);
+  for (let i = 1; i < hits.length; i++) assert.ok(hits[i - 1].share >= hits[i].share, 'out of order');
+  for (const h of hits) assert.ok(229 >= h.min && 229 <= h.max, `${h.rel} does not reach 229`);
+  // Second cousin averages 229 and is the commonest relationship in that part of the table, so it should
+  // come out on top. Before the submission-count weighting, a half great-great-aunt did — on 34 submissions
+  // against 4,172, purely because so few of them were recorded that the curve came out narrow.
+  assert.equal(hits[0].rel, 'Second cousin');
+  const rare = hits.find(h => h.rel.startsWith('Half great-great-aunt'));
+  assert.ok(rare && rare.share < hits[0].share / 10, 'a 34-submission relationship should not outrank it');
+});
+
+test('the extremes behave', () => {
+  assert.deepEqual(consistentWith(4000), [], 'nothing shares more than a parent');
+  const parent = consistentWith(3600);
+  assert.equal(parent.length, 1);
+  assert.equal(parent[0].rel, 'Parent / child');
+});
+
+test('the case list is a plausible one: ordered, led by a second cousin, two clusters', () => {
+  for (let i = 1; i < MATCHES.length; i++) {
+    assert.ok(MATCHES[i - 1].cm >= MATCHES[i].cm, 'match list out of order');
+    assert.ok(MATCHES[i].seg < MATCHES[i].cm, 'longest segment cannot exceed the total');
+  }
+  const top = consistentWith(MATCHES[0].cm).map(h => h.rel);
+  assert.ok(top.includes('Second cousin'), 'the top match should be in second-cousin territory');
+  for (const k of ['A', 'B']) {
+    assert.ok(MATCHES.filter(m => m.cluster === k).length >= 2, `cluster ${k} needs two matches to anchor`);
+  }
+});
+
+test('exactly two of the four databases could be searched', () => {
+  assert.equal(DATABASES.filter(d => d.allows).length, 2);
+  assert.equal(DATABASES.length, 4);
+});
+
+test('the narrowing falls monotonically to one person', () => {
+  let last = START_POOL;
+  for (const f of FILTERS) {
+    assert.ok(f.to < last, `${f.id} did not reduce the pool`);
+    assert.ok(f.cuts > 0 && f.cuts < 1);
+    last = f.to;
+  }
+  assert.equal(FILTERS.at(-1).to, 1);
+});

@@ -1,4 +1,409 @@
-// Placeholder while this chapter is built.
-export function mount(root) {
-  root.innerHTML = '<h2>Being built</h2><div class="card soon"><p>This chapter is still on the bench.</p></div>';
+// Chapter 6 — The match list. Two instruments: what a shared-cM number can and cannot tell you, and an
+// invented cold case worked by the real method, one step at a time, with the reader doing the narrowing.
+
+import { SCP, GROUPING, consistentWith, groupsIn } from '../shared-cm.js';
+import { SAMPLE, DATABASES, MATCHES, TAIL, CLUSTERS, FILTERS, START_POOL, SNAGS } from '../case.js';
+import { cite } from '../sources.js';
+
+export const title = 'The match list';
+
+// Instrument A's state: the number in the box. Instrument B's: which step, which databases were picked,
+// which matches have been read, and which filters are on.
+let cm = 218;
+let step = 0;
+let picked = new Set();
+let read = new Set();
+let filters = new Set();
+let root = null;
+
+const MAX_CM = 3720;
+const fmt = n => n.toLocaleString();
+
+// The presets are the numbers worth knowing: a sibling, the middle of the first-cousin range, the number
+// this chapter's case turns on, and the one where almost nothing can be said.
+const PRESETS = [
+  { cm: 2613, why: 'a full sibling' },
+  { cm: 866, why: 'the first-cousin average' },
+  { cm: 400, why: 'where it gets hard' },
+  { cm: 218, why: 'this chapter’s case' },
+  { cm: 73, why: 'a third cousin' },
+];
+
+function drawLookup() {
+  const el = root.querySelector('#lookup');
+  const hits = consistentWith(cm);
+  const grps = groupsIn(hits);
+  const top = hits.slice(0, 8);
+  const rest = hits.length - top.length;
+
+  el.innerHTML = `
+    <div class="cmrow">
+      <label for="cmin">Shared DNA</label>
+      <input type="number" id="cmin" min="0" max="${MAX_CM}" step="1" value="${cm}">
+      <span class="cmunit">cM</span>
+    </div>
+    <input type="range" id="cmrange" class="cmslide" min="0" max="${MAX_CM}" step="1" value="${cm}"
+      aria-label="shared centimorgans">
+    <div class="preset-row">
+      ${PRESETS.map(p => `<button class="btn small" type="button" data-cm="${p.cm}"
+        aria-pressed="${cm === p.cm}">${fmt(p.cm)} — ${p.why}</button>`).join('')}
+    </div>
+
+    ${hits.length === 0 ? `
+      <p class="qsay"><b>No recorded relationship shares this much.</b> ${cm > MAX_CM - 1
+    ? 'Above about 3,720 cM you are looking at the same person twice, or identical twins.'
+    : 'The project collected nothing at this figure — which does not make it impossible, only unrecorded.'}</p>`
+    : `
+      <p class="qsay"><b>${hits.length} recorded relationship${hits.length === 1 ? '' : 's'}</b>
+        shared ${fmt(cm)} cM${hits.length > 1
+    ? `, and they fall into <b>${grps.length || 1} genuinely different distance${grps.length === 1 ? '' : 's'}</b> from you.`
+    : '.'}</p>
+      <div class="relrows">
+        ${top.map(h => `
+          <div class="relrow">
+            <span class="relname">${h.rel}${h.grp ? `<small>${GROUPING[h.grp]}</small>` : ''}</span>
+            <span class="relbar"><b style="--w:${(h.share * 100).toFixed(1)}%"></b></span>
+            <span class="relnum">${h.min}–${h.max}<small>avg ${h.avg}</small></span>
+          </div>`).join('')}
+      </div>
+      ${rest > 0 ? `<p class="read small">and ${rest} more, all rarer shapes of the same distances.</p>` : ''}`}
+
+    <p class="read">The bar combines two things: how typical ${fmt(cm)} cM is for that relationship, and
+      how many pairs of that kind were submitted in the first place — because the rarest relationships here
+      also have the narrowest recorded ranges, having been submitted a few dozen times, and without the
+      second term they float to the top of every list. It is a way of ordering the list, not a probability
+      that the relationship is the right one.</p>
+    <p class="read">${grps.length > 1 ? `This is the problem in one picture. Everything in a group is the
+      same number of steps through the family and shares the same amount on average, so no amount of DNA
+      will separate them. A grandparent and a half sibling are the same number.`
+    : 'Even where one distance fits, the names inside it are interchangeable as far as the DNA is concerned.'}</p>
+    ${cite('shared-cm-v4')}`;
+
+  el.querySelector('#cmin').addEventListener('input', e => {
+    const v = Math.max(0, Math.min(MAX_CM, Math.round(Number(e.target.value) || 0)));
+    cm = v;
+    drawLookup();
+    root.querySelector('#cmin').focus();
+  });
+  el.querySelector('#cmrange').addEventListener('input', e => {
+    cm = Number(e.target.value);
+    drawLookup();
+    root.querySelector('#cmrange').focus();
+  });
+  for (const b of el.querySelectorAll('[data-cm]')) {
+    b.addEventListener('click', () => { cm = Number(b.dataset.cm); drawLookup(); });
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Instrument B: the case, as a stepper.
+
+const STEPS = [
+  { id: 'sample', title: 'The sample' },
+  { id: 'codis', title: 'The police database' },
+  { id: 'snp', title: 'Reading it again' },
+  { id: 'upload', title: 'Where you can search' },
+  { id: 'matches', title: 'The match list' },
+  { id: 'trees', title: 'Two trees' },
+  { id: 'narrow', title: 'Narrowing' },
+  { id: 'confirm', title: 'Confirmation' },
+];
+
+const poolAfter = () => {
+  let n = START_POOL;
+  for (const f of FILTERS) if (filters.has(f.id)) n = f.to;
+  return n;
+};
+
+function body() {
+  const s = STEPS[step];
+
+  if (s.id === 'sample') {
+    return `
+      <p>${SAMPLE.what}. The laboratory reads the standard forensic markers and gets ${SAMPLE.profile}:
+        one person, male, nobody else's DNA mixed in. That is the good case. A mixture of two people would
+        have ended this chapter at the first step.</p>
+      <p class="read">A forensic profile is ${SAMPLE.str} short repeating stretches of DNA, chosen because
+        they vary a lot between people and survive in bad samples. It is enough to say whether two samples
+        came from the same person, and almost nothing else. It carries no health information and is not a
+        genome.</p>`;
+  }
+
+  if (s.id === 'codis') {
+    return `
+      <p>The profile goes into the national offender database. If this man has been convicted of a
+        qualifying offence, it ends here, today.</p>
+      <p class="hit">No match.</p>
+      <p class="read">That is the ordinary outcome, and it is where tens of thousands of cases have stopped
+        for decades: roughly 242,000 unsolved homicides and 40,000 sets of unidentified remains in the
+        United States alone. Those markers are also nearly useless for finding a <em>relative</em> — with
+        twenty of them you can reliably recognise a parent, a child or a sibling, and that is the end of
+        the reach.</p>
+      <p class="read">So the question changes. Not “is this man in a police database?” but “is anybody he
+        is related to in <em>any</em> database?”</p>`;
+  }
+
+  if (s.id === 'snp') {
+    return `
+      <p>The sample is sent to a private laboratory and read again, differently. Instead of twenty markers,
+        about ${fmt(SAMPLE.snp)} single-letter positions scattered across the genome — the same kind of
+        reading a consumer ancestry test does.</p>
+      <div class="two">
+        <div><b>${SAMPLE.str}</b><span>markers in the police profile. Enough to recognise a sibling.</span></div>
+        <div><b>${fmt(SAMPLE.snp)}</b><span>positions in the genealogy profile. Enough to recognise a third
+          cousin, eight steps away through the family.</span></div>
+      </div>
+      <p class="read">This is the whole technical leap, and it is not subtle: it is the difference between
+        a fingerprint and a family. The same shift also means the profile now carries ancestry and health
+        information that the forensic one never did, which is why the rules around it are argued about.</p>
+      <p class="read">Chapter 7 is about what you can read this from — because “a swab from an object” is
+        doing a lot of work in this sentence, and a rootless hair takes picograms and an entirely different
+        laboratory.</p>`;
+  }
+
+  if (s.id === 'upload') {
+    const ok = DATABASES.filter(d => d.allows).length;
+    const chosen = DATABASES.filter(d => picked.has(d.name));
+    const wrong = chosen.filter(d => !d.allows);
+    const right = chosen.filter(d => d.allows);
+    return `
+      <p>Now choose where to search. Pick the databases you think could be searched in 2026.</p>
+      <div class="dbs">
+        ${DATABASES.map(d => `
+          <button class="db" type="button" data-db="${d.name}" aria-pressed="${picked.has(d.name)}">
+            <span class="dbname">${d.name}</span>
+            <span class="dbsize">${d.size}</span>
+            ${picked.has(d.name) ? `<span class="dbverdict ${d.allows ? 'yes' : 'no'}">
+              ${d.allows ? 'Searchable' : 'Not permitted'}</span>
+              <span class="dbnote">${d.note.replace(/\s+/g, ' ')}</span>` : ''}
+          </button>`).join('')}
+      </div>
+      ${picked.size === DATABASES.length ? `
+        <p class="qsay"><b>Two of four.</b> ${right.length === ok && wrong.length === 0 ? '' : ''}
+          The two biggest databases in the world are closed to this, and the whole method runs on the two
+          that are left — somewhere between three and four million people, out of the tens of millions who
+          have tested.</p>
+        <p class="read">The August 2025 change is the one that stung. Ancestry was never a matching
+          database for police, but it is where the <em>records</em> are — the censuses, the newspapers, the
+          grave listings — and building a family tree is what this method mostly is. A Toronto cold-case
+          detective put it plainly: every public library can buy that data, and every person in the world
+          has access to it except police officers.</p>
+        ${cite('ancestry-le', 'gedmatch-privacy')}`
+    : '<p class="read small">Pick all four to see what each one allowed.</p>'}`;
+  }
+
+  if (s.id === 'matches') {
+    return `
+      <p>The profile is uploaded, and overnight it is compared against every profile in both databases.
+        This is what comes back. Tap a match to see what a genealogist does with it.</p>
+      <div class="mlist">
+        ${MATCHES.map((m, i) => `
+          <button class="mrow" type="button" data-m="${i}" aria-pressed="${read.has(i)}">
+            <span class="mn">${i + 1}</span>
+            <span class="malias">${m.alias}${m.cluster ? `<i class="clu c-${m.cluster}"></i>` : ''}</span>
+            <span class="mcm">${m.cm}<small>cM</small></span>
+            <span class="mseg">${m.seg} cM<small>longest</small></span>
+            ${read.has(i) ? `<span class="msays">${m.says.replace(/\s+/g, ' ')}</span>` : ''}
+          </button>`).join('')}
+      </div>
+      <p class="mtail">${TAIL.near.count} more between ${TAIL.near.from} and ${TAIL.near.to} cM —
+        fourth and fifth cousins, mostly ignored.<br>
+        ${TAIL.far.count} more between ${TAIL.far.from} and ${TAIL.far.to} cM. Below about 10 cM a shared
+        stretch is as likely to be coincidence as inheritance. Noise.</p>
+      <p class="read">Nobody on this list is a suspect. Not one of them has done anything, and most of them
+        have never heard of the case or of each other. The top match is a second cousin: someone whose
+        great-grandparents were the same as this man's great-grandparents, and who has very probably never
+        met him.</p>
+      <p class="read">Notice that two of them share a surname with two others. That is the opening.</p>
+      ${cite('doj-fgg-2019')}`;
+  }
+
+  if (s.id === 'trees') {
+    return `
+      <p>The named matches fall into two clusters that have no surnames in common. Each cluster is built
+        <em>upwards</em> from documents — births, marriages, deaths, censuses — until the people in it
+        meet at one couple.</p>
+      <div class="trees">
+        ${Object.entries(CLUSTERS).map(([k, c]) => `
+          <div class="tree t-${k}">
+            <b>${c.name}</b>
+            <span>${MATCHES.filter(m => m.cluster === k).map(m => m.alias).join(' · ')}</span>
+            <i>↓</i>
+            <span class="couple">${c.couple}</span>
+          </div>`).join('')}
+      </div>
+      <p class="qsay">Then both couples are worked <b>downwards</b> instead, through every child and
+        grandchild and great-grandchild, living and dead. The man the sample came from is the person who
+        descends from <em>both</em>.</p>
+      <p class="read">That is the entire trick, and it is why this is genealogy rather than genetics. The
+        DNA told you which two families to build. It will not tell you which person, and from here the work
+        is in record offices.</p>
+      <p class="read">How much work depends entirely on how close the best match was. A first cousin means
+        a shared grandparent couple and a handful of grandchildren: days. A second cousin, as here, means
+        two great-grandparent couples: weeks to months. In one Toronto case the best match was a third
+        cousin, the tree reached about 8,000 people, and it took two years to get back to the
+        great-grandparents and another year to an arrest.</p>`;
+  }
+
+  if (s.id === 'narrow') {
+    const n = poolAfter();
+    const pct = Math.max(0.6, (n / START_POOL) * 100);
+    return `
+      <p>Descending from both couples gives a pool of living relatives. Now apply the ordinary facts any
+        investigation already has. Switch them on in order.</p>
+      <div class="poolbox">
+        <div class="poolbar"><b style="--w:${pct.toFixed(2)}%"></b></div>
+        <p class="poolnum"><b>${n}</b> ${n === 1 ? 'person' : 'people'} left
+          <small>of ${START_POOL} to begin with</small></p>
+      </div>
+      <div class="filters">
+        ${FILTERS.map((f, i) => {
+    const prior = FILTERS.slice(0, i).every(p => filters.has(p.id));
+    return `<button class="filt" type="button" data-f="${f.id}" ${prior ? '' : 'disabled'}
+            aria-pressed="${filters.has(f.id)}">
+            <span class="fl">${f.label}</span>
+            <span class="fs">${f.sub}</span>
+            <span class="fc">−${Math.round(f.cuts * 100)}%</span>
+          </button>`;
+  }).join('')}
+      </div>
+      ${filters.size === FILTERS.length ? `
+        <p class="qsay"><b>One person.</b> From 850 to one, using nothing but where somebody lives, roughly
+          when they were born, and that they are male.</p>
+        <p class="read">This arithmetic is from the paper that showed the method would work on almost
+          anybody. Its authors projected that about 60% of searches for a person of European descent in the
+          United States would already turn up a third cousin or closer — and that a database holding 2% of
+          that population would find one for virtually everybody in it. Their conclusion was not that the
+          genetics is hard. It was that the genetics is the easy part: “the main barrier is not finding a
+          match or pruning the search space.”</p>
+        ${cite('erlich-2018')}`
+    : '<p class="read small">Each filter is the paper’s own figure for how much of the pool it removes.</p>'}`;
+  }
+
+  // confirm
+  return `
+    <p>One name. At this point the genetic genealogy is finished and, in US federal practice, it is treated
+      as a tip and nothing more — kept out of the warrant application entirely. It is not evidence and has
+      never been offered as evidence.</p>
+    <p>What happens next is ordinary police work: something the man discarded is collected, or a warrant is
+      obtained for a cheek swab. Then the laboratory runs the original twenty-marker comparison — the one
+      that failed at the second step of this chapter, because there was nothing to compare against.</p>
+    <p class="hit ok">Same profile.</p>
+    <p class="read">That comparison is what goes to a court, and the number attached to it is
+      astronomical — in the Idaho case, the profile was reported as octillions of times more likely to have
+      come from the defendant than from an unrelated person. The genealogy produced a name to test. The
+      test is the old method, unchanged.</p>
+    <p class="read">It is worth being exact about who made this possible. Not the man. Ten or so of his
+      cousins, who tested for their own reasons, ticked a box most of them will not remember ticking, and
+      thereby made every one of their relatives findable — including relatives not yet born. There is no
+      way to consent to that on anyone's behalf, and no way to withdraw it for them.</p>
+    ${cite('kohberger-order-2025')}`;
+}
+
+function drawCase() {
+  const el = root.querySelector('#case');
+  el.innerHTML = `
+    <ol class="steps">
+      ${STEPS.map((s, i) => `<li class="${i === step ? 'on' : i < step ? 'done' : ''}">
+        <button type="button" data-s="${i}">${s.title}</button></li>`).join('')}
+    </ol>
+    <div class="stepbody">
+      <h4>${step + 1}. ${STEPS[step].title}</h4>
+      ${body()}
+    </div>
+    <div class="stepnav">
+      <button class="btn small" type="button" id="prev" ${step === 0 ? 'disabled' : ''}>Back</button>
+      <button class="btn small" type="button" id="next"
+        ${step === STEPS.length - 1 ? 'disabled' : ''}>Next</button>
+    </div>`;
+
+  for (const b of el.querySelectorAll('[data-s]')) {
+    b.addEventListener('click', () => { step = Number(b.dataset.s); drawCase(); });
+  }
+  el.querySelector('#prev').addEventListener('click', () => { step = Math.max(0, step - 1); drawCase(); });
+  el.querySelector('#next').addEventListener('click', () => {
+    step = Math.min(STEPS.length - 1, step + 1);
+    drawCase();
+  });
+  for (const b of el.querySelectorAll('[data-db]')) {
+    b.addEventListener('click', () => { picked.add(b.dataset.db); drawCase(); });
+  }
+  for (const b of el.querySelectorAll('[data-m]')) {
+    b.addEventListener('click', () => {
+      const i = Number(b.dataset.m);
+      if (read.has(i)) read.delete(i); else read.add(i);
+      drawCase();
+    });
+  }
+  for (const b of el.querySelectorAll('[data-f]')) {
+    b.addEventListener('click', () => {
+      const id = b.dataset.f;
+      if (filters.has(id)) {
+        // Turning one off turns off everything after it, so the count never shows an impossible order.
+        const from = FILTERS.findIndex(f => f.id === id);
+        for (const f of FILTERS.slice(from)) filters.delete(f.id);
+      } else {
+        filters.add(id);
+      }
+      drawCase();
+    });
+  }
+}
+
+export function mount(el) {
+  root = el;
+  cm = 218;
+  step = 0;
+  picked = new Set();
+  read = new Set();
+  filters = new Set();
+
+  root.innerHTML = `
+    <h2>The match list</h2>
+    <p class="intro">Chapter 5 showed how DNA moves between people. This one is about what that makes
+      findable. A number of shared centimorgans is the only thing a database gives you about a stranger,
+      and the first instrument here is about how little that number says on its own. The second is a cold
+      case, invented, worked by the method exactly as it is really done.</p>
+
+    <section class="card inst">
+      <h3>What does a number mean?</h3>
+      <p>Type in an amount of shared DNA and see every relationship that has actually been recorded at that
+        figure, from 55,418 comparisons between people who already knew how they were related.</p>
+      <div id="lookup"></div>
+    </section>
+
+    <section class="card inst">
+      <h3>A case</h3>
+      <p>Nothing below is real. There is no victim, no offender and no family — the names were invented for
+        this page and the case has no town and no date. What is real is the method: every step, every
+        threshold, which databases could be searched in 2026 and which could not, and how far a pool of
+        candidates falls when you filter it.</p>
+      <div id="case"></div>
+    </section>
+
+    <section class="card inst">
+      <h3>What goes wrong</h3>
+      <p>The walkthrough above is a case that works. Most do not, and the ways they fail are documented.</p>
+      <div class="snags">
+        ${SNAGS.map(s => `
+          <div class="snag">
+            <b>${s.what}</b>
+            <span>${s.real.replace(/\s+/g, ' ')}</span>
+          </div>`).join('')}
+      </div>
+      <p class="read small">Roughly ${fmt(SCP.length)} relationship types have been catalogued by shared DNA
+        and not one of them can be identified from the number alone. Everything above rests on that: the
+        DNA narrows, and people do the rest.</p>
+    </section>
+  `;
+
+  drawLookup();
+  drawCase();
+}
+
+export function leave() {
+  root = null;
+  picked = new Set();
+  read = new Set();
+  filters = new Set();
 }

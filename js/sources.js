@@ -99,6 +99,26 @@ export const SOURCES = {
     what: 'Pálsson et al., “Complete human recombination maps”, Nature 639, 700–707 (2025)',
     url: 'https://doi.org/10.1038/s41586-024-08450-5',
   },
+  'erlich-2018': {
+    what: 'Erlich et al., “Identity inference of genomic data using long-range familial searches”, Science 362, 690–694 (2018)',
+    url: 'https://doi.org/10.1126/science.aau4832',
+  },
+  'kohberger-order-2025': {
+    what: 'State v. Kohberger, Idaho district court order on the motion to suppress genetic information, 19 February 2025 — a court’s own account of every step of the method',
+    url: 'https://coi.isc.idaho.gov/docs/CR01-24-31665/2025/021925-Order-Defendants-Motion-Suppress-Genetic-Information.pdf',
+  },
+  'doj-fgg-2019': {
+    what: 'US Department of Justice, Interim Policy on Forensic Genetic Genealogical DNA Analysis and Searching (2019)',
+    url: 'https://www.justice.gov/olp/page/file/1204386/download',
+  },
+  'gedmatch-privacy': {
+    what: 'GEDmatch, Privacy and Security — the four settings and what each one permits',
+    url: 'https://www.gedmatch.com/privacy-security/',
+  },
+  'ancestry-le': {
+    what: 'Ancestry, Privacy Center — “Law enforcement, or anyone working on their behalf, cannot use Ancestry’s DNA tools, family trees, record collections, or any part of our platform”',
+    url: 'https://www.ancestry.com/c/privacy-center',
+  },
   'shared-cm-v4': {
     what: 'Bettinger, The Shared cM Project, Version 4.0 (March 2020) — 60,000 submitted comparisons between people with known relationships',
     url: 'https://thegeneticgenealogist.com/wp-content/uploads/2020/03/Shared-cM-Project-Version-4.pdf',
