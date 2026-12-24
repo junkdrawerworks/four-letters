@@ -194,6 +194,17 @@ await page.fill('#cmin', '99999');
 await page.press('#cmin', 'Tab');
 assert.equal(await page.inputValue('#cmin'), '3720', 'a number past the top of the scale was not brought back to it');
 
+// Every slider on the site is a 44px tap target, which is the call chapter 1 made and chapters 5 and 6 then
+// missed: both of theirs were the browser's own 16px.
+for (const id of ['half-of-each', 'match-list', 'thread']) {
+  await page.click(`a[href="#${id}"]`);
+  await page.waitForFunction(i => document.getElementById('stage').dataset.chapter === i
+    && document.querySelector('#stage input[type="range"]'), id);
+  const short = await page.$$eval('#stage input[type="range"]',
+    els => els.map(e => [e.id, Math.round(e.getBoundingClientRect().height)]).filter(([, h]) => h < 44));
+  assert.deepEqual(short, [], `a slider in chapter ${id} is under 44px tall`);
+}
+
 // Chapter 1's zoom is the whole instrument, so it gets the column it sits in rather than a slice of it. A
 // `.controls` rule written for another chapter once made the label a flex item, and the input's `width: 100%`
 // then resolved against the label's own 133px — at every width, desktop included.
