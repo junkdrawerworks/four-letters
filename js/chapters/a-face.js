@@ -1,4 +1,199 @@
-// Placeholder while this chapter is built.
-export function mount(root) {
-  root.innerHTML = '<h2>Being built</h2><div class="card soon"><p>This chapter is still on the bench.</p></div>';
+// Chapter 8 — The face it won't give you. Prediction of appearance from DNA, in the numbers its own
+// authors publish, and then the list of things it does not do at all.
+//
+// This chapter deliberately contains no predictor. The eye and hair coefficients are published and could
+// be implemented; the manual over them reserves all rights, so they are left alone and the official tool
+// is linked instead. It would also be the wrong page: a working toy here would teach that the thing works.
+
+import { TRAITS, TEST_SET, CANNOT, INCIDENTS } from '../phenotype.js';
+import { cite } from '../sources.js';
+
+export const title = 'The face it won’t give you';
+
+let trait = 'eye';
+let showInter = false;
+let root = null;
+
+const pct = v => `${Math.round(v * 100)}%`;
+
+function drawBoard() {
+  const el = root.querySelector('#board');
+  const t = TRAITS[trait];
+  el.innerHTML = `
+    <div class="preset-row">
+      ${Object.entries(TRAITS).map(([k, v]) => `<button class="btn" type="button" data-tr="${k}"
+        aria-pressed="${k === trait}">${v.name}</button>`).join('')}
+    </div>
+
+    <div class="pboard">
+      <div class="phead"><span></span><span>Ranks pairs right</span><span>Finds the people who have it</span></div>
+      ${t.rows.map(r => `
+        <div class="prow pv-${r.verdict}">
+          <span class="pcat">${r.cat}</span>
+          <span class="pbar">
+            <span class="ptrack"><b class="pfill auc" style="--w:${(r.auc * 100).toFixed(0)}%"></b></span>
+            <em>${r.auc.toFixed(2)}</em>
+          </span>
+          <span class="pbar">
+            <span class="ptrack"><b class="pfill sens" style="--w:${(r.sens * 100).toFixed(0)}%"></b></span>
+            <em>${pct(r.sens)}</em>
+          </span>
+        </div>`).join('')}
+    </div>
+    <p class="read">${t.note.replace(/\s+/g, ' ')}</p>
+    <p class="read small">Built and measured on ${t.n.toLocaleString()} people.</p>`;
+
+  for (const b of el.querySelectorAll('[data-tr]')) {
+    b.addEventListener('click', () => { trait = b.dataset.tr; drawBoard(); });
+  }
+}
+
+function drawPeople() {
+  const el = root.querySelector('#people');
+  const { n, eye } = TEST_SET;
+  // 194 marks: right, wrong, and — when asked — the 33 whose eyes were intermediate, every one of them
+  // called wrong. The intermediate 33 are a subset of the 39 wrong, so they are drawn over them.
+  const wrong = n - eye.right;
+  const marks = [];
+  for (let i = 0; i < n; i++) {
+    if (i < eye.inter.n) marks.push(showInter ? 'inter' : 'wrong');
+    else if (i < wrong) marks.push('wrong');
+    else marks.push('right');
+  }
+  el.innerHTML = `
+    <div class="people">${marks.map(m => `<i class="person ${m}"></i>`).join('')}</div>
+    <div class="plegend">
+      <span><i class="person right"></i> called correctly — ${eye.right} of ${n}</span>
+      <span><i class="person wrong"></i> called wrong — ${wrong}</span>
+      ${showInter ? `<span><i class="person inter"></i> intermediate eyes — ${eye.inter.n}, none correct</span>` : ''}
+    </div>
+    <div class="preset-row">
+      <button class="btn small" type="button" id="hl" aria-pressed="${showInter}">
+        ${showInter ? 'Hide' : 'Show'} the intermediate eyes</button>
+    </div>
+    <p class="read">${showInter
+      ? `Every one of the ${eye.inter.n} people with intermediate eyes was called wrong: ${eye.inter.blue}
+         were called blue and ${eye.inter.brown} brown. They are not spread through the errors — they are
+         almost all of them. Take them out and the same model is right 96% of the time.`
+      : `Eighty per cent correct. That is the number that gets quoted, and it is true. Now ask which
+         twenty per cent.`}</p>`;
+  el.querySelector('#hl').addEventListener('click', () => { showInter = !showInter; drawPeople(); });
+}
+
+export function mount(el) {
+  root = el;
+  trait = 'eye';
+  showInter = false;
+
+  root.innerHTML = `
+    <h2>The face it won’t give you</h2>
+    <p class="intro">Chapter 6 found a stranger through their cousins. This chapter is about the other
+      promise made on the same programmes: that the DNA itself will describe the person — eyes, hair,
+      skin, a face. Some of that is real. The part everybody pictures is not, and the gap between the two
+      is the most instructive thing on this page.</p>
+
+    <section class="card inst">
+      <h3>What it gets right, measured honestly</h3>
+      <p>There are two numbers for any predictor and they tell different stories. The first asks: shown
+        one person who has the trait and one who doesn’t, how often does the model rank them the right way
+        round? That is the number that gets published. The second asks: of the people who actually have
+        this trait, how many does it find? That is the number that matters, and it is usually further
+        down the page.</p>
+      <div id="board"></div>
+      ${cite('hirisplex-manual')}
+    </section>
+
+    <section class="card inst">
+      <h3>One hundred and ninety-four people</h3>
+      <p>The fairest test the authors ran: 194 people in the United States, used in no part of building
+        or checking the model. Each mark is one person, and their eye colour.</p>
+      <div id="people"></div>
+      <p class="read">Hair came out at 77% and skin at 91% on a three-point scale — but only 80% on the
+        five-point one, where 32 of the errors are pale shades confused with other pale shades. Averages
+        hide which questions a model cannot answer at all.</p>
+      ${cite('hirisplex-manual')}
+    </section>
+
+    <section class="card inst">
+      <h3>Why this page has no predictor in it</h3>
+      <p>Everything above describes a real, working, published system, and the coefficients that drive it
+        are in a supplementary file anyone can download. This page does not reproduce them: the manual
+        over them reserves all rights, and asking first is cheaper than assuming. The official tool is a
+        search away and runs in your browser too.</p>
+      <p class="read">It would also teach the wrong lesson. A working box that turns letters into an eye
+        colour makes the thing look solved. The honest subject is the table above — and the list below.</p>
+    </section>
+
+    <section class="card inst">
+      <h3>What it will not give you</h3>
+      <div class="cannots">
+        ${CANNOT.map(c => `
+          <div class="cannot">
+            <h4>${c.trait}</h4>
+            <p class="cbest">${c.best}</p>
+            <p class="read">${c.why.replace(/\s+/g, ' ')}</p>
+            ${c.quote ? `<blockquote class="cq">${c.quote.replace(/\s+/g, ' ')}
+              <cite>— ${c.who}</cite></blockquote>` : ''}
+            ${c.cites ? cite(...c.cites) : ''}
+          </div>`).join('')}
+      </div>
+    </section>
+
+    <section class="card inst">
+      <h3>The face, specifically</h3>
+      <p>Facial shape is strongly heritable. Families look alike; identical twins look very alike. None of
+        that is in dispute, and it is exactly what makes the claim sound reasonable.</p>
+      <p>What heritability does not give you is prediction. The variation is spread across an enormous
+        number of positions, each contributing almost nothing, and the best study so far — 253 leading
+        positions across 514 facial measurements — accounts for under a tenth of it. Against that, sex
+        alone explains 13% of facial shape and ancestry alone explains 10%.</p>
+      <p class="read">Which means a predicted face is mostly those two things. When one group claimed in
+        2017 to have identified people from their genomes by predicting their faces, voices and heights,
+        a reanalysis found that a plain look-up of age, sex and self-reported ethnicity did the same job
+        slightly better — and that of the height prediction’s accuracy, about four-fifths came from the
+        sex markers and most of the rest from ancestry. Its verdict: “It is like the author needed to get
+        to the supermarket and decided to build a spacecraft to make the trip.”</p>
+      ${cite('erlich-2017', 'hallgrimsson-2014')}
+    </section>
+
+    <section class="card inst">
+      <h3>Two things that happened</h3>
+      ${INCIDENTS.map(i => `
+        <div class="incident">
+          <h4>${i.where}</h4>
+          <p class="iwhen">${i.when}</p>
+          <p>${i.what.replace(/\s+/g, ' ')}</p>
+          <p class="read">${i.why.replace(/\s+/g, ' ')}</p>
+          ${cite(...i.cites)}
+        </div>`).join('')}
+      <p class="read">There is a last thing worth saying plainly, because it is hard to find out. Nobody
+        has independently audited how often these composites are wrong. The company that makes them
+        publishes dozens of cases where an identification was later made and offers them as the evidence —
+        but that is a set chosen after the fact, from the cases that worked. The Edmonton composite’s
+        accuracy will never be known, because nobody was ever identified.</p>
+      ${cite('intercept-2025')}
+    </section>
+
+    <section class="card inst">
+      <h3>Where that leaves it</h3>
+      <p>Prediction from DNA is a real investigative tool with a narrow edge. It can say this person had
+        brown eyes, or red hair, or dark skin, with genuine confidence; it earns its keep most clearly on
+        unidentified remains, where any description at all is better than none. It is a lead, never an
+        identification.</p>
+      <p>Everything beyond colour is either weak or absent. And the one trait that works best — age — is
+        not read from the sequence at all, but from marks laid on top of it.</p>
+      <p class="read">Chapter 6 and this chapter answer the same question from opposite ends. Asked who
+        left this DNA, genealogy says: not this person, but somebody related to them, here is the family
+        it came from. Prediction says: somebody who looks roughly like this. One of those narrowed a pool
+        of 850 to one. The other describes, as a chief of police put it about his own force’s composite,
+        way too many people.</p>
+    </section>
+  `;
+
+  drawBoard();
+  drawPeople();
+}
+
+export function leave() {
+  root = null;
 }

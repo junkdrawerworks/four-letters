@@ -123,6 +123,42 @@ export const SOURCES = {
     what: 'Pinhasi et al., “Optimal ancient DNA yields from the inner ear part of the human petrous bone”, PLoS ONE 10(6), e0129102 (2015)',
     url: 'https://doi.org/10.1371/journal.pone.0129102',
   },
+  'hirisplex-manual': {
+    what: 'HIrisPlex-S User Manual v2.0, Erasmus MC Department of Genetic Identification — the system’s own reported accuracy, including the intermediate eye row',
+    url: 'https://hirisplex.erasmusmc.nl/pdf/hirisplex.erasmusmc.nl.pdf',
+  },
+  'spritz-nij': {
+    what: 'Spritz, “Genetic Basis of Human Facial Morphology”, final technical report to the US National Institute of Justice, document 311660',
+    url: 'https://www.ojp.gov/pdffiles1/nij/grants/311660.pdf',
+  },
+  'hallgrimsson-2014': {
+    what: 'Hallgrímsson et al., “Let’s face it — complex traits are just not that simple”, PLoS Genetics 10(11), e1004724 (2014)',
+    url: 'https://doi.org/10.1371/journal.pgen.1004724',
+  },
+  'erlich-2017': {
+    what: 'Erlich, “Major flaws in ‘Identification of individuals by trait prediction using whole-genome sequencing data’”, bioRxiv 185330 (2017)',
+    url: 'https://doi.org/10.1101/185330',
+  },
+  'eff-2024': {
+    what: 'Electronic Frontier Foundation, “Cops running DNA-manufactured faces through face recognition”, 22 March 2024',
+    url: 'https://www.eff.org/deeplinks/2024/03/cops-running-dna-manufactured-faces-through-face-recognition-tornado-bad-ideas',
+  },
+  'edmonton-2022': {
+    what: 'CBC News, “Edmonton police issue apology for controversial use of DNA phenotyping”, 6 October 2022',
+    url: 'https://www.cbc.ca/news/canada/edmonton/edmonton-police-issue-apology-for-controversial-use-of-dna-phenotyping-1.6608457',
+  },
+  'intercept-2025': {
+    what: 'The Intercept, “Police are using DNA to generate suspects’ faces”, 2 February 2025 — on how the composites that get published are chosen',
+    url: 'https://theintercept.com/2025/02/02/forensic-dna-phenotyping-parabon-nanolabs-police/',
+  },
+  'pospiech-2018': {
+    what: 'Pośpiech et al., “Towards broadening forensic DNA phenotyping beyond pigmentation: improving the prediction of head hair shape from DNA”, Forensic Science International: Genetics 37, 241–251 (2018)',
+    url: 'https://doi.org/10.1016/j.fsigen.2018.08.017',
+  },
+  'horvath-clock': {
+    what: 'Horvath & Raj, “DNA methylation-based biomarkers and the epigenetic clock theory of ageing”, Nature Reviews Genetics 19, 371–384 (2018)',
+    url: 'https://doi.org/10.1038/s41576-018-0004-3',
+  },
   'bherer-2017': {
     what: 'Bhérer, Campbell & Auton, “Refined genetic maps reveal sexual dimorphism in human meiotic recombination”, Nature Communications 8, 14994 (2017)',
     url: 'https://doi.org/10.1038/ncomms14994',
