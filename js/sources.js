@@ -128,7 +128,7 @@ export const SOURCES = {
     url: 'https://hirisplex.erasmusmc.nl/pdf/hirisplex.erasmusmc.nl.pdf',
   },
   'spritz-nij': {
-    what: 'Spritz, “Genetic Basis of Human Facial Morphology”, final technical report to the US National Institute of Justice, document 311660',
+    what: 'Spritz, “Genetic Analysis of Facial Shape and Appearance”, final technical report to the US National Institute of Justice, document 311660',
     url: 'https://www.ojp.gov/pdffiles1/nij/grants/311660.pdf',
   },
   'hallgrimsson-2014': {

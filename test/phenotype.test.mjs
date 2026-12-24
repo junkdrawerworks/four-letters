@@ -88,3 +88,25 @@ test('the Edmonton quotation is the one both sources print', async () => {
   assert.doesNotMatch(close, /way too many/, 'the chapter still closes on the invented quotation');
   assert.ok(close.includes('far too broad a characterization'), 'the chapter should close on the real one');
 });
+
+test('the face entry carries only figures its sources print', async () => {
+  // Four figures sat on this entry and in chapter 8 under a citation to the NIJ report: 2.25–7.89% of
+  // facial variation, 514 measurements, 253 lead positions, and sex and ancestry "alone". None of the
+  // first three is in that report or in the other source cited beside it, and the only percentages
+  // anywhere in the report are 28, 40, 50, 67, 70 and 90. They are gone.
+  const face = CANNOT[0];
+  const chapter = (await readFile(new URL('../js/chapters/a-face.js', import.meta.url), 'utf8'))
+    .replace(/\s+/g, ' ');
+  for (const gone of ['2.25', '7.89', '514', '253 lead', '253 leading']) {
+    assert.ok(!`${face.best} ${face.why}`.includes(gone), `the face entry is back to quoting ${gone}`);
+    assert.ok(!chapter.includes(gone), `chapter 8 is back to quoting ${gone}`);
+  }
+  // The 13% and 10% are real, but Hallgrímsson et al. 2014 gives each one conditioned on the other:
+  // "Sexual dimorphism (when taking ancestry into account) explains 13% of the total shape variation in
+  // the face, while ancestry (when taking sex into account) explains 10%." Neither is "alone".
+  for (const text of [face.why.replace(/\s+/g, ' '), chapter]) {
+    if (/13%/.test(text)) assert.doesNotMatch(text, /(sex|ancestry) alone/, 'neither figure is “alone”');
+  }
+  // The quotation beside them is in the report, and is quoted to the end of its sentence.
+  assert.match(face.quote.replace(/\s+/g, ' '), /and thus are far from any reliable application\.$/);
+});

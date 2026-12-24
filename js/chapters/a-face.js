@@ -144,9 +144,10 @@ export function mount(el) {
       <p>Facial shape is strongly heritable. Families look alike; identical twins look very alike. None of
         that is in dispute, and it is exactly what makes the claim sound reasonable.</p>
       <p>What heritability does not give you is prediction. The variation is spread across an enormous
-        number of positions, each contributing almost nothing, and the best study so far — 253 leading
-        positions across 514 facial measurements — accounts for under a tenth of it. Against that, sex
-        alone explains 13% of facial shape and ancestry alone explains 10%.</p>
+        number of positions, each contributing almost nothing, and a genome-wide study of facial shape has
+        revealed few causative ones. Against that, sexual dimorphism — taking ancestry into account —
+        explains 13% of the total shape variation in the face, and ancestry, taking sex into account,
+        explains 10%.</p>
       <p class="read">Which means a predicted face is mostly those two things. When one group claimed in
         2017 to have identified people from their genomes by predicting their faces, voices and heights,
         a reanalysis found that a plain look-up of age, sex and self-reported ethnicity did the same job

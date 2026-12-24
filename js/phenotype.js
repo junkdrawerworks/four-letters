@@ -78,13 +78,15 @@ export const TEST_SET = {
 export const CANNOT = [
   {
     trait: 'A face',
-    best: '2.25–7.89% of the variation in facial shape, across 514 measurements',
-    why: `The best genome-wide study of facial traits found 253 lead positions explaining under 10% of the
-          variation between faces. Meanwhile sex alone explains 13% of facial shape and ancestry alone
-          explains 10% — so a predicted face is mostly a population average wearing a sex and an ancestry.`,
+    best: 'no published model predicts one',
+    why: `Facial shape is spread across a great many positions, each contributing almost nothing, and the
+          genome-wide studies have turned up few causative ones. Against that, sexual dimorphism — taking
+          ancestry into account — explains 13% of the total shape variation in the face, and ancestry,
+          taking sex into account, explains 10%. So a predicted face is mostly a population average wearing
+          a sex and an ancestry.`,
     quote: `Claims to currently be able to predict facial appearance from forensic DNA specimens are
             spurious, being largely based on sex and genomic ancestry rather than actual genetic variables
-            that determine facial shape.`,
+            that determine facial shape, and thus are far from any reliable application.`,
     who: 'a final technical report to the US National Institute of Justice',
     cites: ['spritz-nij', 'hallgrimsson-2014'],
   },
