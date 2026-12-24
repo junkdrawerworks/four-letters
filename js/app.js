@@ -1,0 +1,60 @@
+// Four Letters — the shell. Nine chapters, one on screen at a time, each one its own module that is only
+// fetched when you open it. The hash is the address of a chapter, so any chapter can be linked to or shared.
+
+const CHAPTERS = [
+  { id: 'thread', n: '1', title: 'The thread', load: () => import('./chapters/thread.js') },
+  { id: 'reading', n: '2', title: 'Reading it', load: () => import('./chapters/reading.js') },
+  { id: 'one-letter', n: '3', title: 'One letter', load: () => import('./chapters/one-letter.js') },
+  { id: 'not-just-us', n: '4', title: 'Not just us', load: () => import('./chapters/not-just-us.js') },
+  { id: 'half-of-each', n: '5', title: 'Half of each', load: () => import('./chapters/half-of-each.js') },
+  { id: 'match-list', n: '6', title: 'The match list', load: () => import('./chapters/match-list.js') },
+  { id: 'a-hair', n: '7', title: 'What a hair can say', load: () => import('./chapters/a-hair.js') },
+  { id: 'a-face', n: '8', title: 'The face it won’t give you', load: () => import('./chapters/a-face.js') },
+  { id: 'your-own', n: '9', title: 'Your own', load: () => import('./chapters/your-own.js') },
+];
+
+const rail = document.getElementById('rail');
+const stage = document.getElementById('stage');
+
+rail.innerHTML = CHAPTERS.map(c =>
+  `<li><a href="#${c.id}" data-id="${c.id}"><span class="n">${c.n}</span>${c.title}</a></li>`).join('');
+
+const links = new Map([...rail.querySelectorAll('a')].map(a => [a.dataset.id, a]));
+
+let current = null;      // the chapter on screen
+let leave = null;        // what it left behind to clean up (timers, listeners, observers)
+
+const chapterFor = hash => CHAPTERS.find(c => c.id === hash.replace(/^#/, '')) || CHAPTERS[0];
+
+async function show(chapter, { focus = false } = {}) {
+  if (current === chapter.id) return;
+  if (typeof leave === 'function') { try { leave(); } catch { /* a chapter that won't let go shouldn't block the next */ } }
+  leave = null;
+  current = chapter.id;
+
+  for (const [id, a] of links) a.setAttribute('aria-current', String(id === chapter.id));
+  links.get(chapter.id)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+
+  stage.replaceChildren();
+  stage.dataset.chapter = chapter.id;
+
+  let mod;
+  try {
+    mod = await chapter.load();
+  } catch {
+    stage.innerHTML = `<h2>${chapter.title}</h2><p class="intro">This chapter didn’t load. If you’re offline,
+      it may not have been saved yet — open it once with a connection and it will be there next time.</p>`;
+    return;
+  }
+  if (current !== chapter.id) return;  // someone moved on while it was loading
+  leave = mod.mount(stage) || null;
+  if (focus) document.getElementById('chapter').focus({ preventScroll: true });
+}
+
+addEventListener('hashchange', () => show(chapterFor(location.hash), { focus: true }));
+show(chapterFor(location.hash));
+
+// localhost counts as secure too, which is how the offline checks in test/e2e.mjs can run.
+if ('serviceWorker' in navigator && isSecureContext) {
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { /* offline is a bonus */ }));
+}

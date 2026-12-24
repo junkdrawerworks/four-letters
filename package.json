@@ -1,0 +1,9 @@
+{
+  "name": "four-letters",
+  "private": true,
+  "type": "module",
+  "description": "Take DNA apart: the molecule, the code, one letter changed, and how a hair becomes a name.",
+  "scripts": {
+    "test": "node --test test/*.test.mjs && node test/e2e.mjs"
+  }
+}

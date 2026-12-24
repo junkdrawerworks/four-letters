@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Four Letters</title>
+  <meta name="description" content="What DNA is, what changing one letter of it does to a person, and how a hair or a 40-year-old bone turns into a family tree and a name. Nine things you can take apart in your browser.">
+  <meta property="og:title" content="Four Letters">
+  <meta property="og:description" content="Take DNA apart: the molecule, the code, one letter changed, and how a hair becomes a name.">
+  <meta property="og:image" content="https://four-letters.junkdrawer.works/og.png">
+  <meta property="og:url" content="https://four-letters.junkdrawer.works/">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#f7f7f4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="preload" href="fonts/plex-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/plex-mono.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <a class="skip" href="#chapter">Skip to the chapter</a>
+
+  <header class="top">
+    <div class="wrap">
+      <h1>Four&nbsp;Letters</h1>
+      <p class="lede">Everything alive is written in four letters. Here is what they are, what happens when one of
+        them changes, and how a hair left on a chair turns into a family tree and a name.</p>
+    </div>
+  </header>
+
+  <nav class="rail" aria-label="Chapters">
+    <div class="wrap rail-scroll">
+      <ol id="rail"></ol>
+    </div>
+  </nav>
+
+  <main id="chapter" tabindex="-1">
+    <div class="wrap">
+      <div id="stage" class="stage" aria-live="polite"></div>
+    </div>
+  </main>
+
+  <footer class="jd-foot">
+    <a href="https://junkdrawer.works/">Part of junkdrawer.works</a>
+    <span aria-hidden="true">·</span>
+    <a href="https://junkdrawer.works/privacy.html">Privacy</a>
+  </footer>
+
+  <noscript>
+    <p class="noscript">Four Letters needs JavaScript: every chapter is something you take apart and put back
+      together.</p>
+  </noscript>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

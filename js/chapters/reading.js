@@ -1,0 +1,214 @@
+// Chapter 2 — Reading it.
+// A bench with a real gene on it. Change a letter, take one out, put one in, and watch what the cell would
+// have made instead. Everything below the DNA is worked out from the DNA, nothing is pre-written.
+
+import { PAIR } from '../dna.js';
+import { AMINO, CLASS_NOTE, CODE, compare, codonsOf, transcribe, translate } from '../codons.js';
+import { HBB } from '../genes.js';
+
+const PRESETS = [
+  {
+    id: 'sickle', label: 'The sickle-cell change',
+    apply: s => s.slice(0, 19) + 'T' + s.slice(20),
+    note: `The twentieth letter, A, becomes T. The seventh codon turns from GAG to GTG, and the protein gets a
+           valine where it should have a glutamic acid: a water-loving spot on the outside of haemoglobin
+           swapped for an oily one. Oily patches stick to each other, the molecules line up into stiff fibres,
+           and the red cell goes from a soft disc to a crescent that jams in small vessels.`,
+  },
+  {
+    id: 'silent', label: 'A change that does nothing',
+    apply: s => s.slice(0, 11) + 'A' + s.slice(12),
+    note: `The twelfth letter, G, becomes A. The fourth codon goes from CTG to CTA — and both of those mean
+           leucine. The protein is identical. Most of the differences between any two people are like this.`,
+  },
+  {
+    id: 'nonsense', label: 'An early stop',
+    apply: s => s.slice(0, 18) + 'T' + s.slice(19),
+    note: `One letter turns the seventh codon into a stop. The ribosome puts down six amino acids and quits, so
+           instead of a working protein there is a stub. A beta-globin gene cut short like this makes no usable
+           protein at all, which is one of the ways beta-thalassaemia happens.`,
+  },
+  {
+    id: 'frameshift', label: 'Take one letter out',
+    apply: s => s.slice(0, 12) + s.slice(13),
+    note: `Take out a single letter and every codon after it is read in the wrong place. The protein from here
+           on is a different protein, and it usually runs into a stop that turns up by chance. This is why
+           losing one letter is normally far worse than swapping one.`,
+  },
+  {
+    id: 'inframe', label: 'Take three letters out',
+    apply: s => s.slice(0, 12) + s.slice(15),
+    note: `Take out three letters and the frame survives: every other codon still reads the way it did. The
+           protein is one amino acid short and often still works, more or less. The commonest cystic fibrosis
+           mutation is exactly this — three letters gone from a gene called CFTR.`,
+  },
+];
+
+export function mount(root) {
+  const original = HBB.cds;
+  let seq = original;
+  let selected = 19;
+  let noteOverride = null;
+
+  root.innerHTML = `
+    <h2>Reading it</h2>
+    <p class="intro">These are the first twenty codons of a real human gene: <strong>${HBB.gene}</strong>, which
+      makes ${HBB.protein}. Change a letter and watch what the cell would build instead.</p>
+
+    <div class="card bench">
+      <div class="strip-scroll"><div class="strip" id="strip"></div></div>
+      <div class="editor" id="editor"></div>
+    </div>
+
+    <div class="bench-grid">
+      <div class="card verdict" id="verdict"></div>
+      <div class="presets">
+        <h3>Try one</h3>
+        <div class="preset-row" id="presets">
+          ${PRESETS.map(p => `<button class="btn" type="button" data-id="${p.id}">${p.label}</button>`).join('')}
+        </div>
+        <button class="btn reset" type="button" id="reset">Put the gene back</button>
+        <p class="src">Sequence: NCBI Reference Sequence
+          <a href="https://www.ncbi.nlm.nih.gov/nuccore/NM_000518.5" target="_blank" rel="noopener">${HBB.accession}</a>,
+          the coding sequence of ${HBB.gene}. The code itself is NCBI translation table 1.</p>
+      </div>
+    </div>
+  `;
+
+  const stripEl = root.querySelector('#strip');
+  const editorEl = root.querySelector('#editor');
+  const verdictEl = root.querySelector('#verdict');
+
+  const changedAt = i => seq.length === original.length && seq[i] !== original[i];
+
+  function render() {
+    const rna = transcribe(seq);
+    const codons = codonsOf(rna);
+    const chain = translate(rna);
+    const result = compare(original, seq);
+
+    stripEl.style.setProperty('--n', String(seq.length));
+    stripEl.innerHTML = `
+      ${[...seq].map((b, i) => `
+        <button class="base b-${b}${i === selected ? ' sel' : ''}${changedAt(i) ? ' changed' : ''}"
+                data-i="${i}" type="button" style="--col:${i + 1}"
+                aria-label="Letter ${i + 1}, ${b}">${b}</button>`).join('')}
+
+      ${[...rna].map((b, i) => `<span class="rna b-${b}" style="--col:${i + 1}">${b}</span>`).join('')}
+
+      ${codons.map((codon, i) => {
+        const aa = CODE[codon] ?? '?';
+        const stopped = chain.length <= i;
+        const info = AMINO[aa] ?? { short: '??', class: 'unknown', name: 'nothing' };
+        return `<span class="aa c-${info.class}${stopped ? ' after-stop' : ''}" style="--col:${i * 3 + 1}"
+                      title="${codon} means ${info.name}">${info.short}</span>`;
+      }).join('')}
+    `;
+
+    editorEl.innerHTML = selected === null ? `<span class="editor-label dim">Tap any letter to change it.</span>` : `
+      <span class="editor-label">Letter ${selected + 1}</span>
+      <span class="swap">
+        ${['A', 'C', 'G', 'T'].map(b => `
+          <button class="letter b-${b}${seq[selected] === b ? ' on' : ''}" data-set="${b}" type="button"
+                  aria-pressed="${seq[selected] === b}">${b}</button>`).join('')}
+      </span>
+      <button class="btn small" data-act="delete" type="button">Take it out</button>
+      <button class="btn small" data-act="insert" type="button">Put one in</button>
+      <span class="pairs">pairs with <strong class="b-${PAIR[seq[selected]]}">${PAIR[seq[selected]]}</strong>
+        on the other strand</span>
+    `;
+
+    verdictEl.innerHTML = verdict(result);
+  }
+
+  function verdict(result) {
+    const { kind, at, before, after } = result;
+    const was = before[at], now = after[at];
+    const name = aa => (AMINO[aa] ? AMINO[aa].name : 'nothing');
+    const head = {
+      silent: 'Nothing changed',
+      missense: 'One amino acid swapped',
+      nonsense: 'The protein stops early',
+      frameshift: 'Everything after it is read wrong',
+      inframe: 'One amino acid missing',
+      'start-lost': 'The start is gone',
+      'stop-lost': 'The stop is gone',
+    }[kind] ?? 'Changed';
+
+    const body = {
+      silent: `The letters are different but the protein is identical. Most amino acids have more than one
+               spelling, so a good share of changes land on a spare one and mean nothing at all.`,
+      missense: at == null ? '' : `Position ${at + 1} of the protein was ${name(was)} —
+               ${CLASS_NOTE[AMINO[was]?.class] ?? ''}. It is now ${name(now)} —
+               ${CLASS_NOTE[AMINO[now]?.class] ?? ''}. Whether that matters depends on where it sits and what
+               it has to do there.`,
+      nonsense: `A stop codon arrived at position ${at + 1}, so the ribosome lets go there. What comes off is a
+                 fragment, and the cell usually destroys it rather than using it.`,
+      frameshift: `From position ${at + 1} on, every codon is read three letters out of step. The rest is a
+                   different protein, and it almost always runs into a stop before long.`,
+      inframe: `Three letters went, so the reading frame survived and only one amino acid is missing. Proteins
+                often live through this, which is why in-frame deletions behave so differently from frameshifts.`,
+      'start-lost': `The first codon is no longer ATG, so there is nothing here to start at.`,
+      'stop-lost': `The stop is gone, so the ribosome carries on into whatever comes next.`,
+    }[kind] ?? '';
+
+    const beads = after.map((aa, i) => {
+      const info = AMINO[aa] ?? { short: '?', class: 'unknown', name: '' };
+      return `<span class="bead c-${info.class}${i === at ? ' at' : ''}" title="${info.name}">${aa}</span>`;
+    }).join('');
+
+    return `
+      <h3 class="kind kind-${kind}">${head}</h3>
+      <p>${noteOverride ?? body}</p>
+      <div class="chain" aria-label="The protein the cell would build">${beads}</div>
+      <p class="legend">
+        <span class="key c-oily"></span> oily
+        <span class="key c-watery"></span> water-loving
+        <span class="key c-negative"></span> negative
+        <span class="key c-positive"></span> positive
+        <span class="key c-stop"></span> stop
+      </p>
+    `;
+  }
+
+  stripEl.addEventListener('click', e => {
+    const b = e.target.closest('.base');
+    if (!b) return;
+    selected = Number(b.dataset.i);
+    render();
+  });
+
+  editorEl.addEventListener('click', e => {
+    const set = e.target.closest('[data-set]');
+    const act = e.target.closest('[data-act]');
+    if (set) {
+      seq = seq.slice(0, selected) + set.dataset.set + seq.slice(selected + 1);
+    } else if (act?.dataset.act === 'delete') {
+      seq = seq.slice(0, selected) + seq.slice(selected + 1);
+      selected = Math.min(selected, seq.length - 1);
+    } else if (act?.dataset.act === 'insert') {
+      seq = seq.slice(0, selected) + 'A' + seq.slice(selected);
+    } else return;
+    noteOverride = null;
+    render();
+  });
+
+  root.querySelector('#presets').addEventListener('click', e => {
+    const b = e.target.closest('[data-id]');
+    if (!b) return;
+    const preset = PRESETS.find(p => p.id === b.dataset.id);
+    seq = preset.apply(original);
+    noteOverride = preset.note.replace(/\s+/g, ' ').trim();
+    selected = null;
+    render();
+  });
+
+  root.querySelector('#reset').addEventListener('click', () => {
+    seq = original;
+    noteOverride = null;
+    selected = null;
+    render();
+  });
+
+  render();
+}

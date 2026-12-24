@@ -1,0 +1,660 @@
+// Chapter 1 — The thread.
+// One zoom, from a person down to a single pair of letters, with the units changing as you go. The last stop
+// is the molecule itself: spin it, unzip it, see which letter sits opposite which and what holds them together.
+
+import { BASES, BONDS, FULL_NAME, PAIR, PURINE, palette, sequenceFrom, metres } from '../dna.js';
+import { cite } from '../sources.js';
+
+// Each stop: how wide the thing is, what it's called, and what you're told when you get there.
+const STOPS = [
+  {
+    id: 'you', size: 1.7, name: 'You',
+    line: `About 37 trillion cells, and nearly every one keeps its own complete copy of the instructions.
+           Laid end to end, the DNA in one body would run roughly 500 times the distance to the Sun.`,
+  },
+  {
+    id: 'cell', size: 6e-5, name: 'A cheek cell',
+    line: `The cell you give away every time you lick a stamp, drink from a glass or rub the inside of your
+           cheek with a swab. About 60 micrometres across: a tenth the width of a grain of salt.`,
+  },
+  {
+    id: 'nucleus', size: 6e-6, name: 'The nucleus',
+    line: `The office at the centre of the cell, about six micrometres across, with two metres of DNA folded
+           inside it. That is a mile of thread in a tennis ball, and it has to come out again to be read.`,
+  },
+  {
+    id: 'chromosome', size: 1.4e-6, name: 'A chromosome',
+    line: `Forty-six of them, in 23 pairs: one of each pair from each parent. The longest, chromosome 1, runs
+           to 248 million letters; the whole set comes to just over three billion. The X shape is a chromosome
+           caught in the middle of cell division, already copied, the two copies pinned together.`,
+  },
+  {
+    id: 'chromatin', size: 3e-8, name: 'The tangle',
+    line: `Thread wound on spools, the spools packed together. The neat 30-nanometre coil in the textbooks is
+           what the fibre does in a test tube; inside a living nucleus it looks more like an irregular tangle.`,
+  },
+  {
+    id: 'nucleosome', size: 1.1e-8, name: 'A spool',
+    line: `147 letters of DNA wound not quite twice around eight proteins called histones. Wind it tighter and
+           the genes there go quiet; let it out and they can be read. That is most of what "epigenetics" means.`,
+  },
+  {
+    id: 'helix', size: 2e-9, name: 'The helix',
+    line: `Two nanometres across. The two strands run in opposite directions, like a motorway, and twist around
+           each other once every ten and a half letters.`,
+  },
+  {
+    id: 'pair', size: 1.08e-9, name: 'One pair',
+    line: `A always sits opposite T, C always opposite G: a big two-ring base against a small one-ring base, so
+           the ladder keeps its width. A–T is held by two hydrogen bonds, C–G by three.`,
+  },
+];
+
+const HELIX = STOPS.findIndex(s => s.id === 'helix');
+
+export function mount(root) {
+  root.innerHTML = `
+    <h2>The thread</h2>
+    <p class="intro">Start with a person and keep going in. Everything below is drawn to the size it really is.</p>
+
+    <div class="thread-grid">
+      <div class="card figure">
+        <canvas id="thread-canvas" aria-label="A drawing of the current scale, from a person down to one pair of DNA letters"></canvas>
+        <div class="readout">
+          <span class="scale" id="thread-scale"></span>
+          <span class="name" id="thread-name"></span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <label class="zoom">
+          <span class="zoom-label">Zoom</span>
+          <input type="range" id="thread-zoom" min="0" max="${STOPS.length - 1}" step="0.01" value="${HELIX}"
+                 aria-label="Zoom, from a whole person to one pair of letters">
+        </label>
+        <div class="stops" id="thread-stops" role="group" aria-label="Jump to a scale"></div>
+
+        <p class="line" id="thread-line"></p>
+        <div class="src-slot" id="thread-src"></div>
+
+        <div class="helix-only" id="thread-helix-controls" hidden>
+          <button class="btn" id="thread-unzip" aria-pressed="false">Unzip it</button>
+          <button class="btn" id="thread-labels" aria-pressed="false">Show the measurements</button>
+          <p class="hint">Drag the drawing to turn it.</p>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const canvas = root.querySelector('#thread-canvas');
+  const ctx = canvas.getContext('2d');
+  const zoom = root.querySelector('#thread-zoom');
+  const stopsEl = root.querySelector('#thread-stops');
+  const scaleEl = root.querySelector('#thread-scale');
+  const nameEl = root.querySelector('#thread-name');
+  const lineEl = root.querySelector('#thread-line');
+  const srcEl = root.querySelector('#thread-src');
+  const helixControls = root.querySelector('#thread-helix-controls');
+  const unzipBtn = root.querySelector('#thread-unzip');
+  const labelsBtn = root.querySelector('#thread-labels');
+
+  stopsEl.innerHTML = STOPS.map((s, i) =>
+    `<button class="stop" data-i="${i}" type="button">${s.name}</button>`).join('');
+
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const seq = sequenceFrom('four-letters', 40);
+
+  const view = {
+    t: HELIX,          // where the zoom is, as a fraction between stops
+    rot: 0.6,          // how far the molecule has turned
+    spin: still.matches ? 0 : 0.004,
+    unzip: 0,          // 0 closed, 1 fully apart
+    wantUnzip: false,
+    labels: false,
+    dragging: false,
+  };
+
+  let raf = 0, last = 0;
+
+  function sizeCanvas() {
+    const dpr = Math.min(devicePixelRatio || 1, 2.5);
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  const ro = new ResizeObserver(() => { sizeCanvas(); draw(); });
+  ro.observe(canvas);
+
+  function updateText() {
+    const i = Math.round(view.t);
+    const stop = STOPS[i];
+    scaleEl.textContent = metres(stop.size);
+    nameEl.textContent = stop.name;
+    lineEl.textContent = stop.line.replace(/\s+/g, ' ').trim();
+    srcEl.innerHTML = SRC_FOR[stop.id] ?? '';
+    for (const b of stopsEl.querySelectorAll('.stop')) {
+      b.setAttribute('aria-current', String(Number(b.dataset.i) === i));
+    }
+    helixControls.hidden = !(view.t > HELIX - 0.5);
+  }
+
+  function tick(now) {
+    raf = requestAnimationFrame(tick);
+    const dt = Math.min(now - last, 50) || 16;
+    last = now;
+    if (!view.dragging && view.spin) view.rot += view.spin * dt / 16;
+    const want = view.wantUnzip ? 1 : 0;
+    if (view.unzip !== want) {
+      const step = dt / 700;
+      view.unzip = want > view.unzip ? Math.min(want, view.unzip + step) : Math.max(want, view.unzip - step);
+    }
+    draw();
+  }
+
+  function draw() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    const c = palette(canvas);
+    ctx.clearRect(0, 0, w, h);
+
+    // The scene you are at, and the one you are heading towards, cross-faded and scaled so it reads as a zoom.
+    const lo = Math.floor(view.t), hi = Math.min(lo + 1, STOPS.length - 1), f = view.t - lo;
+    if (f < 1) drawScene(lo, 1 - f, 1 + f * 1.6, c, w, h);
+    if (f > 0 && hi !== lo) drawScene(hi, f, 0.35 + f * 0.65, c, w, h);
+  }
+
+  function drawScene(i, alpha, scale, c, w, h) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+    ctx.translate(w / 2, h / 2);
+    ctx.scale(scale, scale);
+    SCENES[STOPS[i].id](ctx, c, Math.min(w, h), view, seq);
+    ctx.restore();
+  }
+
+  // Dragging turns the molecule (and the spools and the chromosome, which are drawn with the same angle).
+  let pointer = null;
+  const onDown = e => {
+    pointer = e.clientX;
+    view.dragging = true;
+    canvas.setPointerCapture?.(e.pointerId);
+  };
+  const onMove = e => {
+    if (!view.dragging || pointer === null) return;
+    view.rot += (e.clientX - pointer) * 0.012;
+    pointer = e.clientX;
+    draw();
+  };
+  const onUp = () => { view.dragging = false; pointer = null; };
+
+  canvas.addEventListener('pointerdown', onDown);
+  canvas.addEventListener('pointermove', onMove);
+  canvas.addEventListener('pointerup', onUp);
+  canvas.addEventListener('pointercancel', onUp);
+
+  zoom.addEventListener('input', () => { view.t = Number(zoom.value); updateText(); draw(); });
+  stopsEl.addEventListener('click', e => {
+    const b = e.target.closest('.stop');
+    if (!b) return;
+    view.t = Number(b.dataset.i);
+    zoom.value = String(view.t);
+    updateText();
+    draw();
+  });
+
+  unzipBtn.addEventListener('click', () => {
+    view.wantUnzip = !view.wantUnzip;
+    unzipBtn.setAttribute('aria-pressed', String(view.wantUnzip));
+    unzipBtn.textContent = view.wantUnzip ? 'Let it close' : 'Unzip it';
+    if (still.matches) view.unzip = view.wantUnzip ? 1 : 0;
+    draw();
+  });
+
+  labelsBtn.addEventListener('click', () => {
+    view.labels = !view.labels;
+    labelsBtn.setAttribute('aria-pressed', String(view.labels));
+    draw();
+  });
+
+  sizeCanvas();
+  updateText();
+  raf = requestAnimationFrame(tick);
+
+  return () => {
+    cancelAnimationFrame(raf);
+    ro.disconnect();
+  };
+}
+
+// The sources that belong to each stop, rendered under its line.
+const SRC_FOR = {
+  you: cite('nhgri-dna'),
+  nucleus: cite('nhgri-dna'),
+  chromosome: cite('t2t-2022'),
+  chromatin: cite('ou-2017'),
+  nucleosome: cite('luger-1997'),
+  helix: cite('watson-crick-1953', 'franklin-gosling-1953'),
+  pair: cite('watson-crick-1953'),
+};
+
+/* The scenes ------------------------------------------------------------------------------------------- */
+
+const SCENES = {
+  you(ctx, c, s) {
+    const u = s / 100;
+    ctx.save();
+    ctx.scale(u, u);
+    // A person, drawn in a few filled shapes rather than sticks.
+    ctx.fillStyle = c.ink;
+    ctx.beginPath();
+    ctx.arc(0, -27, 7.5, 0, Math.PI * 2);                       // head
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-9, -17);                                        // shoulders and torso
+    ctx.bezierCurveTo(-11, -14, -12, -2, -10, 6);
+    ctx.lineTo(10, 6);
+    ctx.bezierCurveTo(12, -2, 11, -14, 9, -17);
+    ctx.bezierCurveTo(5, -19.5, -5, -19.5, -9, -17);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();                                            // arms
+    ctx.moveTo(-9.5, -15); ctx.lineTo(-14.5, 2); ctx.lineTo(-11.5, 3); ctx.lineTo(-7, -13);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(9.5, -15); ctx.lineTo(14.5, 2); ctx.lineTo(11.5, 3); ctx.lineTo(7, -13);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath();                                            // legs
+    ctx.moveTo(-10, 6); ctx.lineTo(-8.5, 30); ctx.lineTo(-3.5, 30); ctx.lineTo(-1.2, 6);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(10, 6); ctx.lineTo(8.5, 30); ctx.lineTo(3.5, 30); ctx.lineTo(1.2, 6);
+    ctx.closePath(); ctx.fill();
+
+    // Where the next stop comes from: a swab's worth of cheek, out to one side so the face stays clear.
+    ctx.strokeStyle = c.C;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(26, -30, 10, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(16.5, -29.2);
+    ctx.lineTo(6.5, -27.6);
+    ctx.stroke();
+    ctx.fillStyle = withAlpha(c.C, .18);
+    ctx.beginPath();
+    ctx.arc(26, -30, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  },
+
+  cell(ctx, c, s) {
+    const u = s / 100;
+    ctx.save();
+    ctx.scale(u, u);
+    // A rounded, slightly irregular cell.
+    ctx.beginPath();
+    ctx.moveTo(-40, -6);
+    ctx.bezierCurveTo(-42, -30, -16, -40, 4, -36);
+    ctx.bezierCurveTo(30, -31, 43, -12, 40, 8);
+    ctx.bezierCurveTo(37, 30, 12, 40, -8, 36);
+    ctx.bezierCurveTo(-30, 32, -38, 14, -40, -6);
+    ctx.closePath();
+    ctx.fillStyle = withAlpha(c.C, .12);
+    ctx.fill();
+    ctx.strokeStyle = c.ink2;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    // Bits and pieces, so it doesn't read as an egg.
+    ctx.fillStyle = withAlpha(c.ink3, .5);
+    for (const [x, y, r] of [[-24, 12, 3], [20, -20, 2.4], [26, 16, 2], [-14, -24, 2.2], [8, 24, 2.6]]) {
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    // The nucleus.
+    ctx.beginPath();
+    ctx.arc(0, -2, 13, 0, Math.PI * 2);
+    ctx.fillStyle = withAlpha(c.ink, .18);
+    ctx.fill();
+    ctx.strokeStyle = c.ink;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.restore();
+  },
+
+  nucleus(ctx, c, s, view) {
+    const u = s / 100;
+    ctx.save();
+    ctx.scale(u, u);
+    ctx.beginPath();
+    ctx.arc(0, 0, 38, 0, Math.PI * 2);
+    ctx.fillStyle = withAlpha(c.ink, .06);
+    ctx.fill();
+    ctx.strokeStyle = c.ink;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // Chromosome territories: loose tangles, each in one of the four colours, drawn the same way every visit.
+    const colours = [c.A, c.C, c.G, c.T];
+    for (let k = 0; k < 8; k++) {
+      ctx.beginPath();
+      const a0 = k * 0.785 + view.rot * 0.1;
+      const cx = Math.cos(a0) * 17, cy = Math.sin(a0 * 1.3) * 16;
+      ctx.moveTo(cx, cy);
+      for (let j = 1; j <= 26; j++) {
+        const a = a0 + j * 0.9, r = 4 + (j % 7) * 1.5;
+        ctx.lineTo(cx + Math.cos(a) * r + j * 0.1, cy + Math.sin(a * 1.1) * r);
+      }
+      ctx.strokeStyle = withAlpha(colours[k % 4], .55);
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+    ctx.restore();
+  },
+
+  chromosome(ctx, c, s, view) {
+    const u = s / 100;
+    ctx.save();
+    ctx.scale(u, u);
+    ctx.rotate(Math.sin(view.rot * 0.2) * 0.08);
+    const arm = (sx, sy) => {
+      ctx.beginPath();
+      ctx.moveTo(sx * 3, sy * 4);
+      ctx.bezierCurveTo(sx * 9, sy * 16, sx * 10, sy * 26, sx * 7, sy * 34);
+      ctx.lineTo(sx * 1.5, sy * 34);
+      ctx.bezierCurveTo(sx * 3.5, sy * 26, sx * 3.5, sy * 15, sx * 0.5, sy * 5);
+      ctx.closePath();
+      ctx.fillStyle = withAlpha(c.C, .9);
+      ctx.fill();
+    };
+    arm(-1, -1); arm(1, -1); arm(-1, 1); arm(1, 1);
+    // Bands, the stripes a stain leaves.
+    ctx.save();
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.fillStyle = withAlpha(c.ink, .28);
+    for (const [y, hgt] of [[-30, 4], [-22, 3], [-14, 5], [12, 3], [19, 5], [28, 3]]) {
+      ctx.fillRect(-11, y, 22, hgt);
+    }
+    ctx.restore();
+    // The waist.
+    ctx.beginPath();
+    ctx.arc(0, 0, 4.4, 0, Math.PI * 2);
+    ctx.fillStyle = c.paper;
+    ctx.fill();
+    ctx.strokeStyle = c.ink;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.restore();
+  },
+
+  chromatin(ctx, c, s, view) {
+    const u = s / 100;
+    ctx.save();
+    ctx.scale(u, u);
+    ctx.rotate(0.3);
+    // A length of fibre: spools threaded on a strand, wandering across the frame.
+    const beads = 22;
+    ctx.strokeStyle = withAlpha(c.ink2, .8);
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    const at = j => {
+      const t = j / beads;
+      return [(t - .5) * 86, Math.sin(t * 7 + view.rot * 0.15) * 20 + Math.sin(t * 2.3) * 8];
+    };
+    ctx.moveTo(...at(0));
+    for (let j = 1; j <= beads; j++) ctx.lineTo(...at(j));
+    ctx.stroke();
+    for (let j = 0; j <= beads; j++) {
+      const [x, y] = at(j);
+      ctx.beginPath();
+      ctx.ellipse(x, y, 5.2, 4.2, Math.sin(j) * .6, 0, Math.PI * 2);
+      ctx.fillStyle = withAlpha([c.A, c.C, c.G, c.T][j % 4], .85);
+      ctx.fill();
+    }
+    ctx.restore();
+  },
+
+  nucleosome(ctx, c, s, view) {
+    const u = s / 100;
+    ctx.save();
+    ctx.scale(u, u);
+    ctx.rotate(Math.sin(view.rot * .15) * .12);
+    // The spool itself.
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 22, 18, 0, 0, Math.PI * 2);
+    ctx.fillStyle = withAlpha(c.ink3, .35);
+    ctx.fill();
+    ctx.strokeStyle = c.ink2;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    // 1.65 turns of DNA around it, drawn as a ribbon that passes behind and in front.
+    const turn = (from, to, colour, width) => {
+      ctx.beginPath();
+      for (let a = from; a <= to; a += .06) {
+        const r = 26 + Math.sin(a * 2) * 1.5;
+        const x = Math.cos(a) * r, y = Math.sin(a) * r * .78 + (a - from) * 1.1 - 6;
+        a === from ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    };
+    turn(-0.4, Math.PI * 1.1, withAlpha(c.C, .45), 5.5);
+    turn(Math.PI * 1.1, Math.PI * 2.6, c.C, 5.5);
+    ctx.restore();
+  },
+
+  helix: drawHelix,
+
+  pair(ctx, c, s) {
+    const u = s / 100;
+    ctx.save();
+    ctx.scale(u, u);
+    ctx.lineWidth = 2;
+    // Backbone stubs, one each side, running opposite ways.
+    ctx.strokeStyle = c.ink3;
+    for (const sx of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(sx * 44, -26);
+      ctx.lineTo(sx * 44, 26);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(sx * 44, 0);
+      ctx.lineTo(sx * 34, 0);
+      ctx.stroke();
+    }
+    // A purine (two rings) on the left, a pyrimidine (one ring) on the right.
+    ring(ctx, -22, 0, 11, 6, withAlpha(c.A, .9), c.ink);
+    ring(ctx, -33, 0, 8, 5, withAlpha(c.A, .9), c.ink);
+    ring(ctx, 24, 0, 11, 6, withAlpha(c.T, .9), c.ink);
+    // Two hydrogen bonds between them.
+    ctx.strokeStyle = c.ink2;
+    ctx.setLineDash([3, 3]);
+    ctx.lineWidth = 1.6;
+    for (const dy of [-4, 4]) {
+      ctx.beginPath();
+      ctx.moveTo(-11, dy);
+      ctx.lineTo(13, dy);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.fillStyle = c.ink;
+    ctx.font = `600 11px 'Plex Mono', ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText('A', -27, -18);
+    ctx.fillText('T', 24, -18);
+    ctx.restore();
+  },
+};
+
+function ring(ctx, cx, cy, r, sides, fill, stroke) {
+  ctx.beginPath();
+  for (let i = 0; i < sides; i++) {
+    const a = (i / sides) * Math.PI * 2 - Math.PI / 2;
+    const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+    i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+}
+
+// The molecule. Drawn to scale: two nanometres across, one turn every 10.5 pairs, 0.34 nm from one pair to
+// the next. Three dimensions, sorted back to front, so the strand in front crosses over the one behind it.
+function drawHelix(ctx, c, s, view, seq) {
+  const N = 17;                        // pairs on screen
+  const RISE_NM = 0.34, WIDTH_NM = 2;
+  const px = (s * 0.76) / (N * RISE_NM);   // pixels per nanometre, so the whole thing fits the frame
+  const rise = RISE_NM * px;
+  const radius = (WIDTH_NM / 2) * px;
+  const twist = (2 * Math.PI) / 10.5;
+  const strandGap = 2.42;              // radians between the backbones: why one groove is wider than the other
+  const cam = radius * 9;
+
+  const project = (x, y, z) => {
+    const k = cam / (cam + z);
+    return [x * k, y * k, k];
+  };
+
+  const rows = [];
+  for (let i = 0; i < N; i++) {
+    const open = Math.max(0, Math.min(1, view.unzip * (N + 6) - i));   // the fork runs down from the top
+    const y = (i - (N - 1) / 2) * rise;
+    const a1 = i * twist + view.rot - open * 0.45;
+    const a2 = a1 + strandGap + open * 0.9;
+    const r = radius * (1 + open * 1.3);
+    const base = seq[i % seq.length];
+    rows.push({
+      i, y, base, open,
+      p1: project(Math.cos(a1) * r, y, Math.sin(a1) * r),
+      p2: project(Math.cos(a2) * r, y, Math.sin(a2) * r),
+      z: (Math.sin(a1) + Math.sin(a2)) / 2,
+    });
+  }
+
+  const depth = k => Math.max(.28, Math.min(1, (k - .72) * 2.6));
+  const bone = (from, to, width, alpha) => {
+    ctx.globalAlpha = alpha;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = c.ink2;
+    ctx.beginPath();
+    ctx.moveTo(from[0], from[1]);
+    ctx.lineTo(to[0], to[1]);
+    ctx.stroke();
+  };
+
+  // Back half of each backbone, then the rungs, then the front half: the crossings come out right.
+  const half = (wantFront) => {
+    for (const key of ['p1', 'p2']) {
+      for (let i = 1; i < rows.length; i++) {
+        const a = rows[i - 1][key], b = rows[i][key];
+        const k = (a[2] + b[2]) / 2;
+        const front = k > 1;
+        if (front !== wantFront) continue;
+        bone(a, b, (0.8 + 1.5 * (k - .7)) * px * 0.17, depth(k));
+      }
+    }
+    ctx.globalAlpha = 1;
+  };
+
+  half(false);
+
+  for (const row of [...rows].sort((a, b) => a.z - b.z)) {
+    if (row.open > .98) continue;
+    const [x1, y1, k1] = row.p1, [x2, y2, k2] = row.p2;
+    const k = (k1 + k2) / 2;
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    ctx.globalAlpha = (1 - row.open) * depth(k);
+    ctx.lineWidth = Math.max(1.5, 0.2 * px * k);
+    ctx.lineCap = 'butt';
+    ctx.strokeStyle = c[row.base];
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(mx, my); ctx.stroke();
+    ctx.strokeStyle = c[PAIR[row.base]];
+    ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(x2, y2); ctx.stroke();
+
+    // The hydrogen bonds in the middle: two for A–T, three for C–G.
+    if (view.labels) {
+      const n = BONDS[row.base];
+      const dx = (x2 - x1), dy = (y2 - y1), len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len, uy = dy / len;              // along the rung
+      const nx = -uy, ny = ux;                         // across it
+      ctx.strokeStyle = c.paper;
+      ctx.lineWidth = Math.max(1, 0.05 * px);
+      for (let b = 0; b < n; b++) {
+        const o = (b - (n - 1) / 2) * 0.1 * px * k;
+        ctx.beginPath();
+        ctx.moveTo(mx - ux * 0.16 * px + nx * o, my - uy * 0.16 * px + ny * o);
+        ctx.lineTo(mx + ux * 0.16 * px + nx * o, my + uy * 0.16 * px + ny * o);
+        ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  half(true);
+
+  // Which way each strand runs. They run opposite ways, which is why one end of a gene is the start.
+  if (view.labels) {
+    ctx.save();
+    ctx.font = `600 ${Math.max(11, 0.3 * px)}px 'Plex Mono', ui-monospace, monospace`;
+    ctx.fillStyle = c.ink3;
+    ctx.textAlign = 'center';
+    const top = rows[0], bottom = rows[rows.length - 1];
+    ctx.fillText("5'", top.p1[0], top.p1[1] - 0.5 * px);
+    ctx.fillText("3'", bottom.p1[0], bottom.p1[1] + 0.9 * px);
+    ctx.fillText("3'", top.p2[0], top.p2[1] - 0.5 * px);
+    ctx.fillText("5'", bottom.p2[0], bottom.p2[1] + 0.9 * px);
+    ctx.restore();
+  }
+
+  if (view.labels) drawHelixLabels(ctx, c, px * 0.1, radius, rise);
+}
+
+function drawHelixLabels(ctx, c, u, radius, rise) {
+  ctx.save();
+  ctx.font = `600 ${11 * u}px 'Plex Sans', system-ui, sans-serif`;
+  ctx.fillStyle = c.ink2;
+  ctx.strokeStyle = withAlpha(c.ink2, .7);
+  ctx.lineWidth = 1 * u;
+  ctx.textAlign = 'center';
+
+  // Across: 2 nm.
+  const y = rise * 12.5;
+  ctx.beginPath();
+  ctx.moveTo(-radius, y); ctx.lineTo(radius, y);
+  ctx.moveTo(-radius, y - 4 * u); ctx.lineTo(-radius, y + 4 * u);
+  ctx.moveTo(radius, y - 4 * u); ctx.lineTo(radius, y + 4 * u);
+  ctx.stroke();
+  ctx.fillText('2 nm across', 0, y + 16 * u);
+
+  // Along: one full turn.
+  const x = radius * 2.3;
+  ctx.beginPath();
+  ctx.moveTo(x, -rise * 5.25); ctx.lineTo(x, rise * 5.25);
+  ctx.moveTo(x - 4 * u, -rise * 5.25); ctx.lineTo(x + 4 * u, -rise * 5.25);
+  ctx.moveTo(x - 4 * u, rise * 5.25); ctx.lineTo(x + 4 * u, rise * 5.25);
+  ctx.stroke();
+  ctx.textAlign = 'left';
+  ctx.fillText('one turn', x + 8 * u, -4 * u);
+  ctx.fillText('10.5 letters', x + 8 * u, 10 * u);
+  ctx.restore();
+}
+
+function withAlpha(colour, alpha) {
+  // The palette is hex or a colour name; this keeps the drawing code from caring which.
+  const el = withAlpha.probe ||= document.createElement('canvas').getContext('2d');
+  el.fillStyle = colour;
+  const hex = el.fillStyle;
+  if (hex.startsWith('#') && hex.length === 7) {
+    const n = parseInt(hex.slice(1), 16);
+    return `rgb(${n >> 16 & 255} ${n >> 8 & 255} ${n & 255} / ${alpha})`;
+  }
+  return hex;
+}
+
+export const _test = { STOPS, SCENES, BASES, FULL_NAME, PURINE };
