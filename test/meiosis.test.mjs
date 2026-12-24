@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MAP, TOTAL_CM, MALE_TOTAL_CM, FEMALE_TOTAL_CM, REPORTED_TOTAL_CM, reportedCm } from '../js/genetic-map.js';
-import { rng, recombine, gamete, siblings, halfSiblings, fromAncestor, cousins } from '../js/meiosis.js';
+import { rng, recombine, gamete, siblings, halfSiblings, ancestry, cousins } from '../js/meiosis.js';
 
 const mean = xs => xs.reduce((a, b) => a + b, 0) / xs.length;
 const runs = (n, f) => { const out = []; for (let i = 0; i < n; i++) out.push(f(i)); return out; };
@@ -66,21 +66,30 @@ test('half siblings share half of it, and only through the one shared parent', (
   near(reportedCm(got), 1759, 60, 'half siblings as the Shared cM Project has them');
 });
 
-test('each generation back halves what an ancestor left you', () => {
+test('tracing back divides the whole genome up and nothing goes missing', () => {
   const rand = rng('back');
-  for (const g of [1, 2, 3, 4]) {
-    const got = mean(runs(200, () => fromAncestor(g, rand).share));
-    near(got, 0.5 ** g, 0.5 ** g * 0.12, `${g} generations back`);
+  for (const g of [1, 2, 4, 7]) {
+    const row = ancestry(g, rand);
+    const held = [...row.shares.values()].reduce((a, b) => a + b, 0);
+    near(held, 2 * TOTAL_CM, 0.001, `${g} generations back, both copies accounted for`);
+    // Each ancestor in a generation is worth 1/2^g on average, however unevenly it actually fell.
+    near(mean([...row.shares.keys()].map(row.share)) * row.present / row.total, 0.5 ** g, 1e-9, 'average share');
+    // And it never falls evenly: somebody back there is always worth several times their nominal share.
+    if (g >= 6) assert.ok(row.biggest > 1.5 * 0.5 ** g && row.biggest < 10 * 0.5 ** g,
+      `the luckiest ancestor ${g} back holds ${(row.biggest * 100).toFixed(2)}%, against an even ${(0.5 ** g * 100).toFixed(2)}%`);
   }
 });
 
-test('far enough back, an ancestor can leave you nothing at all', () => {
+test('far enough back, most of the tree is not in the genome', () => {
   const rand = rng('nothing');
-  // Nothing is lost in the first few generations: every grandparent is in you somewhere.
-  assert.ok(runs(60, () => fromAncestor(2, rand).any).every(Boolean), 'a grandparent always shows up');
-  // By nine generations most of the people in the tree are not in the genome. (Coop's result; here it is derived.)
-  const silent = runs(300, () => fromAncestor(9, rand).any).filter(x => !x).length / 300;
-  assert.ok(silent > 0.3 && silent < 0.8, `nine generations back, ${(silent * 100).toFixed(0)}% left nothing`);
+  // Every great-grandparent is in there somewhere: eight ancestors is too few to lose one.
+  assert.ok(runs(40, () => ancestry(3, rand).silent).every(n => n === 0), 'a great-grandparent always shows up');
+  // Further back the genealogical tree outgrows the genome. Coop's model, and FamilyTreeDNA's published figures,
+  // put the share of ancestors who contributed nothing at about 3% at seven generations and 71% at eleven.
+  const silent = g => mean(runs(25, () => ancestry(g, rand).silent / 2 ** g));
+  assert.ok(Math.abs(silent(7) - 0.03) < 0.04, `seven back: ${(silent(7) * 100).toFixed(0)}% gave nothing`);
+  assert.ok(Math.abs(silent(9) - 0.33) < 0.08, `nine back: ${(silent(9) * 100).toFixed(0)}% gave nothing`);
+  assert.ok(Math.abs(silent(11) - 0.71) < 0.08, `eleven back: ${(silent(11) * 100).toFixed(0)}% gave nothing`);
 });
 
 test('cousins come out where the arithmetic says, and segments too short to trust are dropped', () => {

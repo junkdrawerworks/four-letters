@@ -471,3 +471,98 @@ button, select, input {
 .presets h3 { margin: 0 0 10px; font-size: 16px; }
 .preset-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .btn.reset { margin-top: 10px; }
+
+/* ---------------------------------------------------------------------------------------------------------
+   Chapter 5 — Half of each. Chromosomes are drawn as bars with hard-stop gradients: crisp at any size, no
+   canvas, and they reflow on a phone for free. The two sides of a pair and a match get their own tokens, kept
+   apart from the four base colours so that a green here never reads as an A. */
+
+:root {
+  --side-a: #3f7fb8;
+  --side-b: #d99a3c;
+  --match: #1f8f52;
+  --grid: #e3e3dc;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --side-a: #5fa5dd;
+    --side-b: #e0ae5e;
+    --match: #4cc382;
+    --grid: #262d37;
+  }
+}
+
+.inst { margin-top: var(--gap); }
+.inst h3 { margin: 0 0 6px; font-size: 19px; }
+.inst > p { margin: 0 0 12px; max-width: 62ch; }
+
+/* The legend is chapter 2's, reused; these only give its swatch the two sides' colours. */
+.key.s-a { background: var(--side-a); }
+.key.s-b { background: var(--side-b); }
+.key.s-match { background: var(--match); }
+
+.karyo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 3px 18px;
+  margin: 10px 0 4px;
+}
+.chrow { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.chrn {
+  flex: none; width: 1.6em; text-align: right;
+  font: 600 12px/1 'Plex Mono', ui-monospace, monospace; color: var(--ink-3);
+}
+.chrbar {
+  display: block; height: 11px; width: var(--w); min-width: 3px;
+  border-radius: 3px; background-color: var(--grid);
+}
+
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+.seg { display: inline-flex; gap: 6px; }
+
+.read { margin: 12px 0 0; max-width: 68ch; color: var(--ink-2); font-size: 15px; line-height: 1.6; }
+.read strong { color: var(--ink); }
+.read.small { font-size: 14px; }
+
+/* The sibling histogram: bars from the floor, one marker where real siblings average. */
+.hist { position: relative; margin: 18px 0 0; padding-bottom: 4px; }
+.hist .bars { display: flex; align-items: flex-end; gap: 2px; height: 96px; }
+.hbar { flex: 1; height: var(--h); min-height: 1px; background: var(--side-a); border-radius: 2px 2px 0 0; }
+.hist .mark {
+  position: absolute; top: -4px; bottom: 20px; left: var(--x);
+  border-left: 2px dashed var(--ink-3);
+}
+.hist .mark > span {
+  position: absolute; top: -2px; left: 6px; white-space: nowrap;
+  font-size: 12px; color: var(--ink-3); background: var(--card); padding: 0 3px;
+}
+.hist .axis {
+  display: flex; justify-content: space-between; margin-top: 6px;
+  font: 400 12px/1 'Plex Mono', ui-monospace, monospace; color: var(--ink-3);
+}
+
+.slider { display: flex; align-items: center; gap: 10px; margin: 4px 0 14px; font-size: 15px; flex-wrap: wrap; }
+.slider input[type='range'] { flex: 1 1 200px; min-width: 160px; accent-color: var(--side-a); }
+.slider output {
+  min-width: 2.2em; text-align: center;
+  font: 600 15px/1 'Plex Mono', ui-monospace, monospace;
+}
+
+.dots { display: flex; flex-wrap: wrap; gap: 3px; margin: 2px 0 2px; }
+.dot {
+  width: 9px; height: 9px; border-radius: 50%;
+  background: color-mix(in oklab, var(--match) calc(30% + var(--s) * 70%), var(--grid));
+}
+.dot.off { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink-3); }
+
+.lines { display: grid; gap: var(--gap); grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); }
+.line h4 { margin: 0 0 6px; font-size: 16px; }
+.line > p { margin: 0 0 10px; }
+
+.tablewrap { overflow-x: auto; margin: 4px 0 0; }
+table.rel { border-collapse: collapse; width: 100%; min-width: 300px; font-size: 15px; }
+table.rel th, table.rel td { text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--rule); }
+table.rel thead th { font-size: 13px; color: var(--ink-3); font-weight: 600; }
+table.rel tbody th { text-align: left; font-weight: 600; }
+table.rel tbody th small { display: block; font-weight: 400; font-size: 13px; color: var(--ink-3); }
+table.rel td { font-family: 'Plex Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }

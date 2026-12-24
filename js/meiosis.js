@@ -117,28 +117,39 @@ export function halfSiblings(rand, map = MAP) {
   return { perChr, totalCm: perChr.reduce((sum, c) => sum + totalOf(c.shared), 0) };
 }
 
-// How much of a given ancestor's DNA you carry, N generations back, and whether any of it is left at all.
-// Each generation, a parent passes on a patchwork of the two copies they carry: follow one ancestor's share down.
-export function fromAncestor(generations, rand, map = MAP) {
-  // Start with one whole set of chromosomes belonging to that ancestor, and thin it generation by generation.
-  let held = map.map(chr => [{ from: 0, to: chr.cm }]);
-  for (let g = 0; g < generations; g++) {
-    held = held.map((stretches, i) => {
-      if (!stretches.length) return [];
-      const pattern = recombine(map[i].cm, rand);
-      const keep = pattern.filter(s => s.copy === 0);          // half the patchwork carries the ancestor's side
+// Your genome, traced back. Start with the two chromosomes of each pair, one labelled as your mother's and one
+// as your father's, and keep splitting: at each step back, a parent's piece came from one or other of *their*
+// parents, decided by one meiosis per ancestor per chromosome. After g steps the labels are the 2^g ancestors in
+// that generation, and the pieces add up to your whole genome — so the shares are consistent, and the ancestors
+// who gave you nothing are simply the labels that never appear.
+export function ancestry(generations, rand, map = MAP) {
+  let pieces = map.map(chr => [{ from: 0, to: chr.cm, who: 0 }, { from: 0, to: chr.cm, who: 1 }]);
+  for (let g = 1; g < generations; g++) {
+    pieces = pieces.map((list, i) => {
+      const meioses = new Map();          // each ancestor recombines once per chromosome, however many pieces they left
       const out = [];
-      for (const s of stretches) {
-        for (const k of keep) {
-          const from = Math.max(s.from, k.from), to = Math.min(s.to, k.to);
-          if (to > from) out.push({ from, to });
+      for (const piece of list) {
+        if (!meioses.has(piece.who)) meioses.set(piece.who, recombine(map[i].cm, rand));
+        for (const s of meioses.get(piece.who)) {
+          const from = Math.max(piece.from, s.from), to = Math.min(piece.to, s.to);
+          if (to > from) out.push({ from, to, who: piece.who * 2 + s.copy });
         }
       }
       return out;
     });
   }
-  const cm = held.reduce((sum, s) => sum + totalOf(s), 0);
-  return { cm, share: cm / TOTAL_CM, segments: held, any: cm > 0 };
+  const shares = new Map();
+  pieces.flat().forEach(p => shares.set(p.who, (shares.get(p.who) ?? 0) + (p.to - p.from)));
+  const total = 2 ** generations;
+  return {
+    generations, total, pieces, shares,
+    present: shares.size,
+    silent: total - shares.size,
+    // Shares are measured against both copies of the genome, because that is what an ancestor divides up: one
+    // parent gives you a whole copy, which is half of the DNA you carry.
+    share: who => (shares.get(who) ?? 0) / (2 * TOTAL_CM),
+    biggest: Math.max(...shares.values()) / (2 * TOTAL_CM),
+  };
 }
 
 export { TOTAL_CM };
