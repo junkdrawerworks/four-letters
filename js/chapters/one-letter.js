@@ -5,7 +5,7 @@
 // axis, and most changes — including inside the genes everyone has heard of — do nothing at all.
 
 import { CODE, AMINO, transcribe } from '../codons.js';
-import { VARIANTS, BIGGER, KINDS } from '../variants.js';
+import { VARIANTS, BIGGER, KINDS, carriers } from '../variants.js';
 import { FREQ, GROUPS, READ_ON, SOURCE } from '../frequencies.js';
 import { cite } from '../sources.js';
 
@@ -25,6 +25,9 @@ const pct = (af) => {
 
 const freqOf = v => FREQ[v.rs];
 const harmful = v => /^Pathogenic/.test(v.clinsig ?? '');
+// The scale on this page is in copies. Where a sentence is about people instead, it says so and takes the
+// number from here, so the two figures on one card are the same frequency read two ways.
+const peoplePct = af => `${Math.round(carriers(af) * 100)}%`;
 
 export function mount(root) {
   let picked = VARIANTS.find(v => v.rs === 'rs58596362');
@@ -78,7 +81,9 @@ export function mount(root) {
     <section class="card inst">
       <h3>Two changes that leave the protein exactly as it was</h3>
       <p>Both of these swap one letter for another and the cell builds precisely the same amino acid. One of
-        them is carried by three people in ten and does nothing. The other causes a disease that ages a child.</p>
+        them is carried by about ${peoplePct(FREQ.rs1801406.af)} of people and does nothing — the scale above
+        counts copies and everybody has two, so ${pct(FREQ.rs1801406.af)} of copies is that many people with
+        at least one. The other causes a disease that ages a child.</p>
       <div class="pairs2" id="pairs2"></div>
       <p class="read">The protein is not the whole story. Between the gene and the protein the cell has to cut
         the message up and paste it back together, and it decides where to cut by reading signals in the
@@ -148,7 +153,7 @@ export function mount(root) {
   // chapter 2 uses.
   function renderPair() {
     const pairs = [
-      { rs: 'rs1801406', from: 'AAA', to: 'AAG', at: 1132, note: 'Carried by about three people in ten. Benign, and an expert panel says so.' },
+      { rs: 'rs1801406', from: 'AAA', to: 'AAG', at: 1132, note: `Carried by about ${peoplePct(FREQ.rs1801406.af)} of people. Benign, and an expert panel says so.` },
       { rs: 'rs58596362', from: 'GGC', to: 'GGT', at: 608, note: 'Hutchinson–Gilford progeria. Not inherited: it happens afresh, in one child.' },
     ];
     root.querySelector('#pairs2').innerHTML = pairs.map(p => {

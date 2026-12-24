@@ -208,6 +208,23 @@ for (const id of ['reading', 'one-letter', 'not-just-us', 'half-of-each', 'match
   assert.ok(gap >= 8, `the rail parks chapter ${id} ${Math.round(gap)}px from its right edge`);
 }
 
+// Chapter 3's scale is in copies of a letter. Two sentences on it are about people instead, and both said
+// "three people in ten" — the 28% copy frequency with the word changed. Under Hardy–Weinberg it is 49%.
+{
+  const { carriers } = await import('../js/variants.js');
+  const { FREQ } = await import('../js/frequencies.js');
+  const people = `${Math.round(carriers(FREQ.rs1801406.af) * 100)}%`;
+  await page.click('a[href="#one-letter"]');
+  await page.waitForSelector('.pairs2 .pair');
+  const said = (await page.textContent('#stage')).replace(/\s+/g, ' ');
+  assert.doesNotMatch(said, /three (people )?in ten/i, 'chapter 3 still reads a copy frequency as a headcount');
+  for (const where of ['.pairs2', '#stage']) {
+    const text = (await page.textContent(where)).replace(/\s+/g, ' ');
+    assert.match(text, new RegExp(`about ${people} of people`),
+      `${where} does not quote the carrier share the frequency implies (${people})`);
+  }
+}
+
 // Chapter 5's gamete readout says how many times this run was cut, the average for that parent, and then the
 // average for both parents, in one paragraph. The last pair was typed in by hand and said 42 where the map
 // says 41, two sentences under the 41. All three figures have to come off the same map.

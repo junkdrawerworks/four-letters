@@ -7,6 +7,12 @@
 // `kind` is the class of change, the same vocabulary chapter 2 uses. `lesson` is the one thing this variant is
 // here to teach, and the gallery can be sorted by it.
 
+// A frequency counts copies of a letter, not people. Everybody carries two copies of each chromosome, so the
+// share of people with at least one copy of a variant is 1 − (1 − af)², which for anything common is close to
+// twice the frequency: 28% of copies is 49% of people. The site says "three people in ten" where it meant
+// "28% of copies" three times, so wherever a chapter wants a share of people it asks for one here.
+export const carriers = (af) => 1 - (1 - af) ** 2;
+
 export const KINDS = {
   missense: 'one amino acid swapped',
   synonymous: 'the protein is unchanged',
@@ -105,7 +111,8 @@ export const VARIANTS = [
     change: 'chr13:32,337,751 A→G', protein: 'identical — AAA and AAG both mean lysine',
     what: `A change in the middle of BRCA2, the gene everyone has heard of, that changes nothing at all about
            the protein it makes.`,
-    lesson: `An expert panel reviewed it and classified it benign. Roughly three in ten people carry it. Most
+    lesson: `An expert panel reviewed it and classified it benign, and it is common: the frequency below is a
+             count of copies rather than of people, so the share of people carrying one is higher again. Most
              variants, in most genes, do nothing — including in the frightening ones.`,
     clinvar: '126010', clinsig: 'Benign, reviewed by expert panel',
   },
