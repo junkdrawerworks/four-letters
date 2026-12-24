@@ -156,11 +156,9 @@ export function mount(el) {
         same methods cover the whole genome twice over.</p>
       <div class="three">
         <div><b>2.18×</b><span>average coverage of the whole genome from one head hair, across 50
-          volunteers and 387 sequencing runs</span></div>
+          volunteers and 387 libraries</span></div>
         <div><b>99.4%</b><span>agreement with the same person’s saliva, for every hair that reached
           one-fold coverage</span></div>
-        <div><b>1,437,366</b><span>usable positions from one 5 cm hair in a real case, enough to upload to
-          a genealogy database and name a woman 43 years after she was found</span></div>
       </div>
       <p class="read">Most single-hair extractions yield so little DNA that it cannot be measured before
         sequencing: the instruments that quantify DNA cannot see it. You find out how much you had by

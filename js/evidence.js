@@ -118,11 +118,9 @@ export const ITEMS = [
     frag: 'ultrashort — 30 to 60 letters',
     method: 'wgs',
     rate: '>99.4% genotype agreement with the donor’s own saliva',
-    note: `The change this chapter exists for. Fifty volunteers, 387 sequencing runs: the average single
-           head hair covered the whole genome 2.2 times over, and where coverage passed once over, the
-           genotype agreed with the donor’s saliva better than 99.4% of the time. In one real case a
-           5 cm hair gave 1,437,366 usable positions, which went into a genealogy database and named a
-           woman 43 years after her remains were found.`,
+    note: `The change this chapter exists for. Fifty volunteers, 387 libraries: the average single head
+           hair covered the whole genome 2.2 times over, and where coverage passed once over, the genotype
+           agreed with the donor’s saliva better than 99.4% of the time.`,
   },
   {
     id: 'femur',

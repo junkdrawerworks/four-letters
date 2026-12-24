@@ -4,6 +4,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { ITEMS, METHODS, HALF_LIFE, LADDER, CELL_PG } from '../js/evidence.js';
 
 test('every item names a method the page can describe, and a sane amount of DNA', () => {
@@ -73,4 +74,23 @@ test('the sensitivity ladder runs from a visible stain to a few cells', () => {
   assert.ok(LADDER.length >= 4);
   assert.match(LADDER[0].when, /1980s/);
   assert.equal(LADDER.at(-1).when, 'today');
+});
+
+test('the rootless-hair card carries Kapp’s figures and no others', async () => {
+  // Kapp et al. 2026 is a 50-volunteer methods study. The card credited it with "1,437,366 usable
+  // positions from one 5 cm hair in a real case" naming a woman 43 years on; the paper has no such number
+  // and no casework in it. It also said "387 sequencing runs" where the paper says "This generated a
+  // total of 387 libraries".
+  const hair = ITEMS.find(i => i.id === 'hair-wgs');
+  const chapter = (await readFile(new URL('../js/chapters/a-hair.js', import.meta.url), 'utf8'))
+    .replace(/\s+/g, ' ');
+  for (const text of [hair.note.replace(/\s+/g, ' '), chapter]) {
+    assert.doesNotMatch(text, /1,?437,?366/, 'a number that is not in the paper is back');
+    assert.doesNotMatch(text, /sequencing runs/, 'the paper counts libraries, not sequencing runs');
+  }
+  // What the paper does say, and what the card is allowed to claim.
+  assert.match(hair.note, /387 libraries/);
+  assert.match(hair.note, /Fifty volunteers/);
+  assert.match(hair.rate, /99\.4%/);
+  assert.ok(chapter.includes('2.18×') && chapter.includes('387 libraries'));
 });
