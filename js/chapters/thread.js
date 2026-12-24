@@ -55,7 +55,8 @@ const HELIX = STOPS.findIndex(s => s.id === 'helix');
 export function mount(root) {
   root.innerHTML = `
     <h2>The thread</h2>
-    <p class="intro">Start with a person and keep going in. Everything below is drawn to the size it really is.</p>
+    <p class="intro">Eight stops between a whole person and one pair of letters, each drawn at the size it
+      really is. It opens on the helix, two nanometres across; zoom out to get back to the person.</p>
 
     <div class="thread-grid">
       <div class="card figure">
