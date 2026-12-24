@@ -71,6 +71,10 @@ test('the databases are listed largest first, and the largest are the closed one
 });
 
 test('the reach figures carry the chapter’s point: passed in total, not in practice', () => {
+  // Erlich et al. 2018 (Science 362, 690–694) projected “a database size of ~3 million U.S. individuals
+  // of European descent (2% of the adults of this population)”. Chapter 6 prints the 2% from the same
+  // sentence, so if this drifts the two chapters start disagreeing about one paper.
+  assert.equal(REACH.enough, 3_000_000, 'the 2018 projection is three million, not a rounder number');
   assert.ok(REACH.total > REACH.enough * 10, 'the 2018 threshold has been passed many times over');
   assert.ok(REACH.police < REACH.total * 0.05, 'and the pool police can search is under a twentieth of it');
   assert.ok(REACH.police < REACH.enough, 'which leaves it below what the model said was enough');

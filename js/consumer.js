@@ -50,9 +50,12 @@ export const DATABASES = [
   { name: 'FamilyTreeDNA', kits: 1800000, police: 'opt-in' },
 ];
 
-// The 2018 projection, and what the pool actually looks like now.
+// The 2018 projection, and what the pool actually looks like now. enough is Erlich et al. 2018's own
+// figure: “a database size of ~3 million U.S. individuals of European descent (2% of the adults of this
+// population)” puts a third cousin within reach of more than 99% of them. Chapter 6 states the same
+// paper's 2% beside it, so this is the other half of one sentence and not a second estimate.
 export const REACH = {
-  enough: 5000000,
+  enough: 3000000,
   enoughNote: 'what the 2018 model said would give virtually any white American a third cousin in the database',
   total: 54000000,
   police: 2000000,

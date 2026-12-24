@@ -179,9 +179,11 @@ export function mount(el) {
       <p class="read small">Kits, not people: many testers are in more than one, and these count everyone
         ever tested rather than active accounts. *GEDmatch’s figure is an outside projection, not a company
         number.</p>
-      <p class="read">Chapter 6’s arithmetic lands here. The 2018 projection was that about five million
-        people of one ancestry would be enough to put a third cousin within reach of almost anybody in that
-        group. There are now ${(REACH.total / 1000000).toFixed(0)} million kits — ten times over. But they
+      <p class="read">Chapter 6’s arithmetic lands here. The 2018 projection was that about
+        ${(REACH.enough / 1000000).toFixed(0)} million people of one ancestry would be enough to put a third
+        cousin within reach of almost anybody in that group. There are now
+        ${(REACH.total / 1000000).toFixed(0)} million kits —
+        ${Math.round(REACH.total / REACH.enough)} times over. But they
         are not one pool: the two largest are closed to law enforcement, and genealogists working with
         police are left with under ${(REACH.police / 1000000).toFixed(0)} million profiles, about four per
         cent of the kits that exist. That gap is a policy, not a law of nature, and policies move in both
