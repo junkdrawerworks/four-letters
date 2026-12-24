@@ -208,6 +208,17 @@ for (const id of ['reading', 'one-letter', 'not-just-us', 'half-of-each', 'match
   assert.ok(gap >= 8, `the rail parks chapter ${id} ${Math.round(gap)}px from its right edge`);
 }
 
+// Chapter 4's table is two columns of percentages to one decimal, and the two whole numbers in the data
+// (gorilla 91, rhesus 82) printed as "91%" and "82%" among "91.4%" and "90.3%", because JavaScript drops a
+// trailing zero. Every figure in a column has to be written to the same precision.
+await page.click('a[href="#not-just-us"]');
+await page.waitForSelector('.sprow');
+{
+  const odd = await page.$$eval('.sprow em', els => els.map(e => e.textContent.trim())
+    .filter(t => /%$/.test(t) && !/^\d+\.\d%$/.test(t)));
+  assert.deepEqual(odd, [], 'chapter 4 prints percentages at two different precisions');
+}
+
 // Chapter 3's scale is in copies of a letter. Two sentences on it are about people instead, and both said
 // "three people in ten" — the 28% copy frequency with the word changed. Under Hardy–Weinberg it is 49%.
 {

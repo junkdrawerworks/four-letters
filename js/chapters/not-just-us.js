@@ -40,7 +40,7 @@ export function mount(root) {
   // The bar lives in its own track so the percentage beside it can never push the row wider than its column.
   const cell = (v, kind, none) => `<span class="spbar">
       <span class="sptrack">${v == null ? '' : `<b class="spfill ${kind}" style="--w:${v}%"></b>`}</span>
-      <em${v == null ? ' class="spnone"' : ''}>${v == null ? none : `${v}%`}</em>
+      <em${v == null ? ' class="spnone"' : ''}>${v == null ? none : `${v.toFixed(1)}%`}</em>
     </span>`;
 
   const bars = SPECIES.map(s => `
