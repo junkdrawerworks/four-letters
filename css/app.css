@@ -135,12 +135,20 @@ h1 {
   position: sticky;
   top: 0;
   z-index: 10;
-  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  /* 92% paper over an 8px blur left a readable line of the card behind showing through the bar, in both
+     themes, for the whole of a long chapter. 97% is still frosted and no longer a window. */
+  background: color-mix(in srgb, var(--paper) 97%, transparent);
   backdrop-filter: blur(8px);
   border-block: 1px solid var(--rule);
 }
+/* Without a backdrop filter the bar would be 97% over live text, which is worse than a plain one. */
+@supports not (backdrop-filter: blur(1px)) {
+  .rail { background: var(--paper); }
+}
 
-.rail-scroll { overflow-x: auto; scrollbar-width: thin; }
+/* scrollIntoView stops the moment the link is inside the box, so the chapter you are on landed flush against
+   the right edge and the one before it was cut mid-word. This leaves it the same 16px the page has. */
+.rail-scroll { overflow-x: auto; scrollbar-width: thin; scroll-padding-inline: 16px; }
 
 .rail ol {
   display: flex;

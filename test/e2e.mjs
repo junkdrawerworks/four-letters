@@ -194,6 +194,20 @@ await page.fill('#cmin', '99999');
 await page.press('#cmin', 'Tab');
 assert.equal(await page.inputValue('#cmin'), '3720', 'a number past the top of the scale was not brought back to it');
 
+// Walking forward through the chapters must not park the one you are on flush against the right edge of the
+// rail, with the one before it cut in half: scrollIntoView stops as soon as the link is inside the box.
+await page.click('a[href="#thread"]');
+await page.waitForFunction(() => document.getElementById('stage').dataset.chapter === 'thread');
+for (const id of ['reading', 'one-letter', 'not-just-us', 'half-of-each', 'match-list', 'a-hair', 'a-face', 'your-own']) {
+  await page.click(`a[href="#${id}"]`);
+  await page.waitForFunction(i => document.getElementById('stage').dataset.chapter === i, id);
+  const gap = await page.evaluate(i => {
+    const a = document.querySelector(`.rail a[href="#${i}"]`);
+    return document.querySelector('.rail-scroll').getBoundingClientRect().right - a.getBoundingClientRect().right;
+  }, id);
+  assert.ok(gap >= 8, `the rail parks chapter ${id} ${Math.round(gap)}px from its right edge`);
+}
+
 // Every slider on the site is a 44px tap target, which is the call chapter 1 made and chapters 5 and 6 then
 // missed: both of theirs were the browser's own 16px.
 for (const id of ['half-of-each', 'match-list', 'thread']) {
