@@ -72,7 +72,7 @@ export function mount(root) {
       <p class="legend"><span><b class="key s-a"></b>from their mother</span>
         <span><b class="key s-b"></b>from their father</span></p>
       <div id="gam"></div>
-      <div class="controls">
+      <div class="runrow">
         <button class="btn" type="button" id="again-a">Make another</button>
         <span class="seg" id="seg-a">
           <button class="btn small" type="button" data-parent="mother">An egg</button>
@@ -90,7 +90,7 @@ export function mount(root) {
       <p class="legend"><span><b class="key s-match"></b>the same stretch, from the same grandparent</span></p>
       <div id="sib"></div>
       <p class="read" id="read-b"></p>
-      <div class="controls">
+      <div class="runrow">
         <button class="btn" type="button" id="again-b">Another pair</button>
         <button class="btn small" type="button" id="many-b">Run 200 pairs</button>
       </div>

@@ -133,6 +133,21 @@ for (const id of ['one-letter', 'not-just-us', 'half-of-each', 'match-list', 'a-
   await page.waitForFunction(() => document.querySelector('#stage')?.children.length > 0);
 }
 
+// Chapter 1's zoom is the whole instrument, so it gets the column it sits in rather than a slice of it. A
+// `.controls` rule written for another chapter once made the label a flex item, and the input's `width: 100%`
+// then resolved against the label's own 133px — at every width, desktop included.
+await page.waitForSelector('#thread-zoom');
+for (const width of [390, 1280]) {
+  await page.setViewportSize({ width, height: 844 });
+  const { zoom, column } = await page.evaluate(() => {
+    const z = document.getElementById('thread-zoom');
+    return { zoom: z.getBoundingClientRect().width, column: z.closest('.controls').getBoundingClientRect().width };
+  });
+  assert.ok(zoom >= column * 0.8,
+    `at ${width}px the zoom slider is ${Math.round(zoom)}px of a ${Math.round(column)}px column`);
+}
+await page.setViewportSize({ width: 390, height: 844 });
+
 
 // Fits a phone: nothing scrolls sideways.
 assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'the page scrolls sideways on a phone');
