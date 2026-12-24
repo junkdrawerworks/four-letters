@@ -220,7 +220,7 @@ export const SOURCES = {
     url: 'https://www.ancestry.com/c/privacy-center',
   },
   'shared-cm-v4': {
-    what: 'Bettinger, The Shared cM Project, Version 4.0 (March 2020) — 60,000 submitted comparisons between people with known relationships',
+    what: 'Bettinger, The Shared cM Project, Version 4.0 (March 2020) — 59,714 submitted comparisons between people with known relationships, of which 55,418 fall in the 48 relationships it analyses',
     url: 'https://thegeneticgenealogist.com/wp-content/uploads/2020/03/Shared-cM-Project-Version-4.pdf',
   },
   'henn-2012': {

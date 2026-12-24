@@ -4,8 +4,23 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SCP, consistentWith, groupsIn } from '../js/shared-cm.js';
+import { SCP, SCP_SUBMITTED, SCP_ANALYSED, consistentWith, groupsIn } from '../js/shared-cm.js';
 import { MATCHES, FILTERS, START_POOL, DATABASES } from '../js/case.js';
+
+test('the project’s two counts are the report’s two counts, and chapters 5 and 6 share them', () => {
+  // The report gives 59,714 submissions made and 55,418 in the 48 relationships it analyses. Chapter 5 said
+  // "60,000 comparisons" and chapter 6 "55,418 comparisons", with the same words after the number, so the
+  // site described one dataset two sizes. Both chapters read these now.
+  assert.equal(SCP_SUBMITTED, 59_714, 'submissions made to the project, 4 March 2015 to 8 July 2019');
+  assert.equal(SCP_ANALYSED, 55_418, 'of those, in the 48 relationships the report analyses');
+  assert.ok(SCP_ANALYSED < SCP_SUBMITTED, 'curation only ever removes');
+  assert.equal(SCP.length, 48, 'and there are 48 relationships here to match');
+  // The rows come to less again, and the report does not say why: nothing may add the column up and call
+  // the answer the dataset.
+  const summed = SCP.reduce((s, r) => s + r.n, 0);
+  assert.ok(summed < SCP_ANALYSED && summed > SCP_ANALYSED * 0.99,
+    `the printed rows come to ${summed}, which is close to but not ${SCP_ANALYSED}`);
+});
 
 test('every row of the table is internally consistent', () => {
   assert.equal(SCP.length, 48, 'the report analysed 48 relationships');

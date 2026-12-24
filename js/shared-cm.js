@@ -1,5 +1,12 @@
-// The Shared cM Project, version 4.0 (Blaine T. Bettinger, March 2020): 55,418 submissions from people who
-// knew how they were related and then compared their test results. Every row here is read off that report.
+// The Shared cM Project, version 4.0 (Blaine T. Bettinger, March 2020): submissions from people who knew how
+// they were related and then compared their test results. Every row here is read off that report.
+//
+// Two counts, because the report gives two and the site used to quote them as if they were the same number.
+// 59,714 submissions were made between 4 March 2015 and 8 July 2019 ("nearly 60,000" on the report's first
+// page); 55,418 of those fall in the 48 relationships it analyses, which is the dataset the rows below come
+// from. The per-relationship counts printed in the report, and copied into `n` below, add up to 55,307
+// rather than 55,418; the report does not say where the other 111 went, so the chapters quote its 55,418
+// and nothing here adds the column up and calls the answer the dataset.
 //
 //   n    how many pairs were submitted for this relationship, after curation
 //   min  the least any pair shared, in centimorgans; 0 means at least one real pair shared nothing detectable
@@ -13,6 +20,10 @@
 //
 // A genome is about 3,500 cM as the testing companies count it, which is not the same as the 3,346 cM of
 // the genetic map in genetic-map.js — the companies' figure includes the X and uses a different map.
+
+// The report's two counts, so chapters 5 and 6 quote one project with one pair of numbers.
+export const SCP_SUBMITTED = 59714;
+export const SCP_ANALYSED = 55418;
 
 export const SCP = [
   { rel: 'Parent / child', n: 2412, min: 2376, avg: 3485, max: 3720, sd: 115, exp: null, grp: null },

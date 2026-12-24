@@ -1,7 +1,7 @@
 // Chapter 6 — The match list. Two instruments: what a shared-cM number can and cannot tell you, and an
 // invented cold case worked by the real method, one step at a time, with the reader doing the narrowing.
 
-import { SCP, GROUPING, consistentWith, groupsIn } from '../shared-cm.js';
+import { SCP, SCP_ANALYSED, GROUPING, consistentWith, groupsIn } from '../shared-cm.js';
 import { SAMPLE, DATABASES, MATCHES, TAIL, CLUSTERS, FILTERS, START_POOL, SNAGS } from '../case.js';
 import { cite } from '../sources.js';
 
@@ -388,7 +388,8 @@ export function mount(el) {
     <section class="card inst">
       <h3>What does a number mean?</h3>
       <p>Type in an amount of shared DNA and see every relationship that has actually been recorded at that
-        figure, from 55,418 comparisons between people who already knew how they were related.</p>
+        figure, from ${SCP_ANALYSED.toLocaleString()} comparisons between people who already knew how they
+        were related.</p>
       <div id="lookup">${lookupControls()}</div>
     </section>
 

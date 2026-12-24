@@ -5,6 +5,7 @@
 // the published figures they land on are printed beside them, so you can see whether they land.
 
 import { MAP, TOTAL_CM, MALE_TOTAL_CM, FEMALE_TOTAL_CM, reportedCm } from '../genetic-map.js';
+import { SCP_SUBMITTED, SCP_ANALYSED } from '../shared-cm.js';
 import { rng, gamete, siblings, ancestry, cousins } from '../meiosis.js';
 import { cite } from '../sources.js';
 
@@ -146,9 +147,11 @@ export function mount(root) {
         rather than copied off a chart, with what real relatives report beside them.</p>
       <div class="tablewrap"><table class="rel" id="rel"></table></div>
       <p class="read small">The simulated column is what people would share if every relationship were exactly
-        what it says it is. The reported column is 60,000 comparisons between people who already knew how they
-        were related. The two drift apart as the relationship gets more distant, and the reason matters: those
-        averages leave out everyone who matched nothing at all, and by fourth cousins that is half of them.</p>
+        what it says it is. The reported column is ${SCP_ANALYSED.toLocaleString()} comparisons between people
+        who already knew how they were related: the ones that fell in the 48 relationships the project
+        analyses, of ${SCP_SUBMITTED.toLocaleString()} sent in over four years. The two drift apart as the
+        relationship gets more distant, and the reason matters: those averages leave out everyone who matched
+        nothing at all, and by fourth cousins that is half of them.</p>
       ${cite('shared-cm-v4', 'henn-2012')}
     </section>
   `;
