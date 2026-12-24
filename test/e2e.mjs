@@ -127,15 +127,48 @@ await page.click('.letter[data-set="C"]');
 assert.match(await page.textContent('#verdict h3'), /The start is gone/, 'breaking ATG was not noticed');
 await page.click('#reset');
 
-// Every chapter opens, and none of them leaves an error behind.
-for (const id of ['one-letter', 'not-just-us', 'half-of-each', 'match-list', 'a-hair', 'a-face', 'your-own', 'thread']) {
-  await page.click(`a[href="#${id}"]`);
-  await page.waitForFunction(() => document.querySelector('#stage')?.children.length > 0);
+// Every chapter opens, none of them leaves an error behind, and none of them runs off the side of a phone —
+// at the narrowest width phones come in as well as a common one.
+for (const width of [390, 320]) {
+  await page.setViewportSize({ width, height: 844 });
+  for (const id of ['one-letter', 'not-just-us', 'half-of-each', 'match-list', 'a-hair', 'a-face', 'your-own', 'thread']) {
+    await page.click(`a[href="#${id}"]`);
+    await page.waitForFunction(() => document.querySelector('#stage')?.children.length > 0);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true,
+      `${id} scrolls sideways at ${width}px`);
+  }
 }
+await page.setViewportSize({ width: 390, height: 844 });
+
+// Chapter 3 is a dot plot, so the track has to be most of the row rather than whatever three fixed columns
+// leave over, and no two frequency labels may print on top of each other.
+await page.click('a[href="#one-letter"]');
+await page.waitForSelector('.vrow');
+for (const width of [320, 390, 768, 1280]) {
+  await page.setViewportSize({ width, height: 844 });
+  const { track, row, over } = await page.evaluate(() => {
+    const r = document.querySelector('.vrow').getBoundingClientRect();
+    const t = document.querySelector('.vrow .vtrack').getBoundingClientRect();
+    const ticks = [...document.querySelectorAll('.scale-axis i')]
+      .filter(i => getComputedStyle(i).display !== 'none')
+      .map(i => ({ text: i.textContent, box: i.getBoundingClientRect() }));
+    let over = null;
+    for (let a = 0; a < ticks.length; a++) for (let b = a + 1; b < ticks.length; b++) {
+      const x = Math.min(ticks[a].box.right, ticks[b].box.right) - Math.max(ticks[a].box.left, ticks[b].box.left);
+      const y = Math.min(ticks[a].box.bottom, ticks[b].box.bottom) - Math.max(ticks[a].box.top, ticks[b].box.top);
+      if (x > 0 && y > 0) over = `${ticks[a].text} over ${ticks[b].text} by ${Math.round(x)}px`;
+    }
+    return { track: t.width, row: r.width, over };
+  });
+  assert.ok(track > row / 2, `at ${width}px the variant track is ${Math.round(track)}px of a ${Math.round(row)}px row`);
+  assert.equal(over, null, `at ${width}px two frequency labels overlap: ${over}`);
+}
+await page.setViewportSize({ width: 390, height: 844 });
 
 // Chapter 1's zoom is the whole instrument, so it gets the column it sits in rather than a slice of it. A
 // `.controls` rule written for another chapter once made the label a flex item, and the input's `width: 100%`
 // then resolved against the label's own 133px — at every width, desktop included.
+await page.click('a[href="#thread"]');
 await page.waitForSelector('#thread-zoom');
 for (const width of [390, 1280]) {
   await page.setViewportSize({ width, height: 844 });

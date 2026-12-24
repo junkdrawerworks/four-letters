@@ -613,9 +613,34 @@ table.rel td { font-family: 'Plex Mono', ui-monospace, monospace; font-variant-n
 }
 .scale-axis i:first-child { transform: none; }
 .scale-axis i:last-child { transform: translateX(-100%); }
-/* Five labels will not fit over a phone-width track, so only the two ends stay. */
+
+/* Three columns leave a phone nothing to plot on: at 390px the name took 179px of a 324px card and the
+   frequency 95px, so all fifteen dots — one in ten million to one in two — shared the 30px left over, and at
+   320px the track measured zero. Below this the name and the frequency take the first row and the track gets
+   the whole card width underneath. The row is a button, so it gets a 44px tap height here as well. */
 @media (max-width: 680px) {
-  .scale-axis i:not(:first-child):not(:last-child) { display: none; }
+  .vrow, .scale-axis {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'name num' 'track track';
+    row-gap: 2px;
+  }
+  .vname { grid-area: name; }
+  .vnum { grid-area: num; }
+  /* The ring for a change nobody has ever been seen with sits at the very left of the track, and half of it
+     is outside: the track starts 7px in so that it stays inside the row it belongs to. */
+  .vtrack { grid-area: track; margin-inline-start: 7px; }
+  .vrow { padding: 7px 2px; min-height: 44px; }
+}
+
+/* How many of the five tick labels fit is a question about the track, not the window. Measured in Chromium at
+   11px Plex Mono: all five need about 570px of track, or the first two and the last two run together — at
+   768px, where the track is 400px, "one in ten million" printed 51px over "1 in 100,000". The two ends and the
+   middle clear each other from about 290px of track, which the stacked layout above gives down to 375px. */
+@media (max-width: 1079px) {
+  .scale-axis i:nth-child(2), .scale-axis i:nth-child(4) { display: none; }
+}
+@media (max-width: 374px) {
+  .scale-axis i:nth-child(3) { display: none; }
 }
 
 .chip {
