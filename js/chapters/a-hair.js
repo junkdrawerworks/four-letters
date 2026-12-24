@@ -1,4 +1,243 @@
-// Placeholder while this chapter is built.
-export function mount(root) {
-  root.innerHTML = '<h2>Being built</h2><div class="card soon"><p>This chapter is still on the bench.</p></div>';
+// Chapter 7 — What a hair can say. The evidence table: pick a thing somebody left behind, and see how
+// much DNA is on it, how broken that DNA is, which method can reach it, and what answer it can give.
+// Then the decay arithmetic, and the two things DNA will not tell anybody.
+
+import { ITEMS, METHODS, HALF_LIFE, LADDER, CELL_PG } from '../evidence.js';
+import { cite } from '../sources.js';
+
+export const title = 'What a hair can say';
+
+let item = 'hair-wgs';
+let temp = 2;   // index into HALF_LIFE.temps, default 5 °C
+let len = 2;    // index into HALF_LIFE.lengths, default 500 bp
+let root = null;
+
+const cells = pg => {
+  const n = pg / CELL_PG;
+  if (n < 1) return 'less than one cell’s worth';
+  if (n < 1000) return `about ${Math.round(n).toLocaleString()} cells’ worth`;
+  return `about ${Math.round(n / 1000).toLocaleString()},000 cells’ worth`;
+};
+
+const amount = ([lo, hi]) => {
+  const unit = v => (v >= 1000 ? `${(v / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 })} ng`
+    : `${v} pg`);
+  return `${unit(lo)} – ${unit(hi)}`;
+};
+
+const years = y => {
+  if (y >= 1e6) return `${(y / 1e6).toLocaleString(undefined, { maximumFractionDigits: 2 })} million years`;
+  if (y >= 1000) return `${Math.round(y).toLocaleString()} years`;
+  return `${y} years`;
+};
+
+function drawTable() {
+  const el = root.querySelector('#evidence');
+  const it = ITEMS.find(i => i.id === item);
+  const m = METHODS[it.method];
+  el.innerHTML = `
+    <div class="things">
+      ${ITEMS.map(i => `<button class="thing" type="button" data-i="${i.id}"
+        aria-pressed="${i.id === item}">
+        <span class="thname">${i.name}</span>
+        <span class="thcond">${i.cond}</span>
+      </button>`).join('')}
+    </div>
+
+    <div class="evcard">
+      <h4>${it.name}</h4>
+      <div class="evgrid">
+        <div><b>How much DNA</b><span>${amount(it.yieldPg)}</span><small>${cells(it.yieldPg[1])} at best</small></div>
+        <div><b>What survives</b><span>${it.frag}</span></div>
+        <div><b>How often it works</b><span>${it.rate}</span></div>
+      </div>
+      <p class="evmethod"><b>${m.name}.</b> ${m.what.replace(/\s+/g, ' ')}</p>
+      <div class="evans">
+        <p class="can"><b>Can answer:</b> ${m.answers}</p>
+        <p class="cant"><b>Cannot:</b> ${m.cant.replace(/\s+/g, ' ')}</p>
+      </div>
+      <p class="read">${it.note.replace(/\s+/g, ' ')}</p>
+      ${it.cites ? cite(...it.cites) : ''}
+    </div>`;
+  for (const b of el.querySelectorAll('[data-i]')) {
+    b.addEventListener('click', () => { item = b.dataset.i; drawTable(); });
+  }
+}
+
+function drawDecay() {
+  const el = root.querySelector('#decay');
+  const t = HALF_LIFE.temps[temp];
+  const L = HALF_LIFE.lengths[len];
+  const half = HALF_LIFE.years[temp][len];
+  const gone = HALF_LIFE.gone[temp];
+  // The bar is logarithmic because the range is five orders of magnitude; a linear one would be a dot
+  // and a stripe.
+  const w = Math.max(2, (Math.log10(half) / Math.log10(200000)) * 100);
+
+  el.innerHTML = `
+    <div class="dials">
+      <div class="dial">
+        <label>Burial temperature</label>
+        <div class="preset-row">
+          ${HALF_LIFE.temps.map((v, i) => `<button class="btn small" type="button" data-t="${i}"
+            aria-pressed="${i === temp}">${String(v).replace('-', '\u2212')}\u00a0°C</button>`).join('')}
+        </div>
+      </div>
+      <div class="dial">
+        <label>Fragment you need</label>
+        <div class="preset-row">
+          ${HALF_LIFE.lengths.map((v, i) => `<button class="btn small" type="button" data-l="${i}"
+            aria-pressed="${i === len}">${v} letters</button>`).join('')}
+        </div>
+      </div>
+    </div>
+
+    <div class="halfbox">
+      <p class="halfnum"><b>${years(half)}</b><small>until half of the ${L}-letter stretches are gone</small></p>
+      <div class="halfbar"><b style="--w:${w.toFixed(1)}%"></b></div>
+      <p class="read small">At ${String(t).replace('-', '\u2212')}\u00a0°C, nothing readable is left after about ${years(gone)}.</p>
+    </div>
+
+    <p class="read">Thirty degrees of temperature is worth a factor of three hundred. A 500-letter stretch
+      is half gone in thirty years in a warm grave and in 9,500 years in a frozen one, which is why a bone
+      from permafrost can out-read a bone from a temperate garden fifty times younger — and why no amount
+      of technique will ever produce dinosaur DNA. Even at −5 °C the arithmetic runs out at about seven
+      million years.</p>
+    <p class="read">These are predictions from a measurement: ${HALF_LIFE.measured.n} radiocarbon-dated
+      bones from one small area, chosen so that preservation conditions were as nearly identical as nature
+      allows. Decay turned out to follow first-order kinetics, so DNA genuinely has a half-life — measured
+      at ${HALF_LIFE.measured.halfLife} years for a ${HALF_LIFE.measured.frag}-letter mitochondrial stretch
+      at ${HALF_LIFE.measured.temp}°C. Even within that one carefully-matched set, age explained only
+      ${Math.round(HALF_LIFE.measured.explained * 100)}% of how well the DNA had survived. The rest is
+      where it lay.</p>
+    ${cite('allentoft-2012')}`;
+
+  for (const b of el.querySelectorAll('[data-t]')) {
+    b.addEventListener('click', () => { temp = Number(b.dataset.t); drawDecay(); });
+  }
+  for (const b of el.querySelectorAll('[data-l]')) {
+    b.addEventListener('click', () => { len = Number(b.dataset.l); drawDecay(); });
+  }
+}
+
+export function mount(el) {
+  root = el;
+  item = 'hair-wgs';
+  temp = 2;
+  len = 2;
+
+  root.innerHTML = `
+    <h2>What a hair can say</h2>
+    <p class="intro">This chapter is the one the whole project came from: the claim, repeated on every
+      true-crime programme, that they can now get DNA from a hair with no root and from bones that have
+      been in the ground for decades. Both are true. The honest version is stranger than the television
+      one, and it ends somewhere television rarely goes.</p>
+
+    <section class="card inst">
+      <h3>What is on it, and what can read it</h3>
+      <p>Pick something somebody left behind.</p>
+      <div id="evidence"></div>
+      ${cite('kapp-2026', 'grisedale-2018', 'doj-mtdna-2022')}
+    </section>
+
+    <section class="card inst">
+      <h3>The hair, properly</h3>
+      <p>A shed hair has no follicle and no living cells. What is in the shaft is the wreckage of nuclear
+        DNA: an enzyme cuts it up as the hair is made, and the pieces stay where they fall, embedded in
+        keratin. They are 30 to 60 letters long — shorter than the 147 letters that wrap one nucleosome,
+        so not even a complete turn of the spool survives.</p>
+      <p>The standard forensic test amplifies stretches several hundred letters long. It is not that there
+        is too little DNA in a rootless hair. It is that every piece is shorter than the shortest thing the
+        test can see. For thirty years that left one option: the mitochondria, which gives a maternal line
+        and not a person.</p>
+      <p>What changed is that somebody pointed the tools built for 40,000-year-old bones at it. Ancient-DNA
+        laboratories had spent two decades learning to sequence ultrashort fragments without amplifying
+        anything, because that is all a Neanderthal finger bone offers. Turned on a single 5 cm hair, the
+        same methods cover the whole genome twice over.</p>
+      <div class="three">
+        <div><b>2.18×</b><span>average coverage of the whole genome from one head hair, across 50
+          volunteers and 387 sequencing runs</span></div>
+        <div><b>99.4%</b><span>agreement with the same person’s saliva, for every hair that reached
+          one-fold coverage</span></div>
+        <div><b>1,437,366</b><span>usable positions from one 5 cm hair in a real case, enough to upload to
+          a genealogy database and name a woman 43 years after she was found</span></div>
+      </div>
+      <p class="read">Most single-hair extractions yield so little DNA that it cannot be measured before
+        sequencing: the instruments that quantify DNA cannot see it. You find out how much you had by
+        reading it.</p>
+      ${cite('kapp-2026')}
+    </section>
+
+    <section class="card inst">
+      <h3>How fast it goes</h3>
+      <p>DNA breaks down by a chemical reaction, and chemical reactions go faster when warm. Set a burial
+        temperature and the length of fragment your method needs.</p>
+      <div id="decay"></div>
+    </section>
+
+    <section class="card inst">
+      <h3>How little it now takes</h3>
+      <div class="ladder">
+        ${LADDER.map(s => `<div class="rung"><b>${s.when}</b><span>${s.what}</span></div>`).join('')}
+      </div>
+      <p class="read">That is the sentence to sit with: in the 1990s a sample needed thousands of cells,
+        a stain somebody could see. Now a profile comes off the few skin cells left on a handled object.
+        Every bit of that sensitivity is also the subject of the next card.</p>
+      ${cite('nist-8351')}
+    </section>
+
+    <section class="card inst">
+      <h3>What it will not tell you</h3>
+      <p>Two limits, both firm, both routinely elided.</p>
+
+      <h4 class="lim">It cannot tell you when the DNA got there.</h4>
+      <p>There is no court-ready method for dating a biological stain. Attempts have been made for twenty
+        years, using the way RNA decays; the results have been inconsistent, non-linear, or demonstrated
+        only on young stains in a laboratory at fixed temperature. The US standards body puts it flatly:
+        a DNA statistic says nothing about how or when DNA was transferred, or whether it has anything to
+        do with the case.</p>
+
+      <h4 class="lim">It cannot tell you that the person was ever there.</h4>
+      <p>In November 2012 a man was murdered in California, and DNA under his fingernails matched Lukis
+        Anderson, who was charged with capital murder. He had been in a hospital bed since 10.45 that
+        evening, unconscious, with a blood alcohol level equivalent to twenty-one beers, and had been
+        brought there by paramedics. The same two paramedics attended the murder scene three hours later.
+        Nobody can say exactly what carried his DNA — a pulse oximeter clipped to both men’s fingers is
+        the prosecutor’s guess. He spent five months in jail before the charges were dropped, and received
+        nothing for them.</p>
+      <p class="read">The crime laboratory's own account calls it probably the first documented case of an
+        innocent person's DNA arriving at a crime scene second-hand. In a controlled experiment, after two
+        minutes of hand-to-hand contact, DNA from the person who never touched the knife showed up on it
+        85% of the time — and in five samples that person was the only contributor the test found. Two
+        minutes is a long handshake, and the study was criticised for it; a later ten-second version still
+        made the non-toucher the major source about once in every fourteen tries.</p>
+      <p class="read">None of which makes DNA evidence weak. The same standards body says so in the same
+        document: that DNA can transfer does not negate its value, and in the very case above, the DNA
+        evidence against the three men who were convicted held up. What it means is that the question
+        “whose DNA is this?” and the question “what happened here?” are different questions, and the
+        second one is not answered by a laboratory.</p>
+      ${cite('nist-8351', 'anderson-frontline', 'vanoorschot-1997')}
+    </section>
+
+    <section class="card inst">
+      <h3>And mixtures</h3>
+      <p>One person's DNA on an object is the easy case. Two or more is where the argument is. The US
+        standards body spent four years reviewing it and concluded, among other things, that a likelihood
+        ratio is <em>assigned</em> and not measured — that different analysts, using the same software on
+        the same evidence, may assign different values, and that for any given sample there is no single
+        true likelihood ratio.</p>
+      <p class="read">Its other finding is quieter and harder: the proficiency tests that certify analysts
+        are built mostly around single-source samples and simple two-person mixtures with plenty of DNA,
+        which are not the samples that cause the trouble. And the matching step at the heart of chapter 6
+        does not accept mixtures at all.</p>
+      ${cite('nist-8351')}
+    </section>
+  `;
+
+  drawTable();
+  drawDecay();
+}
+
+export function leave() {
+  root = null;
 }

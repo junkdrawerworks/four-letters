@@ -864,3 +864,61 @@ table.rel td { font-family: 'Plex Mono', ui-monospace, monospace; font-variant-n
   .mrow { grid-template-columns: 1.4em minmax(0, 1fr) 4.4em; }
   .mseg { display: none; }
 }
+
+/* ---------------------------------------------------------------------------------------------------------
+   Chapter 7 — What a hair can say. A row of things to pick from, and one card that changes under them. */
+
+.things { display: grid; gap: 8px; margin: 14px 0 18px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.thing {
+  display: grid; gap: 2px; padding: 11px 13px; border: 1px solid var(--rule-2); border-radius: 10px;
+  background: var(--card); cursor: pointer; text-align: left; font: inherit; color: inherit; min-height: 44px;
+}
+.thing:hover { border-color: var(--ink-3); }
+.thing[aria-pressed='true'] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.thname { font-size: 14.5px; line-height: 1.3; }
+.thcond { font-size: 12px; color: var(--ink-3); }
+.thing[aria-pressed='true'] .thcond { color: color-mix(in srgb, var(--paper) 70%, transparent); }
+
+.evcard { padding: 16px; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper); }
+.evcard h4 { margin: 0 0 12px; font-size: 18px; }
+.evgrid { display: grid; gap: 12px; margin-bottom: 14px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.evgrid div { min-width: 0; }
+.evgrid b { display: block; font-size: 11px; font-weight: 600; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--ink-3); margin-bottom: 4px; }
+.evgrid span { display: block; font-size: 15px; line-height: 1.4; }
+.evgrid small { display: block; margin-top: 2px; font-size: 12px; color: var(--ink-3); }
+.evmethod { margin: 0 0 12px; font-size: 14.5px; line-height: 1.55; }
+.evans { display: grid; gap: 6px; margin-bottom: 12px; }
+.evans p { margin: 0; font-size: 14px; line-height: 1.5; padding-left: 12px; }
+.evans .can { border-left: 2px solid var(--match); }
+.evans .cant { border-left: 2px solid var(--T); color: var(--ink-2); }
+
+.dials { display: grid; gap: 14px; margin: 14px 0 18px; }
+.dial label { display: block; margin-bottom: 6px; font-size: 13px; color: var(--ink-2); }
+.dial .preset-row { margin: 0; }
+
+.halfbox { padding: 16px; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper); }
+.halfnum { margin: 0 0 10px; }
+.halfnum b { display: block; font: 400 clamp(26px, 6vw, 36px)/1 'Plex Mono', ui-monospace, monospace;
+  letter-spacing: -0.02em; }
+.halfnum small { display: block; margin-top: 6px; font-size: 13.5px; color: var(--ink-2); }
+.halfbar { height: 12px; border-radius: 3px; background: var(--grid); overflow: hidden; }
+.halfbar b { display: block; height: 100%; width: var(--w); min-width: 3px; background: var(--side-b);
+  transition: width .3s ease; }
+@media (prefers-reduced-motion: reduce) { .halfbar b { transition: none; } }
+
+.ladder { display: grid; gap: 0; margin: 14px 0 12px; }
+.rung {
+  display: grid; grid-template-columns: minmax(0, 7.5em) minmax(0, 1fr); gap: 14px;
+  padding: 12px 0; border-top: 1px solid var(--rule);
+}
+.rung:last-child { border-bottom: 1px solid var(--rule); }
+.rung b { font: 400 13px/1.4 'Plex Mono', ui-monospace, monospace; color: var(--ink-3); }
+.rung span { font-size: 14.5px; line-height: 1.5; }
+
+h4.lim { margin: 20px 0 6px; font-size: 16px; }
+h4.lim:first-of-type { margin-top: 14px; }
+
+@media (max-width: 560px) {
+  .rung { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}

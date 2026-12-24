@@ -91,6 +91,38 @@ export const SOURCES = {
     what: 'Fernández et al., “A 160 Gbp fork fern genome shatters size record for eukaryotes”, iScience 27, 109889 (2024)',
     url: 'https://doi.org/10.1016/j.isci.2024.109889',
   },
+  'nist-8351': {
+    what: 'Butler et al., “DNA Mixture Interpretation: A NIST Scientific Foundation Review”, NISTIR 8351 (December 2024)',
+    url: 'https://doi.org/10.6028/NIST.IR.8351',
+  },
+  'kapp-2026': {
+    what: 'Kapp et al., “Rootless hair as a reliable source of forensic genetic information”, Genome Biology 27, 104 (2026)',
+    url: 'https://doi.org/10.1186/s13059-026-03981-8',
+  },
+  'allentoft-2012': {
+    what: 'Allentoft et al., “The half-life of DNA in bone: measuring decay kinetics in 158 dated fossils”, Proceedings of the Royal Society B 279, 4724–4733 (2012)',
+    url: 'https://doi.org/10.1098/rspb.2012.1745',
+  },
+  'grisedale-2018': {
+    what: 'Grisedale et al., “Successful nuclear DNA profiling of rootless hair shafts: a novel approach”, International Journal of Legal Medicine 132, 107–115 (2018)',
+    url: 'https://doi.org/10.1007/s00414-017-1698-z',
+  },
+  'doj-mtdna-2022': {
+    what: 'US Department of Justice, Uniform Language for Testimony and Reports for Forensic Mitochondrial DNA Examinations (effective December 2022)',
+    url: 'https://www.justice.gov/olp/page/file/1095966/download',
+  },
+  'vanoorschot-1997': {
+    what: 'van Oorschot & Jones, “DNA fingerprints from fingerprints”, Nature 387, 767 (1997) — the paper that found DNA on handled objects, and noticed it transferring in the same breath',
+    url: 'https://doi.org/10.1038/42838',
+  },
+  'anderson-frontline': {
+    what: 'Katie Worth, “Framed for Murder By His Own DNA”, FRONTLINE and The Marshall Project, 19 April 2018 — the Lukis Anderson case',
+    url: 'https://www.pbs.org/wgbh/frontline/article/framed-for-murder-by-his-own-dna/',
+  },
+  'pinhasi-2015': {
+    what: 'Pinhasi et al., “Optimal ancient DNA yields from the inner ear part of the human petrous bone”, PLoS ONE 10(6), e0129102 (2015)',
+    url: 'https://doi.org/10.1371/journal.pone.0129102',
+  },
   'bherer-2017': {
     what: 'Bhérer, Campbell & Auton, “Refined genetic maps reveal sexual dimorphism in human meiotic recombination”, Nature Communications 8, 14994 (2017)',
     url: 'https://doi.org/10.1038/ncomms14994',
