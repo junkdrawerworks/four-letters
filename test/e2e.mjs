@@ -208,6 +208,24 @@ for (const id of ['reading', 'one-letter', 'not-just-us', 'half-of-each', 'match
   assert.ok(gap >= 8, `the rail parks chapter ${id} ${Math.round(gap)}px from its right edge`);
 }
 
+// Chapter 5's gamete readout says how many times this run was cut, the average for that parent, and then the
+// average for both parents, in one paragraph. The last pair was typed in by hand and said 42 where the map
+// says 41, two sentences under the 41. All three figures have to come off the same map.
+{
+  const { MALE_TOTAL_CM, FEMALE_TOTAL_CM } = await import('../js/genetic-map.js');
+  const egg = Math.round(FEMALE_TOTAL_CM / 100), sperm = Math.round(MALE_TOTAL_CM / 100);
+  await page.click('a[href="#half-of-each"]');
+  await page.waitForSelector('#read-a');
+  for (const [who, avg] of [['mother', egg], ['father', sperm]]) {
+    await page.click(`[data-parent="${who}"]`);
+    const said = (await page.textContent('#read-a')).replace(/\s+/g, ' ');
+    assert.match(said, new RegExp(`average of about ${avg} for an? (egg|sperm)`),
+      `chapter 5's ${who} readout does not quote the map's average of ${avg}: ${said}`);
+    assert.match(said, new RegExp(`Eggs are cut about ${egg} times and sperm about ${sperm}\\b`),
+      `chapter 5's closing sentence disagrees with the map (${egg} and ${sperm}): ${said}`);
+  }
+}
+
 // Every slider on the site is a 44px tap target, which is the call chapter 1 made and chapters 5 and 6 then
 // missed: both of theirs were the browser's own 16px.
 for (const id of ['half-of-each', 'match-list', 'thread']) {

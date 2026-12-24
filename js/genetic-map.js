@@ -44,8 +44,8 @@ export const MAP = [
 
 const sum = (key) => MAP.reduce((t, c) => t + c[key], 0);
 
-export const TOTAL_CM = +sum('cm').toFixed(1);              // 3,346.3 — the map this site simulates on
-export const MALE_TOTAL_CM = +sum('maleCm').toFixed(1);     // 2,606.0 — a father's meiosis
+export const TOTAL_CM = +sum('cm').toFixed(1);              // 3,346.1 — the map this site simulates on
+export const MALE_TOTAL_CM = +sum('maleCm').toFixed(1);     // 2,605.9 — a father's meiosis
 export const FEMALE_TOTAL_CM = +sum('femaleCm').toFixed(1); // 4,086.6 — a mother's
 export const TOTAL_MB = +sum('mb').toFixed(1);
 

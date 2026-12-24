@@ -166,13 +166,18 @@ export function mount(root) {
     const cuts = egg.cells.reduce((n, c) => n + c.segments.length - 1, 0);
     const held = egg.cells.reduce((t, c) => t + c.cm, 0);
     const share = egg.cells.reduce((t, c) => t + sum(c.segments.filter(s => s.copy === 0)), 0) / held;
-    const avg = Math.round((parent === 'mother' ? FEMALE_TOTAL_CM : MALE_TOTAL_CM) / 100);
+    // Both figures come off the map, so the average quoted at the top of the sentence and the pair quoted at
+    // the end of it are the same arithmetic. They were typed in separately once and disagreed by one, two
+    // sentences apart on the same screen.
+    const eggCuts = Math.round(FEMALE_TOTAL_CM / 100);
+    const spermCuts = Math.round(MALE_TOTAL_CM / 100);
+    const avg = parent === 'mother' ? eggCuts : spermCuts;
     $('read-a').innerHTML = `This one was cut <strong>${cuts}</strong> times, against an average of about
       <strong>${avg}</strong> for ${parent === 'mother' ? 'an egg' : 'a sperm'}. Of what ended up in it,
       <strong>${Math.round(share * 100)}%</strong> came from this parent’s mother and
       <strong>${100 - Math.round(share * 100)}%</strong> from their father: it was never going to be
-      fifty-fifty. Eggs are cut about 42 times and sperm about 26 — the same chromosomes, two different maps,
-      which is why the bars change length when you switch.`;
+      fifty-fifty. Eggs are cut about ${eggCuts} times and sperm about ${spermCuts} — the same chromosomes,
+      two different maps, which is why the bars change length when you switch.`;
     for (const b of root.querySelectorAll('[data-parent]')) {
       b.classList.toggle('on', b.dataset.parent === parent);
       b.setAttribute('aria-pressed', String(b.dataset.parent === parent));
