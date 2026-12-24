@@ -159,6 +159,38 @@ export const SOURCES = {
     what: 'Horvath & Raj, “DNA methylation-based biomarkers and the epigenetic clock theory of ageing”, Nature Reviews Genetics 19, 371–384 (2018)',
     url: 'https://doi.org/10.1038/s41576-018-0004-3',
   },
+  'thednageek-2026': {
+    what: 'Leah Larkin, “Autosomal DNA database sizes”, The DNA Geek, 14 March 2026 — figures collected from the companies themselves',
+    url: 'https://thednageek.com/database-sizes-march-2026/',
+  },
+  'guerrini-2022': {
+    what: 'Guerrini et al., “Family secrets: experiences and outcomes of participating in direct-to-consumer genetic relative-finder services”, American Journal of Human Genetics 109(3), 486–497 (2022)',
+    url: 'https://doi.org/10.1016/j.ajhg.2022.01.013',
+  },
+  'ancestry-regions-2026': {
+    what: 'Ancestry, “Ethnicity estimate map and FAQ” and the 2026 origins update — the reference panel and region counts behind an estimate',
+    url: 'https://www.ancestry.com/c/dna/ethnicity-map-faq',
+  },
+  'myheritage-360': {
+    what: 'MyHeritage DNA 360°, technology page — 30× whole-genome sequencing, and the company’s own account of what an array misses',
+    url: 'https://www.myheritage.com/dna360/technology/',
+  },
+  'ftdna-ngs': {
+    what: 'FamilyTreeDNA help centre, on the move of Family Finder from a genotyping array to targeted sequencing in March 2026',
+    url: 'https://help.familytreedna.com/hc/en-us/articles/15269010238991',
+  },
+  '23andme-privacy': {
+    what: '23andMe privacy statement — what is kept after an account is deleted, and what research already done cannot be undone',
+    url: 'https://www.23andme.org/legal/privacy/full-version/',
+  },
+  'yougov-2025': {
+    what: 'YouGov, “What Americans think about at-home DNA tests”, poll of 1,164 US adults, 3–9 January 2025',
+    url: 'https://yougov.com/en-us/articles/51527-what-americans-think-about-home-dna-tests-poll',
+  },
+  'ddp-2025': {
+    what: 'DNA Doe Project, 2025 annual report — 19 identifications, an average of 27 years unidentified',
+    url: 'https://dnadoeproject.org/wp-content/uploads/2026/09/2025-DNA-Doe-Project-Annual-Report-4.pdf',
+  },
   'bherer-2017': {
     what: 'Bhérer, Campbell & Auton, “Refined genetic maps reveal sexual dimorphism in human meiotic recombination”, Nature Communications 8, 14994 (2017)',
     url: 'https://doi.org/10.1038/ncomms14994',

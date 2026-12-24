@@ -1,0 +1,119 @@
+// The consumer side: what a spit test reads, who else it reads, and where the file ends up.
+
+export const GENOME_BP = 3_200_000_000;
+
+export const TESTS = [
+  {
+    id: 'array',
+    name: 'A genotyping array',
+    when: 'what almost every consumer test used, from the beginning until 2026',
+    reads: 700000,
+    bp: 700000,
+    how: `A chip with a fixed list of positions printed on it. It checks each one and reports which letter
+          you carry there. It is cheap, fast, and the reason a test costs what a dinner costs.`,
+    limit: `It cannot find a variant it was not built to look for. The positions were chosen in advance,
+            and they are the common ones — a rare change found in one family in the world is simply not on
+            the chip. Everything between the probed positions is filled in statistically, from the patterns
+            other people carry.`,
+  },
+  {
+    id: 'targeted',
+    name: 'Targeted sequencing',
+    when: 'FamilyTreeDNA moved Family Finder to this in March 2026',
+    reads: 280000000,
+    bp: 280000000,
+    how: `Instead of probing fixed points, pull out a chosen 280 million letters of the genome and read
+          them properly. The old array’s 700,000 positions are inside it, so old matches still work.`,
+    limit: `Still a selected slice — a large one, but chosen. About nine per cent of the genome instead of
+            two hundredths of a per cent.`,
+  },
+  {
+    id: 'wgs',
+    name: 'Whole-genome sequencing',
+    when: 'MyHeritage’s DNA 360°, and the clinical standard',
+    reads: GENOME_BP,
+    bp: GENOME_BP,
+    how: `Read all 3.2 billion letters, about thirty times over so that errors average out. This is what
+          the research papers in the earlier chapters were built on.`,
+    limit: `Nothing technical — it is the real thing. What it costs you is that the file now contains
+            everything, including every answer nobody has thought to ask for yet.`,
+  },
+];
+
+// Database sizes in kits, March 2026, collected from the companies. Kits, not people: many testers appear
+// in more than one, and these count everyone ever tested rather than active accounts.
+export const DATABASES = [
+  { name: 'AncestryDNA', kits: 30000000, police: false },
+  { name: '23andMe', kits: 14000000, police: false },
+  { name: 'MyHeritage DNA', kits: 9600000, police: false },
+  { name: 'GEDmatch', kits: 2200000, police: 'opt-in', est: true },
+  { name: 'FamilyTreeDNA', kits: 1800000, police: 'opt-in' },
+];
+
+// The 2018 projection, and what the pool actually looks like now.
+export const REACH = {
+  enough: 5000000,
+  enoughNote: 'what the 2018 model said would give virtually any white American a third cousin in the database',
+  total: 54000000,
+  police: 2000000,
+  policeNote: 'what genealogists working with police can actually search, because the two largest databases are closed to them',
+};
+
+// A family tree of your own shape. Give it the number of children per couple and it counts the living
+// relatives one test speaks for. The cM figures are the Shared cM Project averages, from shared-cm.js.
+export function relatives(k) {
+  const k1 = Math.max(0, k - 1);
+  return [
+    { rel: 'Parents', n: 2, cm: 3485 },
+    { rel: 'Children', n: k, cm: 3485 },
+    { rel: 'Siblings', n: k1, cm: 2613 },
+    { rel: 'Grandparents', n: 4, cm: 1754 },
+    { rel: 'Aunts and uncles', n: 2 * k1, cm: 1741 },
+    { rel: 'Nieces and nephews', n: k1 * k, cm: 1741 },
+    { rel: 'First cousins', n: 2 * k1 * k, cm: 866 },
+    { rel: 'First cousins once removed', n: 2 * k1 * k * k, cm: 433 },
+    { rel: 'Second cousins', n: 4 * k1 * k * k, cm: 229 },
+  ].filter(r => r.n > 0);
+}
+
+// Guerrini et al. 2022: 23,196 people who had used a relative-finder service, asked what they found.
+export const FOUND = {
+  n: 23196,
+  learned: 0.82,
+  newThing: 0.61,
+  grandparent: 0.10,
+  sibling: 0.10,
+  father: 0.07,
+  notParent: 0.03,
+  newSibs: 0.05,
+};
+
+// What an ethnicity estimate is made of, using the clearest documented example.
+export const PANEL = {
+  before: { samples: 185000, regions: 146, year: '2025' },
+  after: { samples: 295000, regions: 302, year: '2026' },
+};
+
+export const DELETION = [
+  { q: 'Is the account gone?', a: 'Yes.' },
+  {
+    q: 'Is the genetic data gone?',
+    a: `Not all of it. One company states that it keeps genetic information, date of birth and sex after
+        deletion, to meet laboratory regulations — with no stated period.`,
+  },
+  {
+    q: 'Is the saliva sample destroyed?',
+    a: `Only if you asked for that, and the choice cannot be reversed afterwards. Destruction is still
+        subject to what the laboratory is required to keep.`,
+  },
+  {
+    q: 'Is the research undone?',
+    a: `No. Work already performed or published before you withdrew is not reversed, undone or withdrawn,
+        and cannot be.`,
+  },
+  {
+    q: 'Are your relatives un-matched?',
+    a: `Your own matches go. What your test already told other people about themselves — that they have a
+        half-sibling, that a grandparent is not who they thought — does not come back.`,
+  },
+];

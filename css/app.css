@@ -977,3 +977,69 @@ h4.lim:first-of-type { margin-top: 14px; }
   .pbar:nth-of-type(2) em::after { content: ' pairs'; }
   .pbar:last-of-type em::after { content: ' found'; }
 }
+
+/* ---------------------------------------------------------------------------------------------------------
+   Chapter 9 — Your own. Ten thousand squares, because a bar would round two hundredths of a per cent
+   down to nothing and the whole point is how small it is. */
+
+.gridwrap { margin: 16px 0 10px; max-width: 420px; }
+.gridwrap canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; }
+.gcap { margin: 0 0 16px; max-width: 68ch; font-size: 14px; line-height: 1.55; color: var(--ink-2); }
+.gcap b { color: var(--ink); font-family: 'Plex Mono', ui-monospace, monospace; }
+
+.tcard { padding: 16px; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper); }
+.tcard h4 { margin: 0 0 2px; font-size: 17px; }
+.tcard p { margin: 0 0 10px; font-size: 14.5px; line-height: 1.55; }
+.tcard p:last-child { margin-bottom: 0; }
+.tmeta { font: 400 13px/1.4 'Plex Mono', ui-monospace, monospace; color: var(--ink-3); }
+
+.bignum { margin: 14px 0 12px; }
+.bignum b { display: block; font: 400 clamp(32px, 8vw, 46px)/1 'Plex Mono', ui-monospace, monospace;
+  letter-spacing: -0.02em; }
+.bignum small { display: block; margin-top: 6px; max-width: 42ch; font-size: 14px; line-height: 1.5;
+  color: var(--ink-2); }
+
+.fam { margin: 0 0 4px; }
+.famrow {
+  display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr) 2.6em 5.6em;
+  gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--rule-2);
+}
+.famrel { font-size: 14px; }
+.fambar { display: block; height: 9px; border-radius: 2px; background: var(--grid); overflow: hidden; }
+.fambar b { display: block; height: 100%; width: var(--w); min-width: 2px; background: var(--side-a); }
+.famn { font: 400 14px/1 'Plex Mono', ui-monospace, monospace; text-align: right; }
+.famcm { font: 400 12.5px/1 'Plex Mono', ui-monospace, monospace; color: var(--ink-3); text-align: right; }
+
+.kdbs { margin: 14px 0 8px; }
+.kdbrow {
+  display: grid; grid-template-columns: minmax(0, 9.5em) minmax(0, 1fr) 3.4em minmax(0, 13em);
+  gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--rule-2);
+}
+.kdbname { font-size: 14.5px; }
+.kdbbar { display: block; height: 9px; border-radius: 2px; background: var(--grid); overflow: hidden; }
+.kdbbar b { display: block; height: 100%; width: var(--w); min-width: 2px; background: var(--ink-3); }
+.kdbn { font: 400 13.5px/1 'Plex Mono', ui-monospace, monospace; text-align: right; }
+.kdbpol { font-size: 12.5px; line-height: 1.35; }
+.kdbpol.no { color: var(--ink-3); }
+.kdbpol.yes { color: var(--G); }
+
+.qa { margin: 12px 0 4px; }
+.qrow { display: grid; grid-template-columns: minmax(0, 15em) minmax(0, 1fr); gap: 14px;
+  padding: 11px 0; border-top: 1px solid var(--rule); }
+.qrow:last-child { border-bottom: 1px solid var(--rule); }
+.qrow .q { font-size: 14.5px; }
+.qrow .a { font-size: 14.5px; line-height: 1.55; color: var(--ink-2); }
+
+.card.last { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.card.last h3 { color: var(--paper); }
+.card.last p { color: color-mix(in srgb, var(--paper) 82%, transparent); }
+.card.last .read { color: color-mix(in srgb, var(--paper) 66%, transparent); }
+
+@media (max-width: 620px) {
+  .famrow { grid-template-columns: minmax(0, 1fr) 2.6em 5.6em; }
+  .famrow .fambar { grid-column: 1 / -1; grid-row: 2; }
+  .kdbrow { grid-template-columns: minmax(0, 1fr) 3.4em; }
+  .kdbrow .kdbbar { grid-column: 1 / -1; grid-row: 2; }
+  .kdbrow .kdbpol { grid-column: 1 / -1; grid-row: 3; }
+  .qrow { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+}

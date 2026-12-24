@@ -1,4 +1,242 @@
-// Placeholder while this chapter is built.
-export function mount(root) {
-  root.innerHTML = '<h2>Being built</h2><div class="card soon"><p>This chapter is still on the bench.</p></div>';
+// Chapter 9 — Your own. The last chapter: what a consumer test reads, who else it speaks for, and
+// what is left when you ask for it back. Nothing here asks for anybody's genotype, and nothing is stored.
+
+import { TESTS, DATABASES, REACH, relatives, FOUND, PANEL, DELETION, GENOME_BP } from '../consumer.js';
+import { cite } from '../sources.js';
+
+export const title = 'Your own';
+
+let test = 'array';
+let kids = 2;
+let root = null;
+let canvas = null;
+
+const commas = n => n.toLocaleString('en-GB');
+
+const share = bp => {
+  const p = (bp / GENOME_BP) * 100;
+  if (p >= 10) return `${p.toFixed(0)}%`;
+  if (p >= 1) return `${p.toFixed(1)}%`;
+  return `${p.toFixed(3)}%`;
+};
+
+// A hundred by a hundred: ten thousand cells, each one hundredth of one per cent of the genome. It is the
+// only honest way to draw a share this small — a bar would round it to nothing.
+function paint() {
+  if (!canvas) return;
+  const lit = Math.round((TESTS.find(t => t.id === test).bp / GENOME_BP) * 10000);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = canvas.clientWidth;
+  canvas.width = w * dpr;
+  canvas.height = w * dpr;
+  const g = canvas.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, w);
+  const cell = w / 100;
+  const css = getComputedStyle(document.documentElement);
+  const off = css.getPropertyValue('--grid').trim() || '#e3e3dc';
+  const on = css.getPropertyValue('--A').trim() || '#1f8f52';
+  for (let i = 0; i < 10000; i++) {
+    const x = (i % 100) * cell;
+    const y = Math.floor(i / 100) * cell;
+    g.fillStyle = i < lit ? on : off;
+    g.fillRect(x + 0.5, y + 0.5, Math.max(1, cell - 1), Math.max(1, cell - 1));
+  }
+}
+
+function drawTests() {
+  const el = root.querySelector('#tests');
+  const t = TESTS.find(x => x.id === test);
+  const lit = Math.round((t.bp / GENOME_BP) * 10000);
+  el.innerHTML = `
+    <div class="preset-row">
+      ${TESTS.map(x => `<button class="btn" type="button" data-t="${x.id}"
+        aria-pressed="${x.id === test}">${x.name}</button>`).join('')}
+    </div>
+    <div class="gridwrap"><canvas id="gcanvas" aria-hidden="true"></canvas></div>
+    <p class="gcap">Ten thousand squares, one hundredth of one per cent of the genome each.
+      <b>${lit === 0 ? 'Fewer than one' : commas(lit)}</b> ${lit === 1 ? 'is' : 'are'} lit:
+      ${share(t.bp)} of your DNA.</p>
+    <div class="tcard">
+      <h4>${t.name}</h4>
+      <p class="tmeta">${t.when}</p>
+      <p>${t.how.replace(/\s+/g, ' ')}</p>
+      <p class="read"><b>What it misses.</b> ${t.limit.replace(/\s+/g, ' ')}</p>
+    </div>`;
+  canvas = el.querySelector('#gcanvas');
+  paint();
+  for (const b of el.querySelectorAll('[data-t]')) {
+    b.addEventListener('click', () => { test = b.dataset.t; drawTests(); });
+  }
+}
+
+function drawFamily() {
+  const el = root.querySelector('#family');
+  const rows = relatives(kids);
+  const total = rows.reduce((s, r) => s + r.n, 0);
+  const max = Math.max(...rows.map(r => r.n));
+  el.innerHTML = `
+    <div class="dial">
+      <label>Children per couple, through the whole tree</label>
+      <div class="preset-row">
+        ${[1, 2, 3, 4].map(k => `<button class="btn small" type="button" data-k="${k}"
+          aria-pressed="${k === kids}">${k}</button>`).join('')}
+      </div>
+    </div>
+    <p class="bignum"><b>${total}</b><small>living blood relatives your one test would match, out to
+      second cousins</small></p>
+    <div class="fam">
+      ${rows.map(r => `<div class="famrow">
+        <span class="famrel">${r.rel}</span>
+        <span class="fambar"><b style="--w:${(r.n / max) * 100}%"></b></span>
+        <span class="famn">${r.n}</span>
+        <span class="famcm">~${commas(r.cm)} cM</span>
+      </div>`).join('')}
+    </div>
+    <p class="read">This is the asymmetry that makes genetic data unlike every other kind. Your address
+      is yours. Your messages are yours. Your genome is half your mother’s, half your father’s, and a
+      quarter of each grandparent’s — so consenting to a test is consenting on behalf of people who were
+      never asked, including ones who would say no, and including everybody who comes after you.</p>
+    <p class="read small">The counts are the arithmetic of a tree of that shape; the centimorgan figures
+      are the Shared cM Project averages from chapter 6. Real families are messier in both directions.</p>`;
+  for (const b of el.querySelectorAll('[data-k]')) {
+    b.addEventListener('click', () => { kids = Number(b.dataset.k); drawFamily(); });
+  }
+}
+
+export function mount(el) {
+  root = el;
+  test = 'array';
+  kids = 2;
+
+  root.innerHTML = `
+    <h2>Your own</h2>
+    <p class="intro">Eight chapters of other people’s DNA: a molecule, a code, a variant, a species, a
+      meiosis, a match list, a hair, a face. This one is about the test in the drawer, or the one in the
+      advertisement, and what it is actually doing. More than fifty-four million kits have been taken.
+      About one American in five has done it.</p>
+
+    <section class="card inst">
+      <h3>How much of you it reads</h3>
+      <p>The first thing worth knowing is the smallest and the least advertised.</p>
+      <div id="tests"></div>
+      ${cite('ftdna-ngs', 'myheritage-360')}
+    </section>
+
+    <section class="card inst">
+      <h3>Why your percentages changed</h3>
+      <p>An ancestry estimate is not a measurement. It is a comparison: your DNA set against a panel of
+        people whose origins are known, window by window, and scored. Change the panel, or the maths, and
+        the answer changes while your DNA sits exactly where it was.</p>
+      <div class="three">
+        <div><b>${(PANEL.before.samples / 1000).toFixed(0)}k → ${(PANEL.after.samples / 1000).toFixed(0)}k</b>
+          <span>people in one company’s reference panel, between ${PANEL.before.year} and ${PANEL.after.year}</span></div>
+        <div><b>${PANEL.before.regions} → ${PANEL.after.regions}</b>
+          <span>regions it reports, after one of them was split into fourteen</span></div>
+        <div><b>0</b><span>letters of your DNA that changed</span></div>
+      </div>
+      <p class="read">This is not a scandal; it is the method working. The estimate is a model output with
+        a confidence interval, handed to you as a tidy pie chart. The pie chart is the part that lies.
+        Chapter 4’s lesson applies here too: a percentage is only as meaningful as the thing it is
+        measured against.</p>
+      ${cite('ancestry-regions-2026')}
+    </section>
+
+    <section class="card inst">
+      <h3>Who else you are testing</h3>
+      <p>One person spits in a tube. How many people does that speak for?</p>
+      <div id="family"></div>
+    </section>
+
+    <section class="card inst">
+      <h3>What people actually find</h3>
+      <p>The largest survey of relative-finder users asked ${commas(FOUND.n)} of them what happened.</p>
+      <div class="three">
+        <div><b>${Math.round(FOUND.learned * 100)}%</b><span>learned the identity of at least one genetic relative they had not known</span></div>
+        <div><b>${Math.round(FOUND.newThing * 100)}%</b><span>learned something new about themselves or their family, “including potentially disruptive information”</span></div>
+        <div><b>${Math.round(FOUND.notParent * 100)}%</b><span>learned that the person they believed was their biological parent was not</span></div>
+      </div>
+      <p class="read">Three per cent sounds small until you put it against the number of kits. The authors
+        found outcomes generally positive — but the people who discovered a parent was not their parent
+        reported negative consequences, and said they regretted testing. Nobody in that group had gone
+        looking: in a separate study of adults who found out this way, not one had taken the test to ask
+        the question.</p>
+      <p class="read">And the thing that is almost never said in the advertisement: you cannot choose to
+        receive only the pleasant version. The match list is the product.</p>
+      ${cite('guerrini-2022', 'yougov-2025')}
+    </section>
+
+    <section class="card inst">
+      <h3>Where the files are</h3>
+      <div class="kdbs">
+        ${DATABASES.map(d => `<div class="kdbrow">
+          <span class="kdbname">${d.name}</span>
+          <span class="kdbbar"><b style="--w:${(d.kits / 30000000) * 100}%"></b></span>
+          <span class="kdbn">${(d.kits / 1000000).toFixed(1)}m${d.est ? '*' : ''}</span>
+          <span class="kdbpol ${d.police ? 'yes' : 'no'}">${d.police ? 'police may search, if you opt in' : 'closed to police'}</span>
+        </div>`).join('')}
+      </div>
+      <p class="read small">Kits, not people: many testers are in more than one, and these count everyone
+        ever tested rather than active accounts. *GEDmatch’s figure is an outside projection, not a company
+        number.</p>
+      <p class="read">Chapter 6’s arithmetic lands here. The 2018 projection was that about five million
+        people of one ancestry would be enough to put a third cousin within reach of almost anybody in that
+        group. There are now ${(REACH.total / 1000000).toFixed(0)} million kits — ten times over. But they
+        are not one pool: the two largest are closed to law enforcement, and genealogists working with
+        police are left with under ${(REACH.police / 1000000).toFixed(0)} million profiles, about four per
+        cent of the kits that exist. That gap is a policy, not a law of nature, and policies move in both
+        directions.</p>
+      ${cite('thednageek-2026', 'erlich-2018')}
+    </section>
+
+    <section class="card inst">
+      <h3>If you ask for it back</h3>
+      <div class="qa">
+        ${DELETION.map(d => `<div class="qrow">
+          <span class="q">${d.q}</span>
+          <span class="a">${d.a.replace(/\s+/g, ' ')}</span>
+        </div>`).join('')}
+      </div>
+      <p class="read">None of that is hidden. It is in the privacy statement, in order, in plain words.
+        It is simply not what people picture when they click delete.</p>
+      ${cite('23andme-privacy')}
+    </section>
+
+    <section class="card inst">
+      <h3>The part that is straightforwardly good</h3>
+      <p>It would be easy to end this on the alarming note, and that would be its own kind of dishonesty.
+        The same databases and the same arithmetic identified nineteen people in a single year who had been
+        unknown for an average of twenty-seven years — somebody’s mother, somebody’s son, buried under a
+        number. There are tens of thousands more.</p>
+      <p>And the ordinary case: people find the half-sibling they suspected, the grandfather nobody
+        talked about, the branch that went to another country and was never heard from again. Most of the
+        time, the thing it does is tell someone true about where they came from.</p>
+      ${cite('ddp-2025')}
+    </section>
+
+    <section class="card inst last">
+      <h3>Four letters</h3>
+      <p>Everything in these nine chapters is one molecule doing one thing: a sequence of four letters,
+        copied, with the copying imperfect. The imperfections are what make a species, what make a face,
+        what make an illness, what make you findable through a cousin you have never met.</p>
+      <p>The strand in one of your cells is two metres long and two nanometres wide. The same four letters
+        spell out a banana, a bacterium and the person who left a hair at a crime scene in 1977. The parts
+        that look like magic on television are, every one of them, arithmetic — and the arithmetic has
+        edges, which is the most useful thing to know about it.</p>
+      <p class="read">Nothing you did on this page was recorded. There is nowhere here to enter a real
+        genotype, and no result that belongs to anybody. That was deliberate: the point was never to tell
+        you about you. It was to show you what the machinery can and cannot do, so that the next time
+        somebody on television says the DNA told them who it was, you know which part of that is true.</p>
+    </section>
+  `;
+
+  drawTests();
+  drawFamily();
+  window.addEventListener('resize', paint);
+}
+
+export function leave() {
+  window.removeEventListener('resize', paint);
+  canvas = null;
+  root = null;
 }
