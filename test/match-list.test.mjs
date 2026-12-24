@@ -103,8 +103,28 @@ test('the narrowing falls monotonically to one person', () => {
   let last = START_POOL;
   for (const f of FILTERS) {
     assert.ok(f.to < last, `${f.id} did not reduce the pool`);
-    assert.ok(f.cuts > 0 && f.cuts < 1);
+    if (f.cuts != null) assert.ok(f.cuts > 0 && f.cuts < 1);
     last = f.to;
   }
   assert.equal(FILTERS.at(-1).to, 1);
+});
+
+test('only the steps Erlich gives a percentage for show one', () => {
+  // The paper publishes 57%, 91% and "halve". For year of birth it publishes no percentage, only that the
+  // four facts together leave "just one to two individuals". A fourth percentage was on the page, worked
+  // backwards from 16 → 1, under two lines saying the percentages were the paper's.
+  const withPct = FILTERS.filter(f => f.cuts != null);
+  assert.deepEqual(withPct.map(f => f.id), ['place', 'age', 'sex'], 'three published percentages, no more');
+  assert.deepEqual(withPct.map(f => f.cuts), [0.57, 0.91, 0.5], 'and they are the paper’s own');
+  const last = FILTERS.at(-1);
+  assert.equal(last.cuts, null, 'the year-of-birth step has no published percentage');
+  assert.ok(last.shows && last.toText, 'so it has to say what the paper does say instead');
+  // Each published percentage has to land on the count the next step starts from, or the chapter is doing
+  // arithmetic the paper would not recognise.
+  let n = START_POOL;
+  for (const f of withPct) {
+    n = Math.round(n * (1 - f.cuts));
+    assert.ok(Math.abs(n - f.to) <= 1, `${f.id}: ${f.cuts} of ${START_POOL} does not reach ${f.to}`);
+    n = f.to;
+  }
 });

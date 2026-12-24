@@ -113,7 +113,14 @@ export const CLUSTERS = {
 
 // Erlich et al. 2018, Science: the worked example that gives this chapter its arithmetic. Starting from a
 // third-cousin-or-closer match, how far the candidate pool falls as each ordinary demographic fact is
-// applied. The percentages are the paper's; the counts follow from them.
+// applied.
+//
+// The first three percentages are the paper's own words: within 160 km "will exclude 57% of the candidates
+// on average"; an age to within five years "will exclude 91% of the remaining candidates"; sex "will halve
+// the list to just around 16 to 17 individuals". The fourth has no percentage in the paper. What the paper
+// gives there is the outcome of all four together — the search space is "expected to reduce to just one to
+// two individuals" — so that is what the fourth step shows. A `cuts` of null means exactly that: no
+// published percentage, and nothing worked backwards from the counts to stand in for one.
 export const FILTERS = [
   {
     id: 'place', label: 'Lives within 100 miles',
@@ -129,7 +136,8 @@ export const FILTERS = [
   },
   {
     id: 'year', label: 'Born in one particular year',
-    sub: 'which US health-privacy law permits researchers to publish', cuts: 0.94, to: 1,
+    sub: 'which US health-privacy law permits researchers to publish',
+    cuts: null, shows: 'to 1–2', to: 1, toText: 'one or two',
   },
 ];
 

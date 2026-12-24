@@ -134,6 +134,13 @@ const poolAfter = () => {
   for (const f of FILTERS) if (filters.has(f.id)) n = f.to;
   return n;
 };
+// The last filter's result is a range in the paper, not a count, so the readout says what the paper says.
+// Everything before it is a count, and reads as one.
+const poolWord = () => {
+  let t = null;
+  for (const f of FILTERS) if (filters.has(f.id)) t = f.toText ?? null;
+  return t;
+};
 
 function body() {
   const s = STEPS[step];
@@ -273,7 +280,7 @@ function body() {
         investigation already has. Switch them on in order.</p>
       <div class="poolbox">
         <div class="poolbar"><b style="--w:${pct.toFixed(2)}%"></b></div>
-        <p class="poolnum"><b>${n}</b> ${n === 1 ? 'person' : 'people'} left
+        <p class="poolnum"><b>${poolWord() ?? n}</b> ${!poolWord() && n === 1 ? 'person' : 'people'} left
           <small>of ${START_POOL} to begin with</small></p>
       </div>
       <div class="filters">
@@ -283,21 +290,22 @@ function body() {
             aria-pressed="${filters.has(f.id)}">
             <span class="fl">${f.label}</span>
             <span class="fs">${f.sub}</span>
-            <span class="fc">−${Math.round(f.cuts * 100)}%</span>
+            <span class="fc">${f.cuts == null ? f.shows : `−${Math.round(f.cuts * 100)}%`}</span>
           </button>`;
   }).join('')}
       </div>
       ${filters.size === FILTERS.length ? `
-        <p class="qsay"><b>One person.</b> From 850 to one, using nothing but where somebody lives, roughly
-          when they were born, and that they are male.</p>
+        <p class="qsay"><b>One or two people.</b> From ${START_POOL} to one or two, using nothing but where
+          somebody lives, roughly when they were born, and that they are male.</p>
         <p class="read">This arithmetic is from the paper that showed the method would work on almost
           anybody. Its authors projected that about 60% of searches for a person of European descent in the
           United States would already turn up a third cousin or closer — and that a database holding 2% of
           that population would find one for virtually everybody in it. Their conclusion was not that the
           genetics is hard. It was that the genetics is the easy part: “the main barrier is not finding a
-          match or pruning the search space.”</p>
+          match or theoretical power to prune the search space.”</p>
         ${cite('erlich-2018')}`
-    : '<p class="read small">Each filter is the paper’s own figure for how much of the pool it removes.</p>'}`;
+    : `<p class="read small">The first three figures are the paper’s own, for how much of the pool each fact
+         removes. For the last it gives no percentage — only what all four together leave.</p>`}`;
   }
 
   // confirm

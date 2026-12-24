@@ -208,6 +208,27 @@ for (const id of ['reading', 'one-letter', 'not-just-us', 'half-of-each', 'match
   assert.ok(gap >= 8, `the rail parks chapter ${id} ${Math.round(gap)}px from its right edge`);
 }
 
+// Chapter 6's narrowing step quotes Erlich et al. 2018 inside quotation marks, and four words went missing
+// from inside them. A quotation has to be the sentence the paper prints, so the e2e walks to the end of the
+// narrowing and reads it. The last filter shows the paper's own outcome, not a percentage worked backwards.
+{
+  const { FILTERS } = await import('../js/case.js');
+  await page.click('a[href="#match-list"]');
+  await page.waitForSelector('.steps');
+  const narrow = await page.$$eval('.steps button', bs => bs.findIndex(b => /Narrow/i.test(b.textContent)));
+  assert.ok(narrow > 0, 'chapter 6 has no narrowing step');
+  await page.click(`.steps button[data-s="${narrow}"]`);
+  await page.waitForSelector('.filters .filt');
+  const chips = await page.$$eval('.filters .fc', els => els.map(e => e.textContent.trim()));
+  assert.deepEqual(chips, ['−57%', '−91%', '−50%', 'to 1–2'],
+    'the narrowing shows a percentage for a step the paper gives no percentage for');
+  for (const f of FILTERS) await page.click(`.filt[data-f="${f.id}"]`);
+  const after = (await page.textContent('.stepbody')).replace(/\s+/g, ' ');
+  assert.match(after, /one or two people left/i, 'the paper says one to two individuals, not one');
+  assert.ok(after.includes('“the main barrier is not finding a match or theoretical power to prune the search space.”'),
+    `the Erlich quotation is not the sentence the paper prints: ${after.slice(-400)}`);
+}
+
 // Chapter 4's table is two columns of percentages to one decimal, and the two whole numbers in the data
 // (gorilla 91, rhesus 82) printed as "91%" and "82%" among "91.4%" and "90.3%", because JavaScript drops a
 // trailing zero. Every figure in a column has to be written to the same precision.
