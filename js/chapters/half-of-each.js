@@ -225,15 +225,17 @@ export function mount(root) {
     $('dots').innerHTML = Array.from({ length: n }, (_, i) => {
       const share = tree.share(i);
       return `<span class="dot${share > 0 ? '' : ' off'}" style="--s:${Math.min(1, share * n).toFixed(3)}"
-                    title="${share > 0 ? `${(share * 100).toFixed(2)}% of your DNA` : 'nothing'}"></span>`;
+                    title="${share > 0 ? `${(share * 100).toFixed(2)}% of the genome in this run` : 'nothing'}"></span>`;
     }).join('');
     $('back-out').textContent = back;
     const dp = n > 500 ? 2 : 1;
+    // The tree is true of everybody; the run is not. Everything the simulation decided is voiced as the
+    // run's, and only the two sentences that hold for any reader are in the second person.
     $('read-c').innerHTML = `${back} generations back you have <strong>${n.toLocaleString()}</strong> ancestors.
-      <strong>${tree.present.toLocaleString()}</strong> of them left something in your DNA;
-      <strong>${tree.silent.toLocaleString()}</strong> left nothing at all
-      (${Math.round((tree.silent / n) * 100)}%). An even split would give each of them
-      ${(100 / n).toFixed(dp)}% of you; here the luckiest one gave you
+      This run gave <strong>${tree.present.toLocaleString()}</strong> of them a piece of the genome and
+      <strong>${tree.silent.toLocaleString()}</strong> of them none at all
+      (${Math.round((tree.silent / n) * 100)}%). An even split would be
+      ${(100 / n).toFixed(dp)}% each; the largest share here is
       <strong>${(tree.biggest * 100).toFixed(dp)}%</strong>. ${back < 6
         ? 'This close in there are still too few of them to lose one.'
         : 'Every one of them is your ancestor. Only some of them are your genetic ancestors.'}`;

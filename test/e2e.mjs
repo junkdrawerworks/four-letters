@@ -208,6 +208,36 @@ for (const id of ['reading', 'one-letter', 'not-just-us', 'half-of-each', 'match
   assert.ok(gap >= 8, `the rail parks chapter ${id} ${Math.round(gap)}px from its right edge`);
 }
 
+// Chapter 5's ancestor card states a dice roll as a fact about the reader's own genome, and the roll comes
+// out differently every time the slider moves: "120 of them left something in your DNA … here the luckiest
+// one gave you 2.6%", then 124 and 3.3%, then 121 and 3.0%. The run is the run's; only what is true of
+// everybody is in the second person.
+await page.click('a[href="#half-of-each"]');
+await page.waitForSelector('#read-c');
+{
+  const runs = [];
+  for (const v of [7, 8, 7, 8, 7, 8, 7]) {
+    await page.evaluate(n => {
+      const r = document.getElementById('back');
+      r.value = String(n);
+      r.dispatchEvent(new Event('input', { bubbles: true }));
+    }, v);
+    if (v === 7) runs.push((await page.textContent('#read-c')).replace(/\s+/g, ' '));
+  }
+  for (const said of runs) {
+    for (const first of [/gave you/, /% of you\b/, /in your DNA/, /the luckiest one gave/]) {
+      assert.doesNotMatch(said, first, `chapter 5 tells the reader about their own genome: ${said}`);
+    }
+    assert.match(said, /This run gave/, 'the run should be voiced as the run');
+    assert.match(said, /Only some of them are your genetic ancestors\./,
+      'the closing line is true of everybody and stays in the second person');
+  }
+  // And it really does differ between runs, which is why stating it as a fact about the reader was wrong.
+  assert.ok(new Set(runs).size > 1, 'the ancestor run did not vary, so this check proves nothing');
+  const titles = await page.$$eval('.dots .dot[title]', els => els.map(e => e.title));
+  assert.deepEqual(titles.filter(t => /your DNA/.test(t)), [], 'a dot still claims a share of the reader');
+}
+
 // Chapter 6's narrowing step quotes Erlich et al. 2018 inside quotation marks, and four words went missing
 // from inside them. A quotation has to be the sentence the paper prints, so the e2e walks to the end of the
 // narrowing and reads it. The last filter shows the paper's own outcome, not a percentage worked backwards.
