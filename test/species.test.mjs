@@ -4,7 +4,11 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { SPECIES, PAIRS, GENE_COUNTS } from '../js/species.js';
+import { SOURCES } from '../js/sources.js';
+
+const nums = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 
 const GROUPS = ['ape', 'primate', 'mammal', 'vertebrate', 'animal', 'plant', 'fungus', 'bacterium'];
 
@@ -60,4 +64,19 @@ test('a banana has more protein-coding genes than a human', () => {
   assert.ok(by['A banana'] > by.You);
   assert.ok(by['A bladderwort'] > by.You);
   assert.ok(by['E. coli'] < by.You);
+});
+
+test('the codebook card and its citation agree on how many genetic codes there are', async () => {
+  // NCBI's The Genetic Codes lists tables 1–6, 9–16 and 21–33: the standard code and 26 variants. The card
+  // and the citation line printed under it both said "about three dozen", which is 36, and no table 34 to
+  // 36 exists. Both places state the count, so both are held to one phrase.
+  const tables = [...nums(1, 6), ...nums(9, 16), ...nums(21, 33)];
+  assert.equal(tables.length, 27, 'the standard code and 26 variants');
+  const phrase = 'twenty-six documented variants';
+  // The card's copy is wrapped across lines in the source, so compare it as the reader sees it.
+  const chapter = (await readFile(new URL('../js/chapters/not-just-us.js', import.meta.url), 'utf8'))
+    .replace(/\s+/g, ' ');
+  assert.ok(chapter.includes(phrase), `chapter 4 should say “${phrase}”`);
+  assert.ok(SOURCES['ncbi-codes'].what.includes(phrase), `the citation line should say “${phrase}” too`);
+  assert.ok(!/three dozen/.test(chapter), 'chapter 4 still says three dozen');
 });

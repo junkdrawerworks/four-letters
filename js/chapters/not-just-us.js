@@ -134,11 +134,13 @@ export function mount(root) {
       <p>Chapter 2 translated a human gene with a table of sixty-four three-letter words. That table is not
         a human table. GCA means alanine in you, in a banana, in baker’s yeast and in the bacteria in your
         gut. Nearly every living thing reads DNA with the same codebook.</p>
-      <p>There are exceptions, and they are the kind that proves the rule: about three dozen documented
-        variant codes, nearly all of them inside mitochondria or in a few single-celled lineages. In your own
-        mitochondria, which carry their own small genome, two codons that mean arginine everywhere else in
-        your body mean stop instead. A ciliate called <i>Condylostoma magnum</i> has reassigned all three
-        standard stop codons to amino acids and works out where to stop from position in the message.</p>
+      <p>There are exceptions, and they are the kind that proves the rule: the standard code and twenty-six
+        documented variants, nearly all of them inside mitochondria or in a few single-celled lineages. The
+        vertebrate mitochondrial code lists two codons that mean arginine everywhere else as stops — though
+        in humans the exception turned out to have an exception of its own: the mitochondrial ribosome slips
+        back a letter when it reaches them, and the gene ends at an ordinary stop after all. A ciliate called
+        <i>Condylostoma magnum</i> has reassigned all three standard stop codons to amino acids and works out
+        where to stop from position in the message.</p>
       <p class="read">A shared codebook is not something four billion years of evolution would have arrived
         at twice. It is the strongest evidence there is that it was inherited rather than invented — once,
         by something that is the ancestor of everything named on this page.</p>

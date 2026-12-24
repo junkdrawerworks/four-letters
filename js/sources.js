@@ -84,7 +84,7 @@ export const SOURCES = {
     url: 'https://doi.org/10.1126/science.adq3010',
   },
   'ncbi-codes': {
-    what: 'NCBI, The Genetic Codes — the standard code and the three dozen documented variants',
+    what: 'NCBI, The Genetic Codes — the standard code and twenty-six documented variants, tables 1–6, 9–16 and 21–33',
     url: 'https://www.ncbi.nlm.nih.gov/Taxonomy/Utils/wprintgc.cgi',
   },
   'fernandez-2024': {
