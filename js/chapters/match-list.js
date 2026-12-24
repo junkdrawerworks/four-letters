@@ -29,14 +29,12 @@ const PRESETS = [
   { cm: 73, why: 'a third cousin' },
 ];
 
-function drawLookup() {
-  const el = root.querySelector('#lookup');
-  const hits = consistentWith(cm);
-  const grps = groupsIn(hits);
-  const top = hits.slice(0, 8);
-  const rest = hits.length - top.length;
-
-  el.innerHTML = `
+// The controls are written once, by mount(), and nothing redraws them afterwards. They used to be part of
+// the answer below and were re-created on every input event: each keystroke went back in at the front of the
+// number, so 1-7-5-0 read 10, then 710, then 3720, backspace never removed anything, and a drag of the slider
+// got one event before the element went out from under the pointer and the drag died with it.
+function lookupControls() {
+  return `
     <div class="cmrow">
       <label for="cmin">Shared DNA</label>
       <input type="number" id="cmin" min="0" max="${MAX_CM}" step="1" value="${cm}">
@@ -48,7 +46,44 @@ function drawLookup() {
       ${PRESETS.map(p => `<button class="btn small" type="button" data-cm="${p.cm}"
         aria-pressed="${cm === p.cm}">${fmt(p.cm)} — ${p.why}</button>`).join('')}
     </div>
+    <div id="lookup-out"></div>`;
+}
 
+const clampCm = v => Math.max(0, Math.min(MAX_CM, Math.round(Number(v) || 0)));
+
+// `from` is the control the number came from: that one is left exactly as the reader left it, and the other
+// is set to match. A box half way through a number is not rewritten under the caret.
+function setCm(v, from) {
+  cm = v;
+  if (from !== 'box') root.querySelector('#cmin').value = String(v);
+  if (from !== 'range') root.querySelector('#cmrange').value = String(v);
+  for (const b of root.querySelectorAll('#lookup [data-cm]')) {
+    b.setAttribute('aria-pressed', String(Number(b.dataset.cm) === v));
+  }
+  drawLookup();
+}
+
+function bindLookup() {
+  const box = root.querySelector('#cmin');
+  const range = root.querySelector('#cmrange');
+  box.addEventListener('input', () => setCm(clampCm(box.value), 'box'));
+  // The clamp waits until the box is finished with. Applied to every keystroke it rewrites what is being
+  // typed, and a figure above the top of the scale can never be typed through on the way to a smaller one.
+  box.addEventListener('change', () => { const v = clampCm(box.value); box.value = String(v); setCm(v, null); });
+  range.addEventListener('input', () => setCm(Number(range.value), 'range'));
+  for (const b of root.querySelectorAll('#lookup [data-cm]')) {
+    b.addEventListener('click', () => setCm(Number(b.dataset.cm), null));
+  }
+}
+
+function drawLookup() {
+  const el = root.querySelector('#lookup-out');
+  const hits = consistentWith(cm);
+  const grps = groupsIn(hits);
+  const top = hits.slice(0, 8);
+  const rest = hits.length - top.length;
+
+  el.innerHTML = `
     ${hits.length === 0 ? `
       <p class="qsay"><b>No recorded relationship shares this much.</b> ${cm > MAX_CM - 1
     ? 'Above about 3,720 cM you are looking at the same person twice, or identical twins.'
@@ -78,21 +113,6 @@ function drawLookup() {
       will separate them. A grandparent and a half sibling are the same number.`
     : 'Even where one distance fits, the names inside it are interchangeable as far as the DNA is concerned.'}</p>
     ${cite('shared-cm-v4')}`;
-
-  el.querySelector('#cmin').addEventListener('input', e => {
-    const v = Math.max(0, Math.min(MAX_CM, Math.round(Number(e.target.value) || 0)));
-    cm = v;
-    drawLookup();
-    root.querySelector('#cmin').focus();
-  });
-  el.querySelector('#cmrange').addEventListener('input', e => {
-    cm = Number(e.target.value);
-    drawLookup();
-    root.querySelector('#cmrange').focus();
-  });
-  for (const b of el.querySelectorAll('[data-cm]')) {
-    b.addEventListener('click', () => { cm = Number(b.dataset.cm); drawLookup(); });
-  }
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -369,7 +389,7 @@ export function mount(el) {
       <h3>What does a number mean?</h3>
       <p>Type in an amount of shared DNA and see every relationship that has actually been recorded at that
         figure, from 55,418 comparisons between people who already knew how they were related.</p>
-      <div id="lookup"></div>
+      <div id="lookup">${lookupControls()}</div>
     </section>
 
     <section class="card inst">
@@ -397,6 +417,7 @@ export function mount(el) {
     </section>
   `;
 
+  bindLookup();
   drawLookup();
   drawCase();
 }

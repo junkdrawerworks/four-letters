@@ -165,6 +165,35 @@ for (const width of [320, 390, 768, 1280]) {
 }
 await page.setViewportSize({ width: 390, height: 844 });
 
+// Chapter 6's first instrument is a number you type in, so typing a number has to leave that number in the
+// box, and the slider has to survive being dragged: a redraw that replaced both controls on every input event
+// put each keystroke back at the front of the number and killed the drag at its first move.
+await page.click('a[href="#match-list"]');
+await page.waitForSelector('#cmin');
+await page.fill('#cmin', '');
+await page.type('#cmin', '1750');
+assert.equal(await page.inputValue('#cmin'), '1750', 'typing 1750 into the shared-DNA box did not leave 1750 in it');
+assert.equal(await page.inputValue('#cmrange'), '1750', 'the shared-DNA slider did not follow the box');
+await page.evaluate(() => { window.__range = document.getElementById('cmrange'); });
+for (const v of [100, 420, 900, 1600, 2613]) {
+  await page.evaluate(n => {
+    const r = document.getElementById('cmrange');
+    r.value = String(n);
+    r.dispatchEvent(new Event('input', { bubbles: true }));
+  }, v);
+}
+assert.equal(await page.evaluate(() => document.getElementById('cmrange') === window.__range && window.__range.isConnected), true,
+  'the shared-DNA slider was replaced while it was being dragged');
+assert.equal(await page.inputValue('#cmin'), '2613', 'the shared-DNA box did not follow the slider');
+assert.match(await page.textContent('#lookup-out'), /full sibling/i, 'at 2,613 cM the list did not name a full sibling');
+// A preset moves both, and the clamp still holds at the top of the scale.
+await page.click('[data-cm="73"]');
+assert.equal(await page.inputValue('#cmin'), '73', 'a preset did not set the box');
+assert.equal(await page.inputValue('#cmrange'), '73', 'a preset did not set the slider');
+await page.fill('#cmin', '99999');
+await page.press('#cmin', 'Tab');
+assert.equal(await page.inputValue('#cmin'), '3720', 'a number past the top of the scale was not brought back to it');
+
 // Chapter 1's zoom is the whole instrument, so it gets the column it sits in rather than a slice of it. A
 // `.controls` rule written for another chapter once made the label a flex item, and the input's `width: 100%`
 // then resolved against the label's own 133px — at every width, desktop included.
