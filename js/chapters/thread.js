@@ -235,7 +235,7 @@ const SRC_FOR = {
   nucleus: cite('nhgri-dna'),
   chromosome: cite('t2t-2022'),
   chromatin: cite('ou-2017'),
-  nucleosome: cite('luger-1997'),
+  nucleosome: cite('luger-1997', 'richmond-davey-2003'),
   helix: cite('watson-crick-1953', 'franklin-gosling-1953'),
   pair: cite('watson-crick-1953'),
 };

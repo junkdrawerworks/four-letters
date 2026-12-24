@@ -23,6 +23,10 @@ export const SOURCES = {
     what: 'Luger et al., “Crystal structure of the nucleosome core particle at 2.8 Å resolution”, Nature 389, 251–260 (1997)',
     url: 'https://www.nature.com/articles/38444',
   },
+  'richmond-davey-2003': {
+    what: 'Richmond & Davey, “The structure of DNA in the nucleosome core”, Nature 423, 145–150 (2003)',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/12736678/',
+  },
   'ou-2017': {
     what: 'Ou et al., “ChromEMT: Visualizing 3D chromatin structure and compaction in interphase and mitotic cells”, Science 357, eaag0025 (2017)',
     url: 'https://www.science.org/doi/10.1126/science.aag0025',
