@@ -23,8 +23,12 @@ test('every source is real, and every citation points at one', async () => {
   const cited = new Set();
   for (const file of await allJs(root)) {
     const text = await readFile(file, 'utf8');
-    for (const m of text.matchAll(/cite\(([^)]*)\)/g)) {
-      for (const k of m[1].matchAll(/'([^']+)'/g)) cited.add(k[1]);
+    // Both ways a source gets used: cite('key') written out, and a data file's `cites: ['key']`, which a
+    // chapter spreads into cite() at render time.
+    for (const pattern of [/cite\(([^)]*)\)/g, /cites:\s*\[([^\]]*)\]/g]) {
+      for (const m of text.matchAll(pattern)) {
+        for (const k of m[1].matchAll(/'([^']+)'/g)) cited.add(k[1]);
+      }
     }
   }
   for (const key of cited) assert.ok(SOURCES[key], `a chapter cites "${key}", which is not in sources.js`);

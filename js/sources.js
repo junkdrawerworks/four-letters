@@ -27,6 +27,50 @@ export const SOURCES = {
     what: 'Richmond & Davey, “The structure of DNA in the nucleosome core”, Nature 423, 145–150 (2003)',
     url: 'https://pubmed.ncbi.nlm.nih.gov/12736678/',
   },
+  'gnomad-v4': {
+    what: 'Chen et al., “A genomic mutational constraint map using variation in 76,156 human genomes”, Nature 625, 92–100 (2024) — the gnomAD v4 release',
+    url: 'https://doi.org/10.1038/s41586-023-06045-0',
+  },
+  'eriksson-2003': {
+    what: 'Eriksson et al., “Recurrent de novo point mutations in lamin A cause Hutchinson–Gilford progeria syndrome”, Nature 423, 293–298 (2003)',
+    url: 'https://doi.org/10.1038/nature01629',
+  },
+  'kamberov-2013': {
+    what: 'Kamberov et al., “Modeling recent human evolution in mice by expression of a selected EDAR variant”, Cell 152, 691–702 (2013)',
+    url: 'https://doi.org/10.1016/j.cell.2013.01.016',
+  },
+  'claussnitzer-2015': {
+    what: 'Claussnitzer et al., “FTO obesity variant circuitry and adipocyte browning in humans”, New England Journal of Medicine 373, 895–907 (2015)',
+    url: 'https://doi.org/10.1056/NEJMoa1502214',
+  },
+  'cox-2006': {
+    what: 'Cox et al., “An SCN9A channelopathy causes congenital inability to experience pain”, Nature 444, 894–898 (2006)',
+    url: 'https://doi.org/10.1038/nature05413',
+  },
+  'yoshiura-2006': {
+    what: 'Yoshiura et al., “A SNP in the ABCC11 gene is the determinant of human earwax type”, Nature Genetics 38, 324–330 (2006)',
+    url: 'https://doi.org/10.1038/ng1733',
+  },
+  'yengo-2022': {
+    what: 'Yengo et al., “A saturated map of common genetic variants associated with human height”, Nature 610, 704–712 (2022)',
+    url: 'https://doi.org/10.1038/s41586-022-05275-y',
+  },
+  'tishkoff-2007': {
+    what: 'Tishkoff et al., “Convergent adaptation of human lactase persistence in Africa and Europe”, Nature Genetics 39, 31–40 (2007)',
+    url: 'https://doi.org/10.1038/ng1946',
+  },
+  'eiberg-2008': {
+    what: 'Eiberg et al., “Blue eye color in humans may be caused by a perfectly associated founder mutation in a regulatory element located within the HERC2 gene”, Human Genetics 123, 177–187 (2008)',
+    url: 'https://doi.org/10.1007/s00439-007-0460-x',
+  },
+  'cohen-2006': {
+    what: 'Cohen et al., “Sequence variations in PCSK9, low LDL, and protection against coronary heart disease”, New England Journal of Medicine 354, 1264–1272 (2006)',
+    url: 'https://doi.org/10.1056/NEJMoa054013',
+  },
+  'boyden-2002': {
+    what: 'Boyden et al., “High bone density due to a mutation in LDL-receptor-related protein 5”, New England Journal of Medicine 346, 1513–1521 (2002)',
+    url: 'https://doi.org/10.1056/NEJMoa013444',
+  },
   'bherer-2017': {
     what: 'Bhérer, Campbell & Auton, “Refined genetic maps reveal sexual dimorphism in human meiotic recombination”, Nature Communications 8, 14994 (2017)',
     url: 'https://doi.org/10.1038/ncomms14994',
