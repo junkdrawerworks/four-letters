@@ -143,8 +143,11 @@ export const INCIDENTS = [
     when: 'October 2022',
     what: `A police service released a predicted composite in a 2019 assault case: a Black man, rendered at
            age 25 with a body mass index of 22. Both of those were defaults, because DNA gives neither.
-           Two days later the service withdrew the image and apologised, its chief saying the sketch
-           "describes way too many people in our community". No tips came in and no arrest was made.`,
+           Two days later the service withdrew the image and apologised. The chief operating officer of its
+           community safety and well-being bureau said that “the potential that a visual profile can provide
+           far too broad a characterization from within a racialized community and in this case, Edmonton’s
+           Black community, was not something I adequately considered”. A police spokesman later said that
+           no suspect has been arrested in the case.`,
     why: `The composite stayed on the vendor's site as a featured case for nearly two years afterwards,
           removed only when a journalist asked.`,
     cites: ['edmonton-2022', 'intercept-2025'],

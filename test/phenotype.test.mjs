@@ -4,6 +4,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { TRAITS, TEST_SET, CANNOT, INCIDENTS } from '../js/phenotype.js';
 
 test('balanced accuracy is the average of the other two, in every row', () => {
@@ -67,4 +68,23 @@ test('both incidents are dated and sourced', () => {
     assert.ok(i.where && i.when && i.what.length > 80);
     assert.ok(i.cites.length > 0, `${i.where}: unsourced`);
   }
+});
+
+test('the Edmonton quotation is the one both sources print', async () => {
+  // The card quoted “describes way too many people in our community” and attributed it to the service's
+  // chief. Neither cited source contains that phrase; both print Enyinnah Okere, chief operating officer
+  // of the Community Safety and Well-being Bureau, saying this instead. A quotation has to be verbatim, so
+  // it is pinned here, and so is the chapter's closing line, which repeated the invented one.
+  const quoted = 'the potential that a visual profile can provide far too broad a characterization from '
+    + 'within a racialized community and in this case, Edmonton’s Black community, was not something I '
+    + 'adequately considered';
+  const edmonton = INCIDENTS.find(i => /Edmonton/.test(i.where));
+  const said = edmonton.what.replace(/\s+/g, ' ');
+  assert.ok(said.includes(`“${quoted}”`), `the Edmonton quotation is not the sources' sentence: ${said}`);
+  assert.doesNotMatch(said, /way too many/, 'the invented quotation is back');
+  assert.doesNotMatch(said, /No tips came in/i, 'neither source says anything about tips');
+  const close = (await readFile(new URL('../js/chapters/a-face.js', import.meta.url), 'utf8'))
+    .replace(/\s+/g, ' ');
+  assert.doesNotMatch(close, /way too many/, 'the chapter still closes on the invented quotation');
+  assert.ok(close.includes('far too broad a characterization'), 'the chapter should close on the real one');
 });
