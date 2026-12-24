@@ -93,8 +93,11 @@ export const VARIANTS = [
     what: `Thirty-two letters out. Thirty-two is not a multiple of three, so everything after it is read in the
            wrong places, the message hits a stop early, and the truncated receptor never reaches the surface.`,
     lesson: `A broken gene that protects you: HIV uses that receptor to get in, and with two copies of the
-             deletion the common form of the virus mostly cannot. The two people considered cured of HIV were
-             both given marrow from donors with two copies.`,
+             deletion the common form of the virus mostly cannot. Several people have been considered cured
+             of HIV after a marrow transplant from a donor with two copies — and at least one after a
+             transplant from a donor with none, which is how the field learned that the deletion is not the
+             whole of what does the work.`,
+    cites: ['saez-cirion-2024'],
   },
   {
     rs: 'rs67608943', gene: 'PCSK9', name: 'Y142X', kind: 'nonsense',

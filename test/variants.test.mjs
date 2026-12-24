@@ -43,3 +43,16 @@ test('no variant lesson quotes a share of people that is really the allele frequ
     }
   }
 });
+
+test('the CCR5 lesson claims no count, and carries a source', () => {
+  // It said "The two people considered cured of HIV were both given marrow from donors with two copies",
+  // uncited. The count had moved on, and the "both" was wrong: Sáez-Cirión et al. 2024 report a durable
+  // remission after a transplant from a wild-type CCR5 donor, and open by counting five earlier cures
+  // with homozygous donors. A count on this page goes stale, so the lesson does not give one.
+  const v = VARIANTS.find(x => x.rs === 'rs333');
+  const lesson = v.lesson.replace(/\s+/g, ' ');
+  assert.doesNotMatch(lesson, /\b(two|three|four|five|six|seven|eight|nine|ten|\d+) people\b/i,
+    'a count of cured people will be out of date before anyone notices');
+  assert.doesNotMatch(lesson, /\bboth\b/, 'and "both" was the part that was actually wrong');
+  assert.ok(v.cites?.includes('saez-cirion-2024'), 'the claim about donors needs its source');
+});

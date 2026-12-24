@@ -63,6 +63,10 @@ export const SOURCES = {
     what: 'Eiberg et al., “Blue eye color in humans may be caused by a perfectly associated founder mutation in a regulatory element located within the HERC2 gene”, Human Genetics 123, 177–187 (2008)',
     url: 'https://doi.org/10.1007/s00439-007-0460-x',
   },
+  'saez-cirion-2024': {
+    what: 'Sáez-Cirión et al., “Sustained HIV remission after allogeneic hematopoietic stem cell transplantation with wild-type CCR5 donor cells”, Nature Medicine 30, 3544–3554 (2024) — the case with a donor carrying no copy of the deletion, and in its first line the earlier cures with donors carrying two',
+    url: 'https://doi.org/10.1038/s41591-024-03277-z',
+  },
   'cohen-2006': {
     what: 'Cohen et al., “Sequence variations in PCSK9, low LDL, and protection against coronary heart disease”, New England Journal of Medicine 354, 1264–1272 (2006)',
     url: 'https://doi.org/10.1056/NEJMoa054013',
