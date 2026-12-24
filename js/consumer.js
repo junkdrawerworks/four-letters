@@ -54,12 +54,14 @@ export const DATABASES = [
 // figure: “a database size of ~3 million U.S. individuals of European descent (2% of the adults of this
 // population)” puts a third cousin within reach of more than 99% of them. Chapter 6 states the same
 // paper's 2% beside it, so this is the other half of one sentence and not a second estimate.
+// total is added up from the rows above rather than typed in a second time: the chapter draws the bar
+// chart and the sentence under it from the same arithmetic, so neither can drift away from the other.
 export const REACH = {
   enough: 3000000,
   enoughNote: 'what the 2018 model said would give virtually any white American a third cousin in the database',
-  total: 54000000,
+  total: DATABASES.reduce((s, d) => s + d.kits, 0),
   police: 2000000,
-  policeNote: 'what genealogists working with police can actually search, because the two largest databases are closed to them',
+  policeNote: 'what genealogists working with police can actually search, because the three largest databases are closed to them',
 };
 
 // A family tree of your own shape. Give it the number of children per couple and it counts the living

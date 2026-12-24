@@ -113,8 +113,8 @@ export function mount(el) {
     <h2>Your own</h2>
     <p class="intro">Eight chapters of other people’s DNA: a molecule, a code, a variant, a species, a
       meiosis, a match list, a hair, a face. This one is about the test in the drawer, or the one in the
-      advertisement, and what it is actually doing. More than fifty-four million kits have been taken.
-      About one American in five has done it.</p>
+      advertisement, and what it is actually doing. About ${(REACH.total / 1000000).toFixed(0)} million
+      kits have been taken. About one American in five has done it.</p>
 
     <section class="card inst">
       <h3>How much of you it reads</h3>
@@ -184,10 +184,10 @@ export function mount(el) {
         cousin within reach of almost anybody in that group. There are now
         ${(REACH.total / 1000000).toFixed(0)} million kits —
         ${Math.round(REACH.total / REACH.enough)} times over. But they
-        are not one pool: the two largest are closed to law enforcement, and genealogists working with
-        police are left with under ${(REACH.police / 1000000).toFixed(0)} million profiles, about four per
-        cent of the kits that exist. That gap is a policy, not a law of nature, and policies move in both
-        directions.</p>
+        are not one pool: the three largest are closed to law enforcement, and genealogists working with
+        police are left with under ${(REACH.police / 1000000).toFixed(0)} million profiles, about
+        ${Math.round((REACH.police / REACH.total) * 100)} per cent of the kits that exist. That gap is a
+        policy, not a law of nature, and policies move in both directions.</p>
       ${cite('thednageek-2026', 'erlich-2018')}
     </section>
 

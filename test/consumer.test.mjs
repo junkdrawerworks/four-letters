@@ -70,6 +70,24 @@ test('the databases are listed largest first, and the largest are the closed one
   assert.ok(open < DATABASES[0].kits / 5, 'the searchable pool is a small fraction of the biggest alone');
 });
 
+test('chapter 9’s paragraph says “the three largest are closed”, so three of them must be', () => {
+  // The sentence under the bar chart counts the closed rows in words. A word can't be derived from the
+  // data the way a figure can, so the data has to be held to the word instead: if a database opens, or
+  // another closed one is added, this fails and the sentence gets rewritten with it.
+  const closed = DATABASES.filter(d => !d.police);
+  assert.equal(closed.length, 3, 'three closed to police — chapter 9 says “the three largest”');
+  assert.deepEqual(closed, DATABASES.slice(0, 3), 'and they have to be the three largest, in that order');
+});
+
+test('the kit total under the chart is the chart added up', () => {
+  // Chapter 9 prints the five rows and then a total in the next paragraph. They were typed in separately
+  // once, and disagreed by 3.6 million on one screen.
+  const sum = DATABASES.reduce((s, d) => s + d.kits, 0);
+  assert.equal(REACH.total, sum, 'REACH.total must be the rows added up, not a number of its own');
+  // Both places the chapter rounds it for the reader have to land on the same million.
+  assert.equal((REACH.total / 1e6).toFixed(0), (sum / 1e6).toFixed(0));
+});
+
 test('the reach figures carry the chapter’s point: passed in total, not in practice', () => {
   // Erlich et al. 2018 (Science 362, 690–694) projected “a database size of ~3 million U.S. individuals
   // of European descent (2% of the adults of this population)”. Chapter 6 prints the 2% from the same
