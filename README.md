@@ -1,0 +1,84 @@
+# Four Letters
+
+**Read it: [four-letters.junkdrawer.works](https://four-letters.junkdrawer.works/)**
+
+**Nine chapters on DNA, every one of them something you can take apart with your hands.** Zoom from a person
+down to the helix at true scale. Change one letter of a real gene and watch the protein change with it. Pass
+a genome through a meiosis and see which pieces of which grandparent you got. Work a cold case from a hair to
+a name the way it is actually done — then read what a hair cannot say, what a face cannot be predicted from,
+and what a consumer test reads, which is less than a thousandth of you.
+
+<p align="center">
+  <img src="docs/phone-helix.png" alt="The double helix drawn to scale, with coloured base pairs, labelled 2.0 nanometres" width="250">
+  &nbsp;
+  <img src="docs/phone-match.png" alt="A list of the relationships consistent with 866 shared centimorgans, each with its recorded range" width="250">
+  &nbsp;
+  <img src="docs/phone-grid.png" alt="Ten thousand squares, two of them lit, showing how little of a genome a consumer test reads" width="250">
+</p>
+
+## What's in it
+
+1. **The thread.** Eight steps from a person to a base pair, each drawn at the size it really is.
+2. **Reading it.** The first twenty codons of real haemoglobin, translated letter by letter. Break them and see.
+3. **One letter.** Fifteen real single-letter changes, plotted against how common they are, with live frequencies.
+4. **Not just us.** What we share with seventeen other species — and where the "60% banana" figure came from.
+5. **Half of each.** A working meiosis: crossovers from a published genetic map, chromosome by chromosome.
+6. **The match list.** What a number of shared centimorgans means, and an invented cold case worked end to end.
+7. **What a hair can say.** An evidence table, and the half-life of DNA at four burial temperatures.
+8. **The face it won't give you.** Appearance prediction, in the numbers its own authors publish.
+9. **Your own.** What a spit test reads, how many relatives it speaks for, and what deletion reaches.
+
+## How it works
+
+- **Nothing leaves the browser.** No accounts, no uploads, no analytics, nothing stored. There is nowhere in
+  it to enter a real person's genotype, which is deliberate — it teaches variants, it never reports them.
+- **The numbers are real and sourced.** Every claim carries a link to the paper, database or document it came
+  from, and `npm test` fails if a source is cited but missing, or present but cited by nothing.
+- **The case in chapter 6 is invented.** No real victim, offender or private individual appears in it. The
+  techniques, the databases' policies and the failure modes are real; the people are not.
+- Works offline and installs to a phone's home screen.
+
+## Running it
+
+It's a static site: plain HTML, CSS and JavaScript, with no build step.
+
+```sh
+npx serve .                      # or any static file server, then open the printed address
+```
+
+```sh
+npm test                         # unit tests, then the real page in Chromium (needs Playwright)
+```
+
+```sh
+node tools/screenshots.mjs       # redraws docs/*.png and og.png
+```
+
+```sh
+node tools/make-icons.mjs        # redraws the PNG icons from icon.svg
+```
+
+```sh
+node tools/fetch-frequencies.mjs # re-reads the variant frequencies from gnomAD and date-stamps them
+```
+
+### Files
+
+- `js/app.js`: the nine-chapter registry, the hash router and the `leave()` cleanup contract.
+- `js/chapters/`: one module per chapter, each exporting `mount(root)` and optionally `leave()`.
+- `js/sources.js`: every citation on the site, in one registry. `cite('key')` throws on an unknown key.
+- `js/dna.js`, `js/codons.js`, `js/genes.js`: the molecule, the genetic code (keyed by RNA codons, as NCBI
+  writes it) and the real haemoglobin coding sequence from `NM_000518.5`.
+- `js/variants.js`, `js/frequencies.js`: fifteen real variants, and their population frequencies fetched from
+  gnomAD with the date they were read.
+- `js/genetic-map.js`, `js/meiosis.js`: per-chromosome centimorgans from Bhérer et al. 2017, and a crossover
+  engine checked against published crossover counts and the Shared cM Project.
+- `js/species.js`, `js/shared-cm.js`, `js/case.js`, `js/evidence.js`, `js/phenotype.js`, `js/consumer.js`:
+  the data behind chapters 4 and 6 to 9.
+- `fonts/`: IBM Plex Sans and Mono (SIL Open Font License), served from here so nothing loads from elsewhere.
+- `sw.js`: keeps a copy for using offline. `FILES` in it is a fingerprint of the files it keeps: change one
+  and `npm test` says what to set it to, so a release never leaves the copy half old.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
