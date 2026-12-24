@@ -492,7 +492,7 @@ button, select, input {
   }
 }
 
-.inst { margin-top: var(--gap); }
+.inst { margin-top: var(--gap); padding: clamp(14px, 2.4vw, 22px); }
 .inst h3 { margin: 0 0 6px; font-size: 19px; }
 .inst > p { margin: 0 0 12px; max-width: 62ch; }
 
@@ -651,3 +651,66 @@ table.rel td { font-family: 'Plex Mono', ui-monospace, monospace; font-variant-n
 .codon b.b-C { background: var(--C-soft); color: var(--C); }
 .codon b.b-G { background: var(--G-soft); color: var(--G); }
 .codon b.b-T { background: var(--T-soft); color: var(--T); }
+
+/* ---------------------------------------------------------------------------------------------------------
+   Chapter 4 — Not just us. Two columns of bars that tell opposite stories, and a guessing game. */
+
+.sphead, .sprow {
+  display: grid; grid-template-columns: minmax(0, 9.5em) minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center; gap: 10px;
+}
+.sphead { padding-bottom: 8px; border-bottom: 1px solid var(--rule); align-items: end; }
+.sphead strong { display: block; font-size: 12px; font-weight: 600; line-height: 1.3; color: var(--ink-2); }
+.sptable { display: grid; gap: 2px; padding-top: 6px; }
+.sprow { padding: 3px 0; }
+.spname { font-size: 14px; }
+.spname small { display: block; font-size: 11.5px; color: var(--ink-3); }
+.spbar {
+  display: grid; grid-template-columns: minmax(0, 1fr) 2.9em; align-items: center; gap: 7px; min-height: 16px;
+}
+.sptrack {
+  position: relative; height: 9px; border-radius: 2px; background: var(--grid); overflow: hidden;
+}
+.spfill { position: absolute; left: 0; top: 0; bottom: 0; width: var(--w); min-width: 1px; }
+.spfill.a { background: var(--side-a); }
+.spfill.g { background: var(--match); }
+.spbar em {
+  font: 400 11.5px/1 'Plex Mono', ui-monospace, monospace; color: var(--ink-2); font-style: normal;
+  white-space: nowrap; text-align: right;
+}
+.spbar em.spnone { color: var(--ink-3); }
+
+.three { display: grid; gap: 14px; margin: 16px 0 4px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.three div { padding: 14px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); }
+.three b { display: block; font-size: 30px; line-height: 1; letter-spacing: -0.02em; }
+.three span { display: block; margin-top: 8px; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+
+.counts { display: grid; gap: 10px; margin: 14px 0 4px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+.count { padding: 12px 14px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); }
+.count b { display: block; font: 400 22px/1 'Plex Mono', ui-monospace, monospace; letter-spacing: -0.02em; }
+.count span { display: block; margin-top: 6px; font-size: 13.5px; }
+.count small { display: block; margin-top: 3px; font-size: 11.5px; color: var(--ink-3); }
+
+.qcount { margin: 0 0 10px; font-size: 12.5px; color: var(--ink-3); }
+.guess { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+.opt {
+  display: grid; gap: 4px; min-height: 76px; padding: 14px; border: 1px solid var(--rule-2);
+  border-radius: 12px; background: var(--card); cursor: pointer; text-align: left; align-content: center;
+}
+.opt:hover:not(:disabled) { border-color: var(--ink-3); }
+.opt:disabled { cursor: default; opacity: 1; }
+.opt[aria-pressed='true'] { border-color: var(--ink); border-width: 2px; padding: 13px; }
+.optname { font-size: 16px; }
+.optsize { font: 400 12px/1.3 'Plex Mono', ui-monospace, monospace; color: var(--ink-2); }
+.optwin { font-size: 12px; font-weight: 600; color: var(--match); }
+.qsay { margin: 14px 0 2px; font-size: 15px; line-height: 1.55; }
+.qsay + .src { margin-top: 6px; }
+#quiz .btn { margin-top: 14px; }
+
+@media (max-width: 560px) {
+  .sphead, .sprow { grid-template-columns: minmax(0, 7.2em) minmax(0, 1fr) minmax(0, 1fr); gap: 7px; }
+  .sphead strong { font-size: 11px; }
+  .spbar { grid-template-columns: minmax(0, 1fr) 2.6em; gap: 5px; }
+  .spbar em { font-size: 10.5px; }
+  .spname { font-size: 13px; }
+}

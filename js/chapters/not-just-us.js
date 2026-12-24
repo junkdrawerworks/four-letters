@@ -1,4 +1,238 @@
-// Placeholder while this chapter is built.
+// Chapter 4 — Not just us. Two measures of what you share with everything else alive, which disagree
+// completely, and a game about genome size that nobody wins by guessing.
+
+import { SPECIES, ALIGN_NOTE, PAIRS, GENE_COUNTS } from '../species.js';
+import { cite } from '../sources.js';
+
+export const title = 'Not just us';
+
+const GROUP = {
+  ape: 'another ape', primate: 'another primate', mammal: 'another mammal',
+  vertebrate: 'another vertebrate', animal: 'another animal',
+  plant: 'a plant', fungus: 'a fungus', bacterium: 'a bacterium',
+};
+
+// The game keeps its own small state. Nothing is written to disk: it resets when the chapter is left,
+// which is the right amount of ceremony for a quiz with seven questions in it.
+let order = [];
+let at = 0;
+let right = 0;
+let answered = null;
+
+const shuffled = () => {
+  const a = PAIRS.map((_, i) => i);
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+
+const size = g => (g >= 1 ? `${g % 1 === 0 ? g : g.toFixed(g < 10 ? 2 : 1)} billion letters`
+  : `${Math.round(g * 1000)} million letters`);
+
 export function mount(root) {
-  root.innerHTML = '<h2>Being built</h2><div class="card soon"><p>This chapter is still on the bench.</p></div>';
+  order = shuffled();
+  at = 0;
+  right = 0;
+  answered = null;
+
+  // The bar lives in its own track so the percentage beside it can never push the row wider than its column.
+  const cell = (v, kind, none) => `<span class="spbar">
+      <span class="sptrack">${v == null ? '' : `<b class="spfill ${kind}" style="--w:${v}%"></b>`}</span>
+      <em${v == null ? ' class="spnone"' : ''}>${v == null ? none : `${v}%`}</em>
+    </span>`;
+
+  const bars = SPECIES.map(s => `
+    <div class="sprow">
+      <span class="spname">${s.name}<small>${GROUP[s.group]}</small></span>
+      ${cell(s.aligns, 'a', 'none')}
+      ${cell(s.genes, 'g', '&mdash;')}
+    </div>`).join('');
+
+  root.innerHTML = `
+    <h2>Not just us</h2>
+    <p class="intro">You are, famously, 98-something per cent chimpanzee and 60 per cent banana. Both
+      figures are real measurements of something, and they are not measurements of the same thing. Here are
+      the two questions people mean, asked separately.</p>
+
+    <section class="card inst">
+      <div class="sphead">
+        <span class="spname"></span>
+        <span class="spbar"><strong>How much of your genome lines up with theirs</strong></span>
+        <span class="spbar"><strong>How many of your genes have a counterpart</strong></span>
+      </div>
+      <div class="sptable">${bars}</div>
+      <p class="read">The left column asks whether the letters themselves still match: lay the two genomes
+        side by side and see how much of yours can be aligned against theirs at all. It falls off a cliff.
+        Ninety-one per cent of your genome lines up against a chimpanzee’s; a third of it against a mouse’s;
+        two and a half per cent against a chicken’s; one per cent against a zebrafish’s. Past the fish there
+        is nothing left to line up — no whole-genome alignment between a human and a fly exists, because
+        there is no longer enough signal to build one from.</p>
+      <p class="read">The right column asks a different question: not whether the spelling survived, but
+        whether the <em>gene</em> did. Does this human gene have a recognisable counterpart over there,
+        doing a recognisable job? That number barely moves across the same distance. Ninety-one per cent for
+        a gorilla, ninety for a mouse, sixty-eight for a chicken, sixty-two for a zebrafish — and still
+        eighteen per cent for a banana, and three for a bacterium.</p>
+      <p class="read"><strong>The letters stop matching long before the parts list runs out.</strong> That is
+        the single most useful fact in this chapter, and it is why two true-sounding numbers about you and a
+        banana can be a hundredfold apart.</p>
+      <p class="read small">${ALIGN_NOTE} The gene column is deliberately strict — it counts only
+        counterparts a conservative method is confident about — so every figure in it is a floor, not a
+        ceiling.</p>
+      ${cite('ensembl-compara', 'oma-2021')}
+    </section>
+
+    <section class="card inst">
+      <h3>Where “sixty per cent banana” came from</h3>
+      <p>It is not a paper. In the early 2010s a researcher at the US National Human Genome Research
+        Institute ran a one-off comparison for a Smithsonian educational video, lining up predicted banana
+        proteins against human ones. His finding, in his words, was that about 60% of human genes have a
+        <em>recognisable counterpart</em> in a banana, and that for those genes the proteins are about 40%
+        identical. The video said the DNA was “41 per cent similar”. Neither number was ever published, and
+        neither was ever a claim about DNA.</p>
+      <div class="three">
+        <div><b>60%</b><span>human genes with some recognisable banana counterpart, by a deliberately loose
+          match — the number that escaped into the world</span></div>
+        <div><b>18%</b><span>human genes with a banana counterpart a strict method will vouch for — the
+          figure in the table above</span></div>
+        <div><b>0%</b><span>of your genome that can be aligned against a banana’s, letter against letter,
+          because that comparison cannot be made at all</span></div>
+      </div>
+      <p class="read">All three are honest answers to questions that sound identical. The useful version:
+        roughly a fifth of your genes have a counterpart you can still recognise in a banana, and up to
+        about 60% if you accept looser matches — but there is no 60% of your DNA that is banana DNA, and
+        there is no way to line the two genomes up and find out.</p>
+    </section>
+
+    <section class="card inst">
+      <h3>Which has more DNA?</h3>
+      <p>Seven questions. The answer is almost never the one that feels right, and that is the lesson: how
+        much DNA a thing carries tells you very nearly nothing about how complicated it is.</p>
+      <div id="quiz"></div>
+    </section>
+
+    <section class="card inst">
+      <h3>And it is not the gene count either</h3>
+      <div class="counts">
+        ${GENE_COUNTS.map(g => `
+          <div class="count">
+            <b>${g.genes.toLocaleString()}</b>
+            <span>${g.name}</span>
+            ${g.note ? `<small>${g.note}</small>` : ''}
+          </div>`).join('')}
+      </div>
+      <p class="read">When the human genome was first read, the gene count came in far below what anyone
+        had predicted, and it has kept drifting down since. A banana has nearly twice as many as you do. A
+        carnivorous bladderwort has more, in one thirty-seventh of the DNA. What differs between a plant and
+        a person is less the parts list than the wiring: when each gene is switched on, in which cell, for
+        how long, and how many different proteins the cell can cut and paste out of one gene’s message.</p>
+    </section>
+
+    <section class="card inst">
+      <h3>The part that never changed at all</h3>
+      <p>Chapter 2 translated a human gene with a table of sixty-four three-letter words. That table is not
+        a human table. GCA means alanine in you, in a banana, in baker’s yeast and in the bacteria in your
+        gut. Nearly every living thing reads DNA with the same codebook.</p>
+      <p>There are exceptions, and they are the kind that proves the rule: about three dozen documented
+        variant codes, nearly all of them inside mitochondria or in a few single-celled lineages. In your own
+        mitochondria, which carry their own small genome, two codons that mean arginine everywhere else in
+        your body mean stop instead. A ciliate called <i>Condylostoma magnum</i> has reassigned all three
+        standard stop codons to amino acids and works out where to stop from position in the message.</p>
+      <p class="read">A shared codebook is not something four billion years of evolution would have arrived
+        at twice. It is the strongest evidence there is that it was inherited rather than invented — once,
+        by something that is the ancestor of everything named on this page.</p>
+      ${cite('ncbi-codes')}
+    </section>
+
+    <section class="card inst">
+      <h3>And some of them are in you</h3>
+      <p>If you have ancestry outside Africa, roughly 2% of your genome came from Neanderthals. Not
+        metaphorically: those are real stretches of real chromosome, inherited the way the next chapter is
+        about to describe, from people who were not quite us. Ancient and present-day genomes now date the
+        mixing to a single extended period around 47,000 years ago that lasted some 7,000 years, and East
+        Asian populations carry about 20% more of it than West Eurasian ones — which is 2.4% against 2.0%,
+        not twenty points.</p>
+      <p class="read">The Neanderthal stretches are not spread evenly. Some regions of the human genome are
+        nearly empty of them, and they emptied fast. The ones that did well are concentrated in immunity,
+        skin and metabolism: the genes for living somewhere the newcomers had not lived before, borrowed
+        from the people who already did.</p>
+      ${cite('iasi-2024')}
+    </section>
+  `;
+
+  const quiz = root.querySelector('#quiz');
+
+  const drawQuiz = () => {
+    if (at >= order.length) {
+      quiz.innerHTML = `
+        <p class="qsay"><b>${right} out of ${order.length}.</b>
+          ${right <= 2 ? 'Which is roughly what guessing gets you, and roughly the point.'
+    : right >= 6 ? 'You have met the onion before.'
+      : 'Better than chance, which means you had already heard one or two of these.'}</p>
+        <p>The span of genome sizes across living things is about a million-fold, from a bacterium with
+          112,000 letters to a fork fern with 160 billion. The span of apparent complexity is not remotely
+          that wide, and the two do not line up. Most of the difference is repeated sequence, copied and
+          recopied, which some lineages throw away and others simply keep.</p>
+        <p class="read">You may have met the amoeba with 670 billion letters, two hundred times a human.
+          That measurement is from 1968, it was made on whole cells rather than nuclei — so it probably
+          counted the DNA of whatever the amoeba had eaten — and the database that catalogues it now files
+          it under “outdated value”. Nobody has repeated it. It is a better story as a correction than as a
+          record.</p>
+        ${cite('fernandez-2024')}
+        <button class="btn" type="button" id="again">Shuffle and go again</button>`;
+      quiz.querySelector('#again').addEventListener('click', () => {
+        order = shuffled();
+        at = 0;
+        right = 0;
+        answered = null;
+        drawQuiz();
+      });
+      return;
+    }
+    const p = PAIRS[order[at]];
+    const bigger = p.a.size > p.b.size ? 'a' : 'b';
+    quiz.innerHTML = `
+      <p class="qcount">Question ${at + 1} of ${order.length}</p>
+      <div class="guess">
+        ${['a', 'b'].map(k => `
+          <button class="opt" type="button" data-k="${k}" ${answered ? 'disabled' : ''}
+            aria-pressed="${answered === k}">
+            <span class="optname">${p[k].name}</span>
+            ${answered ? `<span class="optsize">${size(p[k].size)}</span>` : ''}
+            ${answered && k === bigger ? '<span class="optwin">more DNA</span>' : ''}
+          </button>`).join('')}
+      </div>
+      ${answered ? `
+        <p class="qsay">${answered === bigger ? '<b>Right.</b>' : '<b>No.</b>'}
+          ${p.note.replace(/\s+/g, ' ')}</p>
+        <p class="src"><a href="${p.url}" target="_blank" rel="noopener">where this number comes from</a></p>
+        <button class="btn" type="button" id="next">${at + 1 < order.length ? 'Next' : 'See the score'}</button>`
+    : '<p class="read small">Pick the one carrying more DNA.</p>'}`;
+
+    if (answered) {
+      quiz.querySelector('#next').addEventListener('click', () => {
+        at += 1;
+        answered = null;
+        drawQuiz();
+      });
+    } else {
+      for (const b of quiz.querySelectorAll('.opt')) {
+        b.addEventListener('click', () => {
+          answered = b.dataset.k;
+          if (answered === bigger) right += 1;
+          drawQuiz();
+        });
+      }
+    }
+  };
+
+  drawQuiz();
+}
+
+export function leave() {
+  order = [];
+  at = 0;
+  right = 0;
+  answered = null;
 }

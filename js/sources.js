@@ -71,6 +71,26 @@ export const SOURCES = {
     what: 'Boyden et al., “High bone density due to a mutation in LDL-receptor-related protein 5”, New England Journal of Medicine 346, 1513–1521 (2002)',
     url: 'https://doi.org/10.1056/NEJMoa013444',
   },
+  'ensembl-compara': {
+    what: 'Herrero et al., “Ensembl comparative genomics resources”, Database 2016, baw053 — the pairwise whole-genome alignments read here',
+    url: 'https://doi.org/10.1093/database/baw053',
+  },
+  'oma-2021': {
+    what: 'Altenhoff et al., “OMA orthology in 2021”, Nucleic Acids Research 49, D373–D379 (2021)',
+    url: 'https://doi.org/10.1093/nar/gkaa1007',
+  },
+  'iasi-2024': {
+    what: 'Iasi et al., “Neanderthal ancestry through time: insights from genomes of ancient and present-day humans”, Science 386, eadq3010 (2024)',
+    url: 'https://doi.org/10.1126/science.adq3010',
+  },
+  'ncbi-codes': {
+    what: 'NCBI, The Genetic Codes — the standard code and the three dozen documented variants',
+    url: 'https://www.ncbi.nlm.nih.gov/Taxonomy/Utils/wprintgc.cgi',
+  },
+  'fernandez-2024': {
+    what: 'Fernández et al., “A 160 Gbp fork fern genome shatters size record for eukaryotes”, iScience 27, 109889 (2024)',
+    url: 'https://doi.org/10.1016/j.isci.2024.109889',
+  },
   'bherer-2017': {
     what: 'Bhérer, Campbell & Auton, “Refined genetic maps reveal sexual dimorphism in human meiotic recombination”, Nature Communications 8, 14994 (2017)',
     url: 'https://doi.org/10.1038/ncomms14994',
