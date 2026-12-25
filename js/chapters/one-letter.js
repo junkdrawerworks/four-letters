@@ -36,7 +36,12 @@ export function mount(root) {
     { label: 'A clinical laboratory would call it harmful', rows: VARIANTS.filter(harmful) },
     { label: 'Benign, or not a clinical matter at all', rows: VARIANTS.filter(v => !harmful(v)) },
   ];
-  const ticks = [[1e-7, 'one in ten million'], [1e-5, '1 in 100,000'], [1e-3, '1 in 1,000'], [0.1, '1 in 10'], [1, 'everyone']];
+  // One axis, one shape. The five labels were written by hand in three styles — "one in ten million",
+  // "1 in 100,000", "1 in 1,000", "1 in 10", "everyone" — and on a phone the stylesheet hides the second
+  // and the fourth, which left the three odd ones out side by side. Every ratio is written the same way
+  // now, off the figure it marks; "everyone" is the only label that is not a ratio and is left alone.
+  const ticks = [1e-7, 1e-5, 1e-3, 0.1, 1].map(f =>
+    [f, f === 1 ? 'everyone' : `1 in ${Math.round(1 / f).toLocaleString()}`]);
 
   const row = v => {
     const f = freqOf(v);

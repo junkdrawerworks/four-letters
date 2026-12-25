@@ -224,6 +224,19 @@ for (const width of [320, 390, 768, 1280]) {
   assert.ok(track > row / 2, `at ${width}px the variant track is ${Math.round(track)}px of a ${Math.round(row)}px row`);
   assert.equal(over, null, `at ${width}px two frequency labels overlap: ${over}`);
 }
+// And the five labels on that axis are one shape. They were written by hand in three — "one in ten
+// million", "1 in 100,000", "1 in 1,000", "1 in 10", "everyone" — and the stylesheet hides the second and
+// the fourth below 1080px, so a phone was left with exactly the three odd ones out next to each other.
+{
+  await page.setViewportSize({ width: 1280, height: 844 });
+  const ticks = await page.$$eval('.scale-axis i', is => is.map(i => i.textContent.trim()));
+  assert.equal(ticks.length, 5, 'the frequency axis lost a label');
+  assert.equal(ticks.at(-1), 'everyone', 'the right-hand end of the axis is the only label that is not a ratio');
+  for (const t of ticks.slice(0, -1)) {
+    assert.match(t, /^1 in \d{1,3}(,\d{3})*$/, `“${t}” is not written the way the rest of the axis is`);
+  }
+  assert.deepEqual(ticks, ['1 in 10,000,000', '1 in 100,000', '1 in 1,000', '1 in 10', 'everyone']);
+}
 await page.setViewportSize({ width: 390, height: 844 });
 
 // Chapter 6's first instrument is a number you type in, so typing a number has to leave that number in the
