@@ -505,6 +505,60 @@ await page.emulateMedia({ reducedMotion: 'no-preference' });
 await page.waitForTimeout(250);
 assert.equal(await apart(), true, 'chapter 1 never started again after motion was turned back on');
 
+// Every word chapter 1 prints on its drawing has to be inside the drawing. "Show the measurements" sized
+// its type by pixels-per-nanometre rather than by the screen, so on a phone it printed "one tu…" and
+// "10.5 le…" in about 50px type cut off by the edge of the card, and put the 2 nm bar — the chapter's
+// headline figure — 21px below the bottom of the canvas with its caption 98px below that.
+await page.addInitScript(() => {
+  window.__words = [];
+  const real = CanvasRenderingContext2D.prototype.fillText;
+  CanvasRenderingContext2D.prototype.fillText = function (text, x, y, ...rest) {
+    const m = this.getTransform();
+    const w = this.measureText(text).width;
+    const size = parseFloat(this.font.match(/([\d.]+)px/)?.[1] ?? '16');
+    const left = this.textAlign === 'right' ? x - w : this.textAlign === 'center' ? x - w / 2 : x;
+    const at = (px, py) => [m.a * px + m.c * py + m.e, m.b * px + m.d * py + m.f];
+    window.__words.push({
+      text,
+      size: size * m.a / (this.canvas.width / this.canvas.clientWidth),
+      corners: [at(left, y - size), at(left + w, y - size), at(left, y + size * 0.3), at(left + w, y + size * 0.3)],
+      frame: [this.canvas.width, this.canvas.height],
+    });
+    return real.call(this, text, x, y, ...rest);
+  };
+});
+for (const width of [320, 390, 1280]) {
+  await page.setViewportSize({ width, height: 844 });
+  await page.goto(base + '#thread');
+  await page.reload();
+  await page.waitForSelector('#thread-canvas');
+  await page.evaluate(() => {
+    window.__words = [];
+    document.querySelector('#thread-labels').click();
+  });
+  await settle();
+  const words = await page.evaluate(() => window.__words);
+  const measures = words.filter(w => /nm|turn|letters/.test(w.text)).map(w => w.text);
+  for (const want of ['2 nm across', 'one turn', '10.5 letters', '0.34 nm']) {
+    assert.ok(measures.includes(want), `at ${width}px the drawing never printed "${want}"`);
+  }
+  for (const w of words) {
+    for (const [cx, cy] of w.corners) {
+      assert.ok(cx >= 0 && cx <= w.frame[0] && cy >= 0 && cy <= w.frame[1],
+        `at ${width}px "${w.text}" is drawn at ${Math.round(cx)},${Math.round(cy)}, `
+        + `outside the ${w.frame[0]}x${w.frame[1]} canvas`);
+    }
+  }
+  for (const w of words.filter(w => /nm|turn|letters/.test(w.text))) {
+    assert.ok(w.size >= 9 && w.size <= 17,
+      `at ${width}px "${w.text}" is set in ${w.size.toFixed(0)}px type, not the size of the caption`);
+  }
+}
+await page.setViewportSize({ width: 390, height: 844 });
+await page.goto(base + '#thread');
+await page.reload();
+await page.waitForSelector('#thread-canvas');
+
 // The two helix buttons and the "drag to turn it" hint belong to the helix stop and nowhere else. The
 // chapter set `hidden` on them; `.helix-only { display: flex }` in this one shared stylesheet beat the
 // browser's own [hidden] rule, so at the first stop they stood under a drawing of a person offering to

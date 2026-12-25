@@ -531,6 +531,10 @@ function drawHelix(ctx, c, s, view, seq) {
   const twist = (2 * Math.PI) / 10.5;
   const strandGap = 2.42;              // radians between the backbones: why one groove is wider than the other
   const cam = radius * 9;
+  // The words on the drawing are read off a screen, so their type is sized in screen pixels. Sized by
+  // pixels-per-nanometre instead, as they were, they came out around 50px on a phone, clipped by the edge
+  // of the card, and every offset went with them: the 2 nm bar landed below the bottom of the canvas.
+  const fs = Math.max(10, Math.min(14, s / 28));
 
   const project = (x, y, z) => {
     const k = cam / (cam + z);
@@ -618,48 +622,84 @@ function drawHelix(ctx, c, s, view, seq) {
   // Which way each strand runs. They run opposite ways, which is why one end of a gene is the start.
   if (view.labels) {
     ctx.save();
-    ctx.font = `600 ${Math.max(11, 0.3 * px)}px 'Plex Mono', ui-monospace, monospace`;
+    ctx.font = `600 ${fs}px 'Plex Mono', ui-monospace, monospace`;
     ctx.fillStyle = c.ink3;
     ctx.textAlign = 'center';
     const top = rows[0], bottom = rows[rows.length - 1];
-    ctx.fillText("5'", top.p1[0], top.p1[1] - 0.5 * px);
-    ctx.fillText("3'", bottom.p1[0], bottom.p1[1] + 0.9 * px);
-    ctx.fillText("3'", top.p2[0], top.p2[1] - 0.5 * px);
-    ctx.fillText("5'", bottom.p2[0], bottom.p2[1] + 0.9 * px);
+    ctx.fillText("5'", top.p1[0], top.p1[1] - fs * 0.9);
+    ctx.fillText("3'", bottom.p1[0], bottom.p1[1] + fs * 1.5);
+    ctx.fillText("3'", top.p2[0], top.p2[1] - fs * 0.9);
+    ctx.fillText("5'", bottom.p2[0], bottom.p2[1] + fs * 1.5);
     ctx.restore();
   }
 
-  if (view.labels) drawHelixLabels(ctx, c, px * 0.1, radius, rise);
+  if (view.labels) drawHelixLabels(ctx, c, fs, radius, rise, s);
 }
 
-function drawHelixLabels(ctx, c, u, radius, rise) {
+// The three measurements the chapter is about, all of them inside the frame: two nanometres across, one
+// turn every 10.5 letters, and the 0.34 nm from one rung to the next that the whole drawing is built on
+// and that nothing used to show.
+function drawHelixLabels(ctx, c, fs, radius, rise, s) {
   ctx.save();
-  ctx.font = `600 ${11 * u}px 'Plex Sans', system-ui, sans-serif`;
+  ctx.font = `600 ${fs}px 'Plex Sans', system-ui, sans-serif`;
   ctx.fillStyle = c.ink2;
-  ctx.strokeStyle = withAlpha(c.ink2, .7);
-  ctx.lineWidth = 1 * u;
+  ctx.lineCap = 'butt';
+  const tick = fs * 0.36;        // half an end tick
+  const gap = fs * 0.7;          // between a bar and its words
+  const half = s / 2;            // the narrower half of the frame: s is the smaller of its two sides
+
+  // A bar is drawn twice: once broad in the colour of the card, so it is not lost in the backbone it
+  // crosses, then once in ink. The hydrogen bonds between the rungs are drawn the same way.
+  const bar = lines => {
+    const trace = () => {
+      ctx.beginPath();
+      for (const [x1, y1, x2, y2] of lines) { ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); }
+    };
+    trace();
+    ctx.strokeStyle = withAlpha(c.card, .85);
+    ctx.lineWidth = Math.max(3.5, fs / 2.6);
+    ctx.stroke();
+    trace();
+    ctx.strokeStyle = withAlpha(c.ink2, .85);
+    ctx.lineWidth = Math.max(1, fs / 11);
+    ctx.stroke();
+  };
+
+  // How far out the two upright bars can stand and still leave their words room on the canvas.
+  const widest = Math.max(ctx.measureText('10.5 letters').width, ctx.measureText('0.34 nm').width);
+  const x = Math.max(radius * 1.25, Math.min(radius * 1.7, half - 2 - gap - widest));
+
+  // Across: 2 nm. Drawn between the rungs, because below them is past the bottom of the canvas.
+  const y = rise * 7.5, end = fs * 0.5;
+  bar([[-radius, y, radius, y], [-radius, y - end, -radius, y + end], [radius, y - end, radius, y + end]]);
   ctx.textAlign = 'center';
+  word(ctx, c, '2 nm across', 0, y - fs * 1.2, fs);   // above the bar: below it are the 3' marks
 
-  // Across: 2 nm.
-  const y = rise * 12.5;
-  ctx.beginPath();
-  ctx.moveTo(-radius, y); ctx.lineTo(radius, y);
-  ctx.moveTo(-radius, y - 4 * u); ctx.lineTo(-radius, y + 4 * u);
-  ctx.moveTo(radius, y - 4 * u); ctx.lineTo(radius, y + 4 * u);
-  ctx.stroke();
-  ctx.fillText('2 nm across', 0, y + 16 * u);
-
-  // Along: one full turn.
-  const x = radius * 2.3;
-  ctx.beginPath();
-  ctx.moveTo(x, -rise * 5.25); ctx.lineTo(x, rise * 5.25);
-  ctx.moveTo(x - 4 * u, -rise * 5.25); ctx.lineTo(x + 4 * u, -rise * 5.25);
-  ctx.moveTo(x - 4 * u, rise * 5.25); ctx.lineTo(x + 4 * u, rise * 5.25);
-  ctx.stroke();
+  // Along: one full turn, every 10.5 letters.
+  const t = rise * 5.25;
+  bar([[x, -t, x, t], [x - tick, -t, x + tick, -t], [x - tick, t, x + tick, t]]);
   ctx.textAlign = 'left';
-  ctx.fillText('one turn', x + 8 * u, -4 * u);
-  ctx.fillText('10.5 letters', x + 8 * u, 10 * u);
+  word(ctx, c, 'one turn', x + gap, -fs * 0.3, fs);
+  word(ctx, c, '10.5 letters', x + gap, fs * 0.95, fs);
+
+  // And one step down the ladder: the rise between two neighbouring rungs.
+  const r = rise / 2;
+  bar([[-x, -r, -x, r], [-x - tick, -r, -x + tick, -r], [-x - tick, r, -x + tick, r]]);
+  ctx.textAlign = 'right';
+  word(ctx, c, '0.34 nm', -x - gap, fs * 0.35, fs);
   ctx.restore();
+}
+
+// A word printed over the molecule needs its own ground to stand on: the rungs behind it are four strong
+// colours. The hydrogen bonds are drawn the same way, in the colour of the card.
+function word(ctx, c, text, x, y, fs) {
+  const w = ctx.measureText(text).width, pad = fs * 0.3;
+  const left = ctx.textAlign === 'right' ? x - w : ctx.textAlign === 'center' ? x - w / 2 : x;
+  ctx.save();
+  ctx.fillStyle = withAlpha(c.card, .85);
+  ctx.fillRect(left - pad, y - fs * 0.85, w + pad * 2, fs * 1.15);
+  ctx.restore();
+  ctx.fillText(text, x, y);
 }
 
 function withAlpha(colour, alpha) {
