@@ -53,8 +53,13 @@ async function show(chapter, { focus = false } = {}) {
   try {
     mod = await chapter.load();
   } catch {
+    // Nothing is on screen, so nothing is the chapter on screen: without this the same rail link does
+    // nothing twice over, because the hash hasn't changed and the guard above would stop it anyway.
+    current = null;
     stage.innerHTML = `<h2>${chapter.title}</h2><p class="intro">This chapter didn’t load. If you’re offline,
-      it may not have been saved yet — open it once with a connection and it will be there next time.</p>`;
+      it may not have been saved yet — open it once with a connection and it will be there next time.</p>
+      <p><button class="btn" type="button" id="retry">Try again</button></p>`;
+    stage.querySelector('#retry').addEventListener('click', () => show(chapter, { focus: true }));
     return;
   }
   if (current !== chapter.id) return;  // someone moved on while it was loading
