@@ -8,19 +8,29 @@ import { cite } from '../sources.js';
 // Each stop: how wide the thing is, what it's called, and what you're told when you get there.
 const STOPS = [
   {
+    // The two figures are Bianconi et al. 2013's 3.72 × 10¹³ cells and the NHGRI's six feet of DNA per
+    // cell; the distance to the Sun is the astronomical unit, 1.496 × 10¹¹ m by definition. 3.72e13 cells
+    // × 1.83 m is 6.8 × 10¹³ m, which is 455 times the astronomical unit, so "roughly 500" is the round
+    // number that arithmetic supports and the sentence claims nothing finer.
     id: 'you', size: 1.7, name: 'You',
     line: `About 37 trillion cells, and nearly every one keeps its own complete copy of the instructions.
            Laid end to end, the DNA in one body would run roughly 500 times the distance to the Sun.`,
   },
   {
-    id: 'cell', size: 6e-5, name: 'A cheek cell',
+    id: 'cell', size: 5e-5, name: 'A cheek cell',
     line: `The cell you give away every time you lick a stamp, drink from a glass or rub the inside of your
-           cheek with a swab. About 60 micrometres across: a tenth the width of a grain of salt.`,
+           cheek with a swab. About 50 micrometres across: twenty of them side by side would span a
+           millimetre.`,
   },
   {
+    // "A mile of thread in a tennis ball" was wrong by more than tenfold and had nothing behind it. Blow a
+    // six-micrometre nucleus up to a tennis ball (6.7 cm across, so 11,000 times) and two metres becomes
+    // 22 km, which is fourteen miles. What the two figures here do support is the ratio between them:
+    // 2 m ÷ 6 μm is 330,000, and that needs no third number.
     id: 'nucleus', size: 6e-6, name: 'The nucleus',
-    line: `The office at the centre of the cell, about six micrometres across, with two metres of DNA folded
-           inside it. That is a mile of thread in a tennis ball, and it has to come out again to be read.`,
+    line: `The office at the centre of the cell, about six micrometres across, with about two metres of DNA
+           folded inside it: a thread three hundred thousand times longer than the room it is folded into,
+           and it has to come out again to be read.`,
   },
   {
     id: 'chromosome', size: 1.4e-6, name: 'A chromosome',
@@ -259,8 +269,12 @@ export function mount(root) {
 
 // The sources that belong to each stop, rendered under its line.
 const SRC_FOR = {
-  you: cite('nhgri-dna'),
-  nucleus: cite('nhgri-dna'),
+  // The first two stops used to cite the NHGRI's DNA fact sheet, which carries neither the cell count nor
+  // the two metres nor the size of a nucleus: it gives the genome's three billion bases and its twenty
+  // thousand genes, and nothing else these lines say. Each figure now carries the thing it came from.
+  you: cite('bianconi-2013', 'nhgri-chromosomes'),
+  cell: cite('jaiswal-2023'),
+  nucleus: cite('bionumbers-nucleus', 'nhgri-chromosomes'),
   chromosome: cite('t2t-2022'),
   chromatin: cite('ou-2017'),
   nucleosome: cite('luger-1997', 'richmond-davey-2003'),

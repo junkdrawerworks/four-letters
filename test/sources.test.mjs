@@ -35,6 +35,19 @@ test('every source is real, and every citation points at one', async () => {
   for (const key of Object.keys(SOURCES)) assert.ok(cited.has(key), `sources.js has "${key}", which nothing cites`);
 });
 
+test('every stop in chapter 1 carries a source under it', async () => {
+  // Chapter 1 renders one source line per stop out of SRC_FOR, and a stop missing from it renders nothing
+  // at all — silently, because `?? ''`. The cheek cell had no entry for months, and the two stops that did
+  // have one shared a fact sheet that carries none of their figures.
+  const text = await readFile(join(root, 'chapters', 'thread.js'), 'utf8');
+  const stops = [...text.matchAll(/id: '([a-z]+)', size:/g)].map(m => m[1]);
+  assert.equal(stops.length, 8, 'chapter 1 is eight stops');
+  const block = text.match(/const SRC_FOR = \{([\s\S]*?)\n\};/)[1];
+  for (const id of stops) {
+    assert.match(block, new RegExp(`\\n\\s*${id}: cite\\(`), `chapter 1's "${id}" stop shows no source`);
+  }
+});
+
 test('every source says what it is and where it is', () => {
   for (const [key, s] of Object.entries(SOURCES)) {
     assert.ok(s.what?.length > 12, `${key} needs a readable description`);

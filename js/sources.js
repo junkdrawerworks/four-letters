@@ -11,9 +11,21 @@ export const SOURCES = {
     what: 'Franklin & Gosling, “Molecular Configuration in Sodium Thymonucleate”, Nature 171, 740–741 (1953)',
     url: 'https://www.nature.com/articles/171740a0',
   },
-  'nhgri-dna': {
-    what: 'National Human Genome Research Institute, Deoxyribonucleic Acid (DNA) fact sheet',
-    url: 'https://www.genome.gov/about-genomics/fact-sheets/Deoxyribonucleic-Acid-Fact-Sheet',
+  'nhgri-chromosomes': {
+    what: 'National Human Genome Research Institute, Chromosomes fact sheet — “if all the DNA molecules in a single human cell were unwound from their histones and placed end-to-end, they would stretch 6 feet”',
+    url: 'https://www.genome.gov/about-genomics/fact-sheets/Chromosomes-Fact-Sheet',
+  },
+  'bianconi-2013': {
+    what: 'Bianconi et al., “An estimation of the number of cells in the human body”, Annals of Human Biology 40, 463–471 (2013) — 3.72 × 10¹³',
+    url: 'https://doi.org/10.3109/03014460.2013.807878',
+  },
+  'bionumbers-nucleus': {
+    what: 'BioNumbers BNID 109953, diameter of a typical mammalian nucleus, 5–10 μm — the Harvard-curated database of measured biological quantities',
+    url: 'https://bionumbers.hms.harvard.edu/bionumber.aspx?id=109953',
+  },
+  'jaiswal-2023': {
+    what: 'Jaiswal, Sharma & Munsif, “Cellular diameter in desquamated cells of smokeless tobacco users”, Asian Journal of Medical Sciences 14(4) (2023) — buccal cells measured under a microscope, mean 49.51 ± 7.31 μm in the participants with no tobacco habit and no oral lesion',
+    url: 'https://www.nepjol.info/index.php/AJMS/article/view/50069',
   },
   't2t-2022': {
     what: 'Nurk et al., “The complete sequence of a human genome”, Science 376, 44–53 (2022)',
