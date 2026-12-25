@@ -118,3 +118,56 @@ test('the deletion list starts with the thing that does work', () => {
   const kept = DELETION.slice(1).filter(d => /not|no\b|only if/i.test(d.a));
   assert.ok(kept.length >= 3, 'the rest of the list is what deletion does not reach');
 });
+
+// Chapter 9's grid: ten thousand squares, and how many of them each test lights. The lit ones used to be
+// the first N, so the array's two sat jammed in the corner of the canvas and targeted sequencing's 875
+// filled eight and three-quarter solid rows across the top — one contiguous slab, which is the opposite
+// of what the chapter's own text says a test reads. The count is the whole point of the picture, so
+// spreading them must not cost a single cell.
+const { litCells } = await import('../js/chapters/your-own.js');
+const countOf = t => Math.round((t.bp / GENOME_BP) * 10000);
+
+test('every test lights exactly as many of the ten thousand squares as its share', () => {
+  for (const t of TESTS) {
+    const want = countOf(t);
+    const on = litCells(want);
+    assert.equal(on.reduce((s, v) => s + v, 0), want, `${t.name} lights the wrong number of squares`);
+  }
+});
+
+test('the lit squares are spread across the grid, not filled from the corner', () => {
+  // Targeted sequencing: 875 squares. Filled from index 0 they are nine rows and nothing below; spread,
+  // every row of the hundred has one or two, and no column is empty either.
+  const many = litCells(countOf(TESTS.find(t => t.id === 'targeted')));
+  const rows = new Set(), cols = new Set();
+  let run = 0, longest = 0;
+  for (let i = 0; i < 10000; i++) {
+    if (!many[i]) { run = 0; continue; }
+    rows.add(Math.floor(i / 100));
+    cols.add(i % 100);
+    longest = Math.max(longest, ++run);
+  }
+  assert.equal(rows.size, 100, `the lit squares reach ${rows.size} of the 100 rows`);
+  assert.equal(cols.size, 100, `the lit squares reach ${cols.size} of the 100 columns`);
+  assert.ok(longest <= 2, `${longest} lit squares run together, which reads as one piece of genome`);
+
+  // The array: two squares. They must not share a row or a column, and neither may be in the corner.
+  const few = litCells(countOf(TESTS.find(t => t.id === 'array')));
+  const at = [...few.keys()].filter(i => few[i]);
+  assert.equal(at.length, 2);
+  assert.notEqual(Math.floor(at[0] / 100), Math.floor(at[1] / 100), 'both lit squares are in one row');
+  assert.notEqual(at[0] % 100, at[1] % 100, 'both lit squares are in one column');
+  for (const i of at) assert.ok(i > 100, `a lit square is in the top row of the grid, at the edge of the card`);
+});
+
+test('whole-genome sequencing lights all ten thousand, and nothing lights none', () => {
+  assert.equal(litCells(10000).reduce((s, v) => s + v, 0), 10000);
+  assert.equal(litCells(0).reduce((s, v) => s + v, 0), 0);
+  assert.equal(litCells(1).reduce((s, v) => s + v, 0), 1);
+});
+
+test('the same squares light every visit', () => {
+  for (const n of [2, 875, 4321]) {
+    assert.deepEqual([...litCells(n)], [...litCells(n)]);
+  }
+});

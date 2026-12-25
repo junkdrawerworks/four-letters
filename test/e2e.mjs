@@ -721,6 +721,53 @@ for (const [name, t] of [['warm', 0], ['cold', 3]]) {
 assert.ok(bars.cold - bars.warm > 0.3,
   `thirty years and 9,500 years are drawn ${((bars.cold - bars.warm) * 100).toFixed(1)}% of the track apart`);
 
+// Chapter 9 lights its squares for the test on the bench, and it used to light the first N: the array's
+// two sat jammed in the top-left corner of the canvas where the grid meets the card edge, and targeted
+// sequencing's 875 filled eight and three-quarter solid rows across the top, reading as one contiguous
+// ninth of the genome — which is the opposite of what the chapter's own text says a test reads.
+await page.goto(base + '#your-own');
+await page.waitForSelector('#gcanvas');
+for (const [id, want] of [['array', 2], ['targeted', 875], ['wgs', 10000]]) {
+  await page.click(`[data-t="${id}"]`);
+  await settle();
+  // Read the picture itself: a cell counts as lit when a 3x3 block at its centre is green all through,
+  // which the 2px ring drawn round a lonely mark cannot fake.
+  const lit = await page.evaluate(() => {
+    const c = document.querySelector('#gcanvas');
+    const px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    const cell = c.width / 100, out = [];
+    // The exact colour a lit square is filled with, so a half-covered pixel of the ring is not mistaken
+    // for one. The fill carries no alpha, so a lit square's middle is this colour and nothing else is.
+    const probe = document.createElement('canvas').getContext('2d');
+    probe.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--A').trim();
+    probe.fillRect(0, 0, 1, 1);
+    const [ar, ag, ab] = probe.getImageData(0, 0, 1, 1).data;
+    const green = (x, y) => {
+      const o = (y * c.width + x) * 4;
+      return Math.abs(px[o] - ar) < 18 && Math.abs(px[o + 1] - ag) < 18 && Math.abs(px[o + 2] - ab) < 18;
+    };
+    for (let i = 0; i < 10000; i++) {
+      const cx = Math.round((i % 100) * cell + cell / 2), cy = Math.round(Math.floor(i / 100) * cell + cell / 2);
+      let all = true;
+      for (let dx = -1; dx <= 1 && all; dx++) for (let dy = -1; dy <= 1 && all; dy++) all = green(cx + dx, cy + dy);
+      if (all) out.push(i);
+    }
+    return out;
+  });
+  assert.equal(lit.length, want, `${id} lights ${lit.length} squares on the canvas, not ${want}`);
+  if (want === 10000) continue;
+  const rows = new Set(lit.map(i => Math.floor(i / 100)));
+  let run = 1, longest = 1;
+  for (let k = 1; k < lit.length; k++) { run = lit[k] === lit[k - 1] + 1 ? run + 1 : 1; longest = Math.max(longest, run); }
+  assert.ok(longest <= 2, `${id} draws ${longest} lit squares in a row, which reads as one piece of genome`);
+  assert.ok(rows.size >= Math.min(want, 90) || want < 10,
+    `${id} spreads its squares over ${rows.size} of the hundred rows`);
+  if (want === 2) {
+    assert.notEqual(Math.floor(lit[0] / 100), Math.floor(lit[1] / 100), 'both array squares are in one row');
+    assert.ok(lit[0] > 100, 'an array square is in the top row, against the edge of the card');
+  }
+}
+
 // Chapter 4's quiz put "You" on the left in every question of every run: all seven pairs in the data have
 // humans as `a` and the quiz drew ['a', 'b'] every time. Five of the seven answers are the other species,
 // so pressing the right-hand button straight through scored 5 out of 7, in a quiz whose whole lesson is

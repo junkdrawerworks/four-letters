@@ -20,6 +20,27 @@ const share = bp => {
   return `${p.toFixed(3)}%`;
 };
 
+// Which of the ten thousand cells are lit. They used to be the first N, so the array's two sat jammed in
+// the top-left corner where the grid meets the card edge, and targeted sequencing's 875 filled eight and
+// three-quarter solid rows across the top, reading as one contiguous slab of genome. The page says the
+// opposite: the array's own text says everything between the probed positions is filled in statistically,
+// and chapter 6 says the profile is positions scattered across the genome. So they are spread: one cell
+// per even slice of the grid, nudged within its own slice so that two marks never line up in a column.
+// The nudge comes off a fixed hash of the slice number, so the picture is the same every visit, and the
+// slices do not overlap, so the count is exactly right — which it has to be: it is the whole point.
+export function litCells(lit) {
+  const on = new Uint8Array(10000);
+  if (lit <= 0) return on;
+  if (lit >= 10000) return on.fill(1);
+  const slot = 10000 / lit;
+  const within = Math.floor(slot);
+  for (let k = 0; k < lit; k++) {
+    const h = Math.imul((k + 1) ^ 0x9e3779b9, 0x85ebca6b) >>> 0;
+    on[Math.floor(k * slot) + (within > 1 ? h % within : 0)] = 1;
+  }
+  return on;
+}
+
 // A hundred by a hundred: ten thousand cells, each one hundredth of one per cent of the genome. It is the
 // only honest way to draw a share this small — a bar would round it to nothing.
 function paint() {
@@ -36,11 +57,24 @@ function paint() {
   const css = getComputedStyle(document.documentElement);
   const off = css.getPropertyValue('--grid').trim() || '#e3e3dc';
   const on = css.getPropertyValue('--A').trim() || '#1f8f52';
+  const marks = litCells(lit);
   for (let i = 0; i < 10000; i++) {
     const x = (i % 100) * cell;
     const y = Math.floor(i / 100) * cell;
-    g.fillStyle = i < lit ? on : off;
+    g.fillStyle = marks[i] ? on : off;
     g.fillRect(x + 0.5, y + 0.5, Math.max(1, cell - 1), Math.max(1, cell - 1));
+  }
+  // Two cells in ten thousand are three pixels across on a phone, and spreading them does not make them
+  // easier to find. A ring round each one does, without making the mark itself look bigger than it is.
+  if (lit > 0 && lit <= 20) {
+    g.strokeStyle = on;
+    g.lineWidth = 1;
+    for (let i = 0; i < 10000; i++) {
+      if (!marks[i]) continue;
+      g.beginPath();
+      g.arc((i % 100) * cell + cell / 2, Math.floor(i / 100) * cell + cell / 2, cell * 3.2, 0, Math.PI * 2);
+      g.stroke();
+    }
   }
 }
 
