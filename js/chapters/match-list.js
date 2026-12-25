@@ -384,7 +384,9 @@ function focusedControl(el) {
   return null;
 }
 
-function drawCase() {
+// `moved` says the redraw came from a step change — Back, Next or a step button — and from nothing else.
+// A tap on a database, a match or a filter redraws the same panel and must leave the page where it is.
+function drawCase({ moved = false } = {}) {
   const el = root.querySelector('#case');
   const had = focusedControl(el);
   el.innerHTML = `
@@ -394,7 +396,8 @@ function drawCase() {
   i < step ? '<span class="visually-hidden">, done</span>' : ''}</button></li>`).join('')}
     </ol>
     <div class="stepbody">
-      <h4 tabindex="-1">${step + 1}. ${STEPS[step].title}</h4>
+      <h4 tabindex="-1">${step + 1}. ${STEPS[step].title}
+        <span class="chip">invented case</span></h4>
       ${body()}
     </div>
     <div class="stepnav">
@@ -404,12 +407,15 @@ function drawCase() {
     </div>`;
 
   for (const b of el.querySelectorAll('[data-s]')) {
-    b.addEventListener('click', () => { step = Number(b.dataset.s); drawCase(); });
+    b.addEventListener('click', () => { step = Number(b.dataset.s); drawCase({ moved: true }); });
   }
-  el.querySelector('#prev').addEventListener('click', () => { step = Math.max(0, step - 1); drawCase(); });
+  el.querySelector('#prev').addEventListener('click', () => {
+    step = Math.max(0, step - 1);
+    drawCase({ moved: true });
+  });
   el.querySelector('#next').addEventListener('click', () => {
     step = Math.min(STEPS.length - 1, step + 1);
-    drawCase();
+    drawCase({ moved: true });
   });
   for (const b of el.querySelectorAll('[data-db]')) {
     b.addEventListener('click', () => { picked.add(b.dataset.db); drawCase(); });
@@ -438,9 +444,18 @@ function drawCase() {
   if (had) {
     // Next on the last step and Back on the first are disabled, and a disabled button cannot hold focus.
     // The step's own heading takes it instead — not the other button, which would walk a reader pressing
-    // Enter back the way they came.
+    // Enter back the way they came. On a step change the scroll below does the moving, so focus does not.
     const again = el.querySelector(had);
-    (again && !again.disabled ? again : el.querySelector('.stepbody h4'))?.focus();
+    (again && !again.disabled ? again : el.querySelector('.stepbody h4'))?.focus({ preventScroll: moved });
+  }
+
+  // The panel redraws in place and used to leave the page exactly where it was, so on a phone four presses
+  // of Next left the new heading above the top of the screen, and with it the line saying that none of the
+  // case is real. 'nearest' means a reader who is already looking at the stepper is not moved at all; the
+  // 86px of scroll-padding on <html> keeps it clear of the chapter rail.
+  if (moved) {
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.querySelector('.steps').scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
   }
 }
 

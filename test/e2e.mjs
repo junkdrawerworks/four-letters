@@ -338,6 +338,15 @@ assert.equal(await page.evaluate(() => location.hash), '#thread',
 // canvas on every resize for the rest of the visit. Walk all nine forwards and back, then prove it stops.
 const ids = ['thread', 'reading', 'one-letter', 'not-just-us', 'half-of-each', 'match-list', 'a-hair', 'a-face', 'your-own'];
 const settle = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+// A smooth scroll outlasts two frames: wait until the page has stopped moving.
+const stillScrolling = () => page.waitForFunction(() => new Promise(done => {
+  let last = -1, same = 0;
+  const tick = () => {
+    if (Math.round(scrollY) === last) same++; else { same = 0; last = Math.round(scrollY); }
+    if (same > 4) done(true); else requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}), null, { timeout: 5000 });
 for (const id of [...ids, ...[...ids].reverse()]) {
   await page.click(`a[href="#${id}"]`);
   await page.waitForFunction(i => document.getElementById('stage').dataset.chapter === i
@@ -422,6 +431,43 @@ await page.waitForSelector('#read-c');
   const titles = await page.$$eval('.dots .dot[title]', els => els.map(e => e.title));
   assert.deepEqual(titles.filter(t => /your DNA/.test(t)), [], 'a dot still claims a share of the reader');
 }
+
+// Chapter 6 says "Nothing below is real" once, at the top of the case, and the stepper then redraws in
+// place without ever scrolling — so four presses of Next left a reader on a phone looking at ten invented
+// names in a chapter about a murder with the heading and the flag both above the top of the screen.
+{
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.click('a[href="#match-list"]');
+  await page.waitForSelector('.steps button');
+  for (const i of [0, 3, 5, 7]) {
+    await page.click(`.steps button[data-s="${i}"]`);
+    assert.match((await page.textContent('.stepbody h4')).replace(/\s+/g, ' '), /invented case$/,
+      `step ${i + 1} does not carry the flag in its own heading`);
+  }
+  // Read to the foot of a long step, the way somebody would, then press Next.
+  await page.click('.steps button[data-s="4"]');
+  await page.$eval('#next', e => e.scrollIntoView({ block: 'end' }));
+  await settle();
+  const above = await page.evaluate(() => document.querySelector('.stepbody h4').getBoundingClientRect().top);
+  assert.ok(above < 0, 'the test did not get the step heading off the screen to begin with');
+  await page.click('#next');
+  await stillScrolling();
+  const seen = await page.evaluate(() => {
+    const h = document.querySelector('.stepbody h4').getBoundingClientRect();
+    return { top: Math.round(h.top), vh: innerHeight, y: Math.round(scrollY) };
+  });
+  assert.ok(seen.top > 0 && seen.top < seen.vh / 2,
+    `after Next the new step's heading is at ${seen.top} of ${seen.vh}`);
+  // But a tap on something inside a step redraws the same panel, and must not move the page under it.
+  await page.click('.steps button[data-s="3"]');
+  await settle();
+  const before = await page.evaluate(() => Math.round(scrollY));
+  await page.click('.db');
+  await settle();
+  assert.equal(await page.evaluate(() => Math.round(scrollY)), before,
+    'picking a database inside a step scrolled the panel out from under the reader');
+}
+await page.setViewportSize({ width: 390, height: 844 });
 
 // Chapter 6's eight-step walkthrough said which step you were on with a class on the <li> and nothing
 // else: all eight buttons reported aria-current, aria-pressed and aria-selected as null, and done against
