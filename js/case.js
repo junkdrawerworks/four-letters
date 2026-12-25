@@ -76,7 +76,7 @@ export const MATCHES = [
   {
     alias: 'DNAfan1961', cm: 74, seg: 22, cluster: null,
     says: `No tree at all. The username probably contains a birth year, which is a real and
-           routinely-used clue.`,
+           routinely used clue.`,
   },
   {
     alias: 'L. Okonjo', cm: 71, seg: 25, cluster: 'B',
@@ -170,7 +170,7 @@ export const SNAGS = [
   },
   {
     what: 'The sample is a mixture.',
-    real: `The matching algorithms take single-source profiles only. Two people's DNA on one object has
+    real: `The matching algorithms take single-source profiles only. Two people’s DNA on one object has
            to be separated first, or the search cannot be run at all.`,
   },
   {

@@ -232,7 +232,7 @@ function body() {
   if (s.id === 'sample') {
     return `
       <p>${SAMPLE.what}. The laboratory reads the standard forensic markers and gets ${SAMPLE.profile}:
-        one person, male, nobody else's DNA mixed in. That is the good case. A mixture of two people would
+        one person, male, nobody else’s DNA mixed in. That is the good case. A mixture of two people would
         have ended this chapter at the first step.</p>
       <p class="read">A forensic profile is ${SAMPLE.str} short repeating stretches of DNA, chosen because
         they vary a lot between people and survive in bad samples. It is enough to say whether two samples
@@ -329,7 +329,7 @@ function body() {
         two people can share the same total in quite different shapes.</p>
       <p class="read">Nobody on this list is a suspect. Not one of them has done anything, and most of them
         have never heard of the case or of each other. The top match is a second cousin: someone whose
-        great-grandparents were the same as this man's great-grandparents, and who has very probably never
+        great-grandparents were the same as this man’s great-grandparents, and who has very probably never
         met him.</p>
       <p class="read">Notice that two of them share a surname with two others. That is the opening.</p>
       ${cite('doj-fgg-2019')}`;
@@ -416,7 +416,7 @@ function body() {
     <p class="read">It is worth being exact about who made this possible. Not the man. Ten or so of his
       cousins, who tested for their own reasons, ticked a box most of them will not remember ticking, and
       thereby made every one of their relatives findable — including relatives not yet born. There is no
-      way to consent to that on anyone's behalf, and no way to withdraw it for them.</p>
+      way to consent to that on anyone’s behalf, and no way to withdraw it for them.</p>
     ${cite('kohberger-order-2025')}`;
 }
 

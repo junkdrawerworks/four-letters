@@ -181,7 +181,7 @@ export function mount(root) {
         the reason is different at each end of the table. Out at fourth cousins, those averages leave out
         everyone who matched nothing at all, and each row says how many of its pairs that was: most of them.
         At first cousins nobody matches nothing, so the missing zeros explain none of that gap: there the
-        report's own two columns simply disagree, by ${FIRST_COUSIN.avg - FIRST_COUSIN.exp} cM
+        report’s own two columns simply disagree, by ${FIRST_COUSIN.avg - FIRST_COUSIN.exp} cM
         in ${FIRST_COUSIN.avg}.</p>
       ${cite('shared-cm-v4', 'henn-2012')}
     </section>

@@ -69,6 +69,9 @@ const until = async (ok, ms, what) => {
   for (const end = Date.now() + ms; !(await ok());) { assert.ok(Date.now() < end, what); await new Promise(r => setTimeout(r, 100)); }
 };
 
+// The nine chapters, in the order the bar has them.
+const ids = ['thread', 'reading', 'one-letter', 'not-just-us', 'half-of-each', 'match-list', 'a-hair', 'a-face', 'your-own'];
+
 const browser = await pw.chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true });
 // A chapter that has been left must stop drawing. Chapter 9 repaints its grid on every resize, so a resize
@@ -435,6 +438,21 @@ for (const id of ['reading', 'one-letter', 'not-just-us', 'half-of-each', 'match
   assert.ok(gap >= 8, `the rail parks chapter ${id} ${Math.round(gap)}px from its right edge`);
 }
 
+// Typography, read off the page rather than out of the source, so a comment cannot set it off and a
+// chapter cannot quietly drift. The piece is set with curly apostrophes — there were fifty-odd of them
+// against nine straight ones, all in chapters 6, 7 and 8 — and a degree sign is spaced from its number
+// everywhere but one line. Both are a visible wobble in a piece whose whole claim is care.
+for (const id of ids) {
+  await page.click(`a[href="#${id}"]`);
+  await page.waitForFunction(i => document.getElementById('stage').dataset.chapter === i, id);
+  const said = (await page.textContent('#stage')).replace(/\s+/g, ' ');
+  assert.deepEqual([...said.matchAll(/.{0,30}'.{0,20}/g)].map(m => m[0]), [],
+    `chapter ${id} prints a straight apostrophe`);
+  // 360° in chapter 9 is a product name and takes no space; a temperature does.
+  assert.deepEqual([...said.matchAll(/.{0,20}[0-9]°C.{0,10}/g)].map(m => m[0]), [],
+    `chapter ${id} prints a degree sign jammed against its number`);
+}
+
 // Chapters 1, 2 and 3 named no other chapter anywhere in them, so the first third of the piece was three
 // standalone exhibits and the argument only began at chapter 4. Chapter 8 skipped over chapter 7 in both
 // the places it looked back. Every chapter from the third on hands back to one before it now, by number
@@ -537,7 +555,6 @@ assert.equal(await page.evaluate(() => location.hash), '#thread',
 // Leaving a chapter has to stop it. Five of the nine export a named leave(); the shell only ever used the
 // function mount() returned, so those five never ran, and chapter 9 went on repainting its own detached
 // canvas on every resize for the rest of the visit. Walk all nine forwards and back, then prove it stops.
-const ids = ['thread', 'reading', 'one-letter', 'not-just-us', 'half-of-each', 'match-list', 'a-hair', 'a-face', 'your-own'];
 const settle = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 // A smooth scroll outlasts two frames: wait until the page has stopped moving.
 const stillScrolling = () => page.waitForFunction(() => new Promise(done => {

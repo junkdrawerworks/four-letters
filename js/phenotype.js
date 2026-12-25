@@ -94,7 +94,7 @@ export const CANNOT = [
     trait: 'Height',
     best: 'about ±5 cm, from the best-powered polygenic score in human genetics',
     why: `Twelve thousand positions, found in 5.4 million people, account for roughly 40% of height
-          variation among Europeans. In practice a score alone predicts a child's adult height to about
+          variation among Europeans. In practice a score alone predicts a child’s adult height to about
           5 cm either way — a window that covers most of the adult population. Even a perfect score would
           leave around 3 cm, and accuracy roughly halves outside European ancestry.`,
     cites: ['yengo-2022'],
@@ -150,7 +150,7 @@ export const INCIDENTS = [
            far too broad a characterization from within a racialized community and in this case, Edmonton’s
            Black community, was not something I adequately considered”. A police spokesman later said that
            no suspect has been arrested in the case.`,
-    why: `The composite stayed on the vendor's site as a featured case for nearly two years afterwards,
+    why: `The composite stayed on the vendor’s site as a featured case for nearly two years afterwards,
           removed only when a journalist asked.`,
     cites: ['edmonton-2022', 'intercept-2025'],
   },

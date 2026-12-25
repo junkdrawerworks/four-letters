@@ -25,7 +25,7 @@ const cells = pg => {
 const amount = ([lo, hi]) => {
   const unit = v => (v >= 1000 ? `${(v / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 })} ng`
     : `${v} pg`);
-  return `${unit(lo)} – ${unit(hi)}`;
+  return `${unit(lo)}–${unit(hi)}`;
 };
 
 const years = y => {
@@ -119,7 +119,7 @@ function drawDecay() {
       bones from one small area, chosen so that preservation conditions were as nearly identical as nature
       allows. Decay turned out to follow first-order kinetics, so DNA genuinely has a half-life — measured
       at ${HALF_LIFE.measured.halfLife} years for a ${HALF_LIFE.measured.frag}-letter mitochondrial stretch
-      at ${HALF_LIFE.measured.temp}°C. Even within that one carefully-matched set, age explained only
+      at ${HALF_LIFE.measured.temp}\u00a0°C. Even within that one carefully matched set, age explained only
       ${Math.round(HALF_LIFE.measured.explained * 100)}% of how well the DNA had survived. The rest is
       where it lay.</p>
     ${cite('allentoft-2012')}`;
@@ -231,8 +231,8 @@ export function mount(el) {
         Nobody can say exactly what carried his DNA — a pulse oximeter clipped to both men’s fingers is
         the prosecutor’s guess. He spent five months in jail before the charges were dropped, and received
         nothing for them.</p>
-      <p class="read">The crime laboratory's own account calls it probably the first documented case of an
-        innocent person's DNA arriving at a crime scene second-hand. In a controlled experiment, after two
+      <p class="read">The crime laboratory’s own account calls it probably the first documented case of an
+        innocent person’s DNA arriving at a crime scene second-hand. In a controlled experiment, after two
         minutes of hand-to-hand contact, DNA from the person who never touched the knife showed up on it
         85% of the time — and in five samples that person was the only contributor the test found. Two
         minutes is a long handshake, and the study was criticised for it; a later ten-second version still
@@ -247,7 +247,7 @@ export function mount(el) {
 
     <section class="card inst">
       <h3>And mixtures</h3>
-      <p>One person's DNA on an object is the easy case. Two or more is where the argument is. The US
+      <p>One person’s DNA on an object is the easy case. Two or more is where the argument is. The US
         standards body spent four years reviewing it and concluded, among other things, that a likelihood
         ratio is <em>assigned</em> and not measured — that different analysts, using the same software on
         the same evidence, may assign different values, and that for any given sample there is no single
