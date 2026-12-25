@@ -8,7 +8,7 @@
 // fingerprint of every file in SHELL: change any of them and test/e2e.mjs fails until FILES is changed to match (it
 // says what to), which changes this file, so every copy is made whole again at once.
 const CACHE = 'four-letters-v2'; // bump the number when the file list changes
-const FILES = 'ad9982d4'; // test/e2e.mjs checks this
+const FILES = 'a7a9f472'; // test/e2e.mjs checks this
 const SHELL = [
   './', 'index.html', 'icon.svg', 'manifest.webmanifest',
   // The home-screen icons: index.html loads icon-180 and the manifest names the other three. og.png is left

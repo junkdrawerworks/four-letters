@@ -60,7 +60,11 @@ export function metres(m) {
   for (const [size, unit] of steps) {
     if (m >= size) {
       const v = m / size;
-      return `${v >= 100 ? Math.round(v) : v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v.toFixed(2)} ${unit}`;
+      // The band is chosen from the rounded figure, not the raw one: chapter 1's zoom now reads out every
+      // size between its stops, and 9.97 µm picked the one-decimal band and printed "10.0 µm" one notch
+      // after "10 µm" — the same number spelt two ways, half a digit apart, in the chapter about exact
+      // sizes. Under ten it keeps the decimal: 9.9 µm, 2.0 nm.
+      return `${v.toFixed(v >= 9.95 ? 0 : 1)} ${unit}`;
     }
   }
   return `${(m / 1e-12).toFixed(0)} pm`;

@@ -54,6 +54,10 @@ test('lengths are spelled in the unit a person can hold', () => {
   assert.equal(metres(1.7), '1.7 m');
   assert.equal(metres(6e-5), '60 µm');
   assert.equal(metres(2e-9), '2.0 nm');
+  // Just under ten, the figure rounds to ten and has to be spelt the way ten is. Chapter 1's zoom reads
+  // out every size between its stops now, and this band printed "10.0 µm" one notch after "10 µm".
+  assert.equal(metres(9.97e-6), '10 µm');
+  assert.equal(metres(9.94e-6), '9.9 µm');
 });
 
 test('every field of HBB reaches a reader, and the prose one is written for the page', async () => {
