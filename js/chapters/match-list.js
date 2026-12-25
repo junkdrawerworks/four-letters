@@ -1,7 +1,8 @@
 // Chapter 6 — The match list. Two instruments: what a shared-cM number can and cannot tell you, and an
 // invented cold case worked by the real method, one step at a time, with the reader doing the narrowing.
 
-import { SCP, SCP_ANALYSED, GROUPING, REPORTING_FLOOR, consistentWith, groupsIn } from '../shared-cm.js';
+import { SCP, SCP_ANALYSED, stepsApart, stepsAway, REPORTING_FLOOR, consistentWith, groupsIn }
+  from '../shared-cm.js';
 import { SAMPLE, DATABASES, MATCHES, TAIL, CLUSTERS, FILTERS, START_POOL, SNAGS } from '../case.js';
 import { cite } from '../sources.js';
 import { commas } from '../format.js';
@@ -116,8 +117,8 @@ function drawLookup() {
   const grps = groupsIn(hits);
   const shown = showAll ? hits : hits.slice(0, TOP_N);
   const hidden = hits.slice(shown.length);
-  // The closest distance in a set of rows that carries more than one name, or null if every distance here
-  // carries one. Several distances with a single name each — a parent against a full sibling, all the way
+  // The closest group in a set of rows that carries more than one name, or null if every group here
+  // carries one. Several groups with a single name each — a parent against a full sibling, all the way
   // up the top of the scale — is not the interchangeable-names problem the paragraph below describes, and
   // saying so there told a reader the opposite of the truth.
   const samePair = rows => {
@@ -134,15 +135,16 @@ function drawLookup() {
   const seen = samePair(shown);
   const pair = seen ?? samePair(hits);
   const confusable = pair != null;
-  // Which distances are only among the folded-away rows. The clause under the list used to call them
+  // Which groups are only among the folded-away rows. The clause under the list used to call them
   // "rarer shapes of the same distances" whatever they were; at this chapter's own default of 218 cM that
-  // was false, and said so a line under a headline counting four distances.
+  // was false, and said so a line under a headline counting four of them.
   const unseen = groupsIn(hidden).filter(g => !shown.some(h => h.grp === g));
   const moreLine = hidden.length === 0 ? ''
-    : hidden.length === 1 ? `and 1 more, at a distance ${unseen.length ? 'not shown above' : 'already in the list'}.`
+    : hidden.length === 1
+      ? `and 1 more, at an expected amount ${unseen.length ? 'not shown above' : 'already in the list'}.`
       : `and ${hidden.length} more, ${unseen.length
-        ? `including ${unseen.length} distance${unseen.length === 1 ? '' : 's'} not shown above`
-        : 'all of them distances already in the list'}.`;
+        ? `including ${unseen.length} expected amount${unseen.length === 1 ? '' : 's'} not shown above`
+        : 'all of them at expected amounts already in the list'}.`;
 
   el.innerHTML = `
     ${hits.length === 0 ? (cm < REPORTING_FLOOR ? `
@@ -157,12 +159,13 @@ function drawLookup() {
     : `
       <p class="qsay"><b>${hits.length} recorded relationship${hits.length === 1 ? '' : 's'}</b>
         shared ${commas(cm)} cM${hits.length > 1
-    ? `, and they fall into <b>${grps.length} genuinely different distance${grps.length === 1 ? '' : 's'}</b> from you.`
+    ? `, and they fall into <b>${grps.length} genuinely different expected amount${
+  grps.length === 1 ? '' : 's'}</b> of shared DNA.`
     : '.'}</p>
       <div class="relrows" id="relrows">
         ${shown.map(h => `
           <div class="relrow">
-            <span class="relname">${h.rel}${h.grp != null ? `<small>${GROUPING[h.grp]}</small>` : ''}</span>
+            <span class="relname">${h.rel}<small>${stepsApart(h)}</small></span>
             <span class="relbar"><b style="--w:${(h.share * 100).toFixed(1)}%"></b></span>
             <span class="relnum">${h.min}–${h.max}<small>avg ${h.avg}</small></span>
           </div>`).join('')}
@@ -179,13 +182,14 @@ function drawLookup() {
         here also have the narrowest recorded ranges, having been submitted a few dozen times, and without
         the second term they float to the top of every list. It is a way of ordering the list, not a
         probability that the relationship is the right one.</p>
-      <p class="read">${confusable ? `This is the problem in one picture. Everything in a group is the
-        same number of steps through the family and shares the same amount on average, so no amount of DNA
-        will separate them. ${seen ? 'Here, ' : ''}${pair[0].rel} and ${pair[1].rel} are the same number.`
-    : grps.length > 1 ? `Each of these is a different distance through the family, and here each one carries
-        a single name. That is as sharp as this instrument gets, and it is still a list of genuinely
+      <p class="read">${confusable ? `This is the problem in one picture. Everything in a group is
+        expected to share the same amount, however far apart in the family it sits, so no amount of DNA will
+        separate them. ${seen ? 'Here, ' : ''}${pair[0].rel} is ${stepsAway(pair[0])} away and
+        ${pair[1].rel} ${stepsAway(pair[1])}, and the same amount is expected of both.`
+    : grps.length > 1 ? `These are expected to share different amounts, and here each amount carries a
+        single name. That is as sharp as this instrument gets, and it is still a list of genuinely
         different answers that the amount shared does not choose between.`
-    : 'Even where one distance fits, the names inside it are interchangeable as far as the DNA is concerned.'}
+    : 'Even where one expected amount fits, the names inside it are interchangeable to the DNA.'}
         If the number you typed is one of your own, that is still the answer: this is what it is consistent
         with, not what it is, and nothing narrows it but the rest of a family. The number went nowhere — the
         page keeps nothing and sends nothing anywhere.</p>`}

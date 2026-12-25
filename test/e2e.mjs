@@ -9,6 +9,9 @@ import { join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
+// The relationship table, so the checks on chapter 6's list can ask which grouping a name on screen is
+// in and what line belongs under it, rather than counting the lines and hoping they mean a grouping.
+import { SCP, stepsApart } from '../js/shared-cm.js';
 
 const require = createRequire(import.meta.url);
 let pw;
@@ -322,24 +325,38 @@ assert.equal(await page.evaluate(() => document.getElementById('cmnote').hidden)
   'the out-of-range line stayed up after the box was brought back to the scale');
 
 // The card promises "every relationship that has actually been recorded at that figure" and the list shows
-// eight. At the chapter's own default of 218 cM the eight visible rows held three of the four distances the
+// eight. At the chapter's own default of 218 cM the eight visible rows held three of the four groupings the
 // headline counts, and the line under them called the hidden six "all rarer shapes of the same distances" —
 // so the card contradicted its own headline in one screenful, with no way to see the rest.
+const GRP = new Map(SCP.map(r => [r.rel, r.grp]));
+const CAPTION = new Map(SCP.map(r => [r.rel, stepsApart(r)]));
 {
   await page.click('[data-cm="218"]');
   const names = () => page.$$eval('.relrows .relname', es => es.map(e => e.textContent));
-  const steps = async () => [...new Set((await page.$$eval('.relrows .relname small',
-    es => es.map(e => e.textContent))))];
+  const named = () => page.$$eval('.relrows .relname', es => es.map(e => e.firstChild.textContent.trim()));
+  const groups = async () => [...new Set((await named()).map(r => GRP.get(r)))];
   assert.equal((await names()).length, 8, 'the list does not open on eight relationships');
   const headline = (await page.textContent('#lookup-out')).match(/into (\d+) genuinely different/)[1];
-  assert.equal(headline, '4', 'at 218 cM the headline should count four distances');
-  assert.ok((await steps()).length < Number(headline), 'the first eight rows already show every distance');
-  assert.match(await page.textContent('#lookup-out'), /and 6 more, including 1 distance not shown above/,
-    'the line under the list does not say a distance is missing from it');
+  assert.equal(headline, '4', 'at 218 cM the headline should count four expected amounts');
+  assert.ok((await groups()).length < Number(headline), 'the first eight rows already show every grouping');
+  assert.match(await page.textContent('#lookup-out'),
+    /and 6 more, including 1 expected amount not shown above/,
+    'the line under the list does not say an expected amount is missing from it');
   await page.click('#showrest');
   assert.equal((await names()).length, 14, 'showing the rest did not show the rest');
-  assert.equal((await steps()).length, Number(headline), 'the full list still hides one of its distances');
-  assert.ok((await steps()).includes('eight steps apart'), 'the eighth-step group is still not on screen');
+  assert.equal((await groups()).length, Number(headline), 'the full list still hides one of its groupings');
+  assert.ok((await groups()).includes(7), 'the farthest of the four groupings is still not on screen');
+  // And the line under each name is that relationship's own, not its grouping's. At 218 cM the full list
+  // holds a second cousin six parent-to-child links away beside a second cousin once removed at seven, and
+  // five half relationships whose lines all used to read one link further out than they are.
+  {
+    const on = await named();
+    const under = await page.$$eval('.relrows .relname small', es => es.map(e => e.textContent));
+    assert.equal(under.length, on.length, 'a row in the list has no line under its name');
+    for (let i = 0; i < on.length; i++) assert.equal(under[i], CAPTION.get(on[i]), `${on[i]}: the line under it`);
+    assert.ok(new Set(under.filter((_, i) => GRP.get(on[i]) === 5)).size > 1,
+      'one grouping at 218 cM still shows one distance under every name in it');
+  }
   assert.doesNotMatch(await page.textContent('#lookup-out'), /\bmore,/, 'the list says rows are hidden when none are');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'showrest',
     'expanding the list threw the press away');
@@ -384,9 +401,12 @@ assert.equal(await page.evaluate(() => document.getElementById('cmnote').hidden)
     const said = (await page.textContent('#lookup-out')).replace(/\s+/g, ' ');
     assert.doesNotMatch(said, /A grandparent and a half sibling/,
       `${at} cM: the closing paragraph still names a fixed pair`);
-    const m = said.match(/will separate them\. (?:Here, )?(.+?) and (.+?) are the same number\./);
+    // "...will separate them. Here, <name> is three steps away and <name> two steps, and the same..."
+    const names = /will separate them\. (?:Here, )?(.+?) is [a-z]+ steps? away and (.+?) [a-z]+ steps?, and/;
+    const m = said.match(names);
     if (!m) {
-      assert.doesNotMatch(said, /are the same number/, `${at} cM: an example that cannot be read back`);
+      assert.doesNotMatch(said, /the same amount is expected of both/,
+        `${at} cM: an example that cannot be read back`);
       continue;
     }
     const on = await rels();
@@ -399,8 +419,21 @@ assert.equal(await page.evaluate(() => document.getElementById('cmnote').hidden)
   // same distance, so a half sibling really is in the list and the example says so off the list.
   await page.$eval('#cmrange', el => { el.value = '1500'; el.dispatchEvent(new Event('input', { bubbles: true })); });
   const high = (await page.textContent('#lookup-out')).replace(/\s+/g, ' ');
-  assert.match(high, /Here, .*Half sibling.* are the same number/,
-    'at 1,500 cM, where all three rows are one distance, the example does not name the half sibling');
+  assert.match(high, /Here, .*Half sibling.*the same amount is expected of both/,
+    'at 1,500 cM, where all three rows are one grouping, the example does not name the half sibling');
+
+  // And 1,500 cM is the picture the whole instrument is for: an aunt three parent-to-child links away, a
+  // grandparent two and a half sibling two, all expected to share about 1,700 cM and so not separable by
+  // any amount of DNA. The line under each name came from the grouping rather than the relationship, so
+  // all three read "three steps apart" — wrong under two of them, and it buried the chapter's own point.
+  const lines = await page.$$eval('.relrows .relname', es => es.map(e => e.textContent));
+  assert.deepEqual(lines.sort(), [
+    'Aunt / uncle / niece / nephewthree steps apart',
+    'Grandparent / grandchildtwo steps apart, in a direct line',
+    'Half siblingtwo steps apart, through one shared ancestor instead of two',
+  ], 'at 1,500 cM the three rows do not each carry their own distance');
+  assert.match(high, /fall into 1 genuinely different expected amount of shared DNA/,
+    'the headline does not call those three rows one expected amount');
   await page.click('[data-cm="218"]');
 }
 

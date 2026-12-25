@@ -12,7 +12,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SCP, GROUPING, REPORTING_FLOOR, consistentWith, groupsIn } from '../js/shared-cm.js';
+import { SCP, REPORTING_FLOOR, consistentWith, groupsIn } from '../js/shared-cm.js';
 import { compare } from '../js/codons.js';
 import { HBB } from '../js/genes.js';
 import { rng, ancestry, siblings, cousins } from '../js/meiosis.js';
@@ -164,7 +164,7 @@ test('the count of distances never drops a relationship that is in the list', ()
   // groupsIn() filters out rows with no grouping, and thirteen rows had none, so the chapter's headline
   // count was short at 1,231 figures — including its own first preset, where a parent and a full sibling
   // were reported as one distance. Every row carries a grouping now; this holds that.
-  for (const r of SCP) assert.ok(GROUPING[r.grp], `${r.rel}: grouping ${r.grp} has no caption`);
+  for (const r of SCP) assert.ok(Number.isInteger(r.grp), `${r.rel}: grouping ${r.grp} is not a number`);
   for (let cm = REPORTING_FLOOR; cm <= 3720; cm++) {
     const hits = consistentWith(cm);
     assert.equal(groupsIn(hits).length, new Set(hits.map(h => h.grp)).size, `${cm} cM: a row was dropped`);

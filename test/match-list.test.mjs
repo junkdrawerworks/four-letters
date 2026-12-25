@@ -1,10 +1,12 @@
 // The Shared cM Project table is typed in by hand, so these tests are mostly about catching a typo in it,
 // plus the two claims the chapter makes out loud: that a number never names one relationship, and that
-// relationships the same distance through the family cannot be told apart at all.
+// relationships expected to share the same amount cannot be told apart at all, however far apart in the
+// family they sit.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SCP, SCP_SUBMITTED, SCP_ANALYSED, GROUPING, consistentWith, groupsIn } from '../js/shared-cm.js';
+import { SCP, SCP_SUBMITTED, SCP_ANALYSED, stepsApart, stepsAway, consistentWith, groupsIn }
+  from '../js/shared-cm.js';
 import { MATCHES, FILTERS, START_POOL, DATABASES } from '../js/case.js';
 
 test('the project’s two counts are the report’s two counts, and chapters 5 and 6 share them', () => {
@@ -39,7 +41,7 @@ test('every row of the table is internally consistent', () => {
   // wherever one of them was in the list. See the grouping test below for what holds the values.
   for (const r of SCP) {
     assert.ok(Number.isInteger(r.grp) && r.grp >= 0, `${r.rel}: no meiosis grouping`);
-    assert.ok(GROUPING[r.grp], `${r.rel}: grouping ${r.grp} has no plain-words caption`);
+    assert.ok(Number.isInteger(r.steps) && r.steps >= 1, `${r.rel}: no step count`);
   }
 });
 
@@ -49,7 +51,7 @@ test('relationships in one meiosis grouping share an expected amount, which is w
     if (!byGroup.has(r.grp)) byGroup.set(r.grp, []);
     byGroup.get(r.grp).push(r);
   }
-  assert.equal(byGroup.size, 18, 'one step apart to eighteen, with nothing in between missing');
+  assert.equal(byGroup.size, 18, 'eighteen groupings, with nothing in between missing');
   assert.deepEqual([...byGroup.keys()].sort((a, b) => a - b), [...Array(18).keys()]);
   for (const [g, rows] of byGroup) {
     const exp = new Set(rows.map(r => r.exp));
@@ -69,6 +71,63 @@ test('relationships in one meiosis grouping share an expected amount, which is w
     assert.ok(mean(avgs(g)) < mean(avgs(g - 1)),
       `grouping ${g} averages more than ${g - 1}, so one of them is in the wrong place`);
   }
+});
+
+test('every row’s step count is its own parent-to-child links, not its grouping plus one', () => {
+  // A step is one parent-to-child link, and the name of a relationship fixes how many there are: a
+  // grandparent is two, an aunt three (up to a grandparent and down again), an Nth cousin 2(N+1), and each
+  // "removed" adds one. A half relationship has the same number of links as the full one — it shares one
+  // of a couple of ancestors instead of both — so it is not one link further out, and nor is a direct
+  // ancestor. The captions were one per grouping and so said both were, which put a wrong number under
+  // seventeen of the forty-eight names, a grandparent's included.
+  const ORD = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8 };
+  const REMOVED = { once: 1, twice: 2, 'three times': 3 };
+  const fromName = rel => {
+    const name = rel.startsWith('Half ') ? rel.slice(5) : rel;
+    if (name === 'Parent / child') return 1;
+    if (name === 'Full sibling' || name === 'sibling') return 2;
+    if (name === 'Grandparent / grandchild') return 2;
+    if (name === 'Great-grandparent / great-grandchild') return 3;
+    const aunt = name.match(/^((?:great-)*)aunt \/ uncle \/ niece \/ nephew$/i);
+    if (aunt) return 3 + (aunt[1].match(/great-/gi) ?? []).length;
+    const cousin = name.match(/^(\w+) cousin(?: (once|twice|three times) removed)?$/i);
+    if (cousin) return 2 * (ORD[cousin[1].toLowerCase()] + 1) + (cousin[2] ? REMOVED[cousin[2]] : 0);
+    throw new Error(`no rule for ${rel}`);
+  };
+  for (const r of SCP) assert.equal(r.steps, fromName(r.rel), `${r.rel}: step count`);
+
+  // The seventeen that are closer than their grouping, and nothing else, are the halves and the two
+  // ancestors in a direct line. Those are exactly the rows whose DNA halves without a generation added.
+  const off = SCP.filter(r => r.steps !== r.grp + 1);
+  assert.equal(off.length, 17, `${off.length} rows differ from their grouping plus one, not 17`);
+  for (const r of off) {
+    assert.equal(r.steps, r.grp, `${r.rel}: closer than its grouping by more than one step`);
+    assert.ok(r.rel.startsWith('Half ') || /^Great-grandparent|^Grandparent/.test(r.rel),
+      `${r.rel} is neither a half relationship nor a direct ancestor, so it should be grp + 1`);
+  }
+
+  // And the group this chapter exists to explain: a grandparent two links away, a half sibling two and an
+  // aunt three, all expected to share about 1,700 cM. One group, two distances. The list used to print
+  // "three steps apart" under all three, which is the one thing it must not say.
+  const g2 = SCP.filter(r => r.grp === 2);
+  assert.deepEqual(g2.map(r => r.rel).sort(),
+    ['Aunt / uncle / niece / nephew', 'Grandparent / grandchild', 'Half sibling']);
+  assert.deepEqual([...new Set(g2.map(r => r.exp))], [1700], 'the report expects them all to share 1,700 cM');
+  assert.deepEqual([...new Set(g2.map(r => r.steps))].sort(), [2, 3], 'one grouping, two distances');
+
+  // The lines a reader actually sees, spelled out, each saying why a row sits where it does.
+  const said = rel => stepsApart(SCP.find(r => r.rel === rel));
+  assert.equal(said('Parent / child'), 'one step apart, in a direct line');
+  assert.equal(said('Grandparent / grandchild'), 'two steps apart, in a direct line');
+  assert.equal(said('Half sibling'), 'two steps apart, through one shared ancestor instead of two');
+  assert.equal(said('Aunt / uncle / niece / nephew'), 'three steps apart');
+  assert.equal(said('Half first cousin'), 'four steps apart, through one shared ancestor instead of two');
+  assert.equal(said('Eighth cousin'), 'eighteen steps apart');
+  // The closing paragraph says the distance in prose rather than as a caption, and one step is singular.
+  assert.equal(stepsAway(SCP.find(r => r.rel === 'Parent / child')), 'one step');
+  assert.equal(stepsAway(SCP.find(r => r.rel === 'Aunt / uncle / niece / nephew')), 'three steps');
+  // Every row has words for its number, out to eighteen: a gap in the list would read "undefined steps".
+  for (const r of SCP) assert.match(stepsApart(r), /^[a-z]+ steps? apart(,|$)/, `${r.rel}: ${stepsApart(r)}`);
 });
 
 test('a parent and a full sibling are two different distances, not one', () => {
@@ -97,7 +156,7 @@ test('a shared-cM figure never names one relationship', () => {
   // The chapter's case turns on 218 cM. It should be ambiguous across several distances, not just names.
   const at218 = consistentWith(218);
   assert.ok(at218.length >= 10, `218 cM: only ${at218.length} relationships`);
-  assert.ok(groupsIn(at218).length >= 3, '218 cM should span several distances through the family');
+  assert.ok(groupsIn(at218).length >= 3, '218 cM should span several expected amounts, not only names');
 });
 
 test('the ranking is a share of one, ordered, and only over relationships that recorded the figure', () => {
