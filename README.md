@@ -78,7 +78,9 @@ node tools/fetch-frequencies.mjs # re-reads the variant frequencies from gnomAD 
   engine checked against published crossover counts and the Shared cM Project.
 - `js/species.js`, `js/shared-cm.js`, `js/case.js`, `js/evidence.js`, `js/phenotype.js`, `js/consumer.js`:
   the data behind chapters 4 and 6 to 9.
-- `fonts/`: IBM Plex Sans and Mono (SIL Open Font License), served from here so nothing loads from elsewhere.
+- `fonts/`: IBM Plex Sans and Mono, served from here so nothing loads from elsewhere. They are IBM's, not
+  the project's: SIL Open Font License 1.1, whose notice travels with them in
+  [`fonts/OFL.txt`](fonts/OFL.txt).
 - `sw.js`: keeps a copy for using offline. `FILES` in it is a fingerprint of the files it keeps: change one
   and `npm test` says what to set it to, so a release never leaves the copy half old.
 
