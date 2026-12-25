@@ -304,6 +304,40 @@ assert.equal(await page.inputValue('#cmin'), '3720', 'a number past the top of t
   await page.click('[data-cm="218"]');
 }
 
+// The paragraph that lands the whole instrument ends by naming two relationships the amount shared cannot
+// separate. It used to name the same two at every figure — "A grandparent and a half sibling are the same
+// number" — and at the chapter's own default of 218 cM neither is in the list, nor can be: a grandparent
+// starts at 984 cM and a half sibling at 1,160. So the names have to come off the list on screen.
+{
+  const rels = () => page.$$eval('.relrows .relname', es => es.map(e => e.firstChild.textContent.trim()));
+  for (const at of [218, 73, 400, 866, 1500, 2613]) {
+    await page.$eval('#cmrange', (el, v) => {
+      el.value = String(v);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }, at);
+    const said = (await page.textContent('#lookup-out')).replace(/\s+/g, ' ');
+    assert.doesNotMatch(said, /A grandparent and a half sibling/,
+      `${at} cM: the closing paragraph still names a fixed pair`);
+    const m = said.match(/will separate them\. (?:Here, )?(.+?) and (.+?) are the same number\./);
+    if (!m) {
+      assert.doesNotMatch(said, /are the same number/, `${at} cM: an example that cannot be read back`);
+      continue;
+    }
+    const on = await rels();
+    for (const rel of [m[1], m[2]]) {
+      assert.ok(on.includes(rel), `${at} cM: the paragraph names ${rel}, which is not in the list above it`);
+    }
+    assert.notEqual(m[1], m[2], `${at} cM: the paragraph names one relationship twice`);
+  }
+  // 1,500 cM is the part of the scale the fixed sentence was written for: all three rows there are the
+  // same distance, so a half sibling really is in the list and the example says so off the list.
+  await page.$eval('#cmrange', el => { el.value = '1500'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+  const high = (await page.textContent('#lookup-out')).replace(/\s+/g, ' ');
+  assert.match(high, /Here, .*Half sibling.* are the same number/,
+    'at 1,500 cM, where all three rows are one distance, the example does not name the half sibling');
+  await page.click('[data-cm="218"]');
+}
+
 // The box is the one place on the site a reader puts a number of their own in — someone staring at an
 // unexplained match on a testing site is exactly who types here — and the chapter only talked about
 // strangers. The closing paragraph now says what the answer means for their own number, and that the

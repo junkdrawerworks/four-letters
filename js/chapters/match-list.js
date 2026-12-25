@@ -90,12 +90,26 @@ function drawLookup() {
   const el = root.querySelector('#lookup-out');
   const hits = consistentWith(cm);
   const grps = groupsIn(hits);
-  // Whether any one distance here holds more than one name. Several distances with a single name each — a
-  // parent against a full sibling, all the way up the top of the scale — is not the interchangeable-names
-  // problem the paragraph below describes, and saying so there told a reader the opposite of the truth.
-  const confusable = grps.some(g => hits.filter(h => h.grp === g).length > 1);
   const shown = showAll ? hits : hits.slice(0, TOP_N);
   const hidden = hits.slice(shown.length);
+  // The closest distance in a set of rows that carries more than one name, or null if every distance here
+  // carries one. Several distances with a single name each — a parent against a full sibling, all the way
+  // up the top of the scale — is not the interchangeable-names problem the paragraph below describes, and
+  // saying so there told a reader the opposite of the truth.
+  const samePair = rows => {
+    for (const g of groupsIn(rows)) {
+      const m = rows.filter(h => h.grp === g);
+      if (m.length > 1) return m;
+    }
+    return null;
+  };
+  // The two names that paragraph points at, taken from the rows on screen where there is a pair among
+  // them, so a reader can check the claim against the list above it. It used to end on the hard-coded
+  // sentence "A grandparent and a half sibling are the same number" at every figure, and at this chapter's
+  // own default of 218 cM neither of those is in the list — nor can be, a grandparent starting at 984 cM.
+  const seen = samePair(shown);
+  const pair = seen ?? samePair(hits);
+  const confusable = pair != null;
   // Which distances are only among the folded-away rows. The clause under the list used to call them
   // "rarer shapes of the same distances" whatever they were; at this chapter's own default of 218 cM that
   // was false, and said so a line under a headline counting four distances.
@@ -143,7 +157,7 @@ function drawLookup() {
         probability that the relationship is the right one.</p>
       <p class="read">${confusable ? `This is the problem in one picture. Everything in a group is the
         same number of steps through the family and shares the same amount on average, so no amount of DNA
-        will separate them. A grandparent and a half sibling are the same number.`
+        will separate them. ${seen ? 'Here, ' : ''}${pair[0].rel} and ${pair[1].rel} are the same number.`
     : grps.length > 1 ? `Each of these is a different distance through the family, and here each one carries
         a single name. That is as sharp as this instrument gets, and it is still a list of genuinely
         different answers that the amount shared does not choose between.`
