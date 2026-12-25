@@ -133,8 +133,8 @@ const untouched = async where => {
 };
 await untouched('when it opens');
 
-// Twelve of the sixty letters fit across a phone, so the letter the reader is being told about has to be
-// in the strip's own window: on opening it is the selected one, and after a change it is the change.
+// Twelve of the sixty letters fit across a phone, so after a change the letter that changed has to be
+// brought into the strip's own window.
 const inTheStrip = sel => page.evaluate(s => {
   const b = document.querySelector(s), box = document.querySelector('.strip-scroll');
   if (!b) return 'no ' + s;
@@ -142,7 +142,16 @@ const inTheStrip = sel => page.evaluate(s => {
   return t.left >= r.left - 0.5 && t.right <= r.right + 0.5 ? 'in'
     : `${s} is at ${Math.round(t.left)}, outside ${Math.round(r.left)}–${Math.round(r.right)}`;
 }, sel);
-assert.equal(await inTheStrip('.base.sel'), 'in', 'chapter 2 opens with the letter in the editor off screen');
+// Opening the chapter is the one case where nothing has been asked for, so the strip must not be moved.
+// It used to be: the editor opens on letter 20, the sickle-cell letter, and centring that put the strip at
+// scrollLeft 345 of 1,560 at 390px — thirteen letters in, mid-codon, with the amino acids cut to "hr" and
+// "Ly" at the two edges, directly under an intro reading "These are the first twenty codons of a real
+// human gene". The gene starts where the gene starts, and the fade on the right says there is more.
+assert.equal(await page.evaluate(() => document.querySelector('.strip-scroll').scrollLeft), 0,
+  'chapter 2 opens part-way along the gene');
+assert.equal(await inTheStrip('.base[data-i="0"]'), 'in', 'chapter 2 does not open on the first letter');
+assert.equal(await page.evaluate(() => document.querySelector('.strip-scroll').classList.contains('more-right')), true,
+  'nothing says there is more gene to the right of what is on screen');
 
 // The sickle-cell change swaps the seventh amino acid, and nothing else.
 await page.click('[data-id="sickle"]');

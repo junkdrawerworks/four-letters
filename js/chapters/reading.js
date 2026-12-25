@@ -60,6 +60,12 @@ export function mount(root) {
   let seq = original;
   let selected = OPENS_AT;
   let noteOverride = null;
+  // The first render is the only one nobody asked for, so it is the only one that must not move the strip.
+  // Centring letter 20 on arrival opened the chapter at scrollLeft 345 of 1,560 at 390px, thirteen letters
+  // in, with the amino-acid beads cut to "hr" and "Ly" at the two edges and the intro directly above
+  // saying "These are the first twenty codons". Every later path — a tap, a preset, Take it out, Put one
+  // in, Put the gene back — still brings the letter that changed into the window.
+  let opened = false;
 
   root.innerHTML = `
     <h2>Reading it</h2>
@@ -165,7 +171,8 @@ export function mount(root) {
 
     verdictEl.innerHTML = verdict(result);
 
-    keepInView();
+    if (opened) keepInView();
+    opened = true;
     fade();
   }
 
