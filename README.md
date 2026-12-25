@@ -66,6 +66,9 @@ node tools/fetch-frequencies.mjs # re-reads the variant frequencies from gnomAD 
 ### Files
 
 - `js/app.js`: the nine-chapter registry, the hash router and the cleanup contract.
+- `js/address.js`: the address bar. A chapter's address is `#chapter`; an instrument with a setting worth
+  sending to somebody puts it after a slash — `#a-hair/petrous`, `#match-list/1500` — and reads it back
+  when the link is opened. It is written with `replaceState`, so Back still means the previous chapter.
 - `js/chapters/`: one module per chapter, each exporting `mount(root)`. A chapter that leaves anything
   behind — a listener, a timer, an observer — hands back a function that undoes it, either returned from
   `mount()` or exported as `leave()`; the router calls whichever it finds before mounting the next chapter.

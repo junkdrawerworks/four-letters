@@ -5,8 +5,10 @@
 import { ITEMS, METHODS, HALF_LIFE, LADDER, CELL_PG } from '../evidence.js';
 import { cite } from '../sources.js';
 import { commas } from '../format.js';
+import { readSetting, writeSetting } from '../address.js';
 
-let item = 'hair-wgs';
+const DEFAULT_ITEM = 'hair-wgs';
+let item = DEFAULT_ITEM;
 let temp = 2;   // index into HALF_LIFE.temps, default 5 °C
 let len = 2;    // index into HALF_LIFE.lengths, default 500 bp
 let root = null;
@@ -128,7 +130,13 @@ function drawDecay() {
 
 export function mount(el) {
   root = el;
-  item = 'hair-wgs';
+  // The thing the reader picked is the one setting in this chapter worth sending to somebody, so it goes
+  // in the address after the chapter name and is read back out of it here (see js/address.js). An address
+  // naming nothing this chapter has — mistyped, or kept from an older version — opens the default and is
+  // tidied out of the bar rather than left there to be re-shared still wrong.
+  const asked = readSetting();
+  item = ITEMS.some(i => i.id === asked) ? asked : DEFAULT_ITEM;
+  if (asked && asked !== item) writeSetting('');
   temp = 2;
   len = 2;
 
@@ -267,7 +275,7 @@ export function mount(el) {
   `;
 
   for (const b of root.querySelectorAll('[data-i]')) {
-    b.addEventListener('click', () => { item = b.dataset.i; drawTable(true); });
+    b.addEventListener('click', () => { item = b.dataset.i; writeSetting(item); drawTable(true); });
   }
   for (const b of root.querySelectorAll('[data-t]')) {
     b.addEventListener('click', () => { temp = Number(b.dataset.t); drawDecay(); });

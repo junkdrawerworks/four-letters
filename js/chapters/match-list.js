@@ -7,6 +7,7 @@ import { SAMPLE, DATABASES, MATCHES, TAIL, CLUSTERS, FILTERS, START_POOL, SNAGS 
 import { REACH } from '../consumer.js';
 import { cite } from '../sources.js';
 import { commas } from '../format.js';
+import { readSetting, writeSetting } from '../address.js';
 
 // How big the pool police may search is, in millions, written once and used twice in the step below and
 // again by chapter 9. It comes off the two searchable rows of the kit counts chapter 9 charts, so the two
@@ -15,7 +16,8 @@ const POLICE_M = (REACH.policeDbs / 1000000).toFixed(0);
 
 // Instrument A's state: the number in the box. Instrument B's: which step, which databases were picked,
 // which matches have been read, and which filters are on.
-let cm = 218;
+const DEFAULT_CM = 218;
+let cm = DEFAULT_CM;
 let step = 0;
 let picked = new Set();
 let read = new Set();
@@ -132,6 +134,10 @@ function setCm(v, from) {
     b.setAttribute('aria-pressed', String(Number(b.dataset.cm) === v));
   }
   if (moved) drawLookup();
+  // The figure on screen is the one setting in this chapter worth sending to somebody, so it goes in the
+  // address after the chapter name (see js/address.js). Only a reader's own move reaches here — mount()
+  // does not — so opening the chapter plainly leaves its address plain.
+  if (moved) writeSetting(String(cm));
   sayRange(root.querySelector('#cmin').value);
 }
 
@@ -574,7 +580,12 @@ function drawCase({ moved = false } = {}) {
 
 export function mount(el) {
   root = el;
-  cm = 218;
+  // The figure the address was opened with, if it carried one that is a figure at all. Anything else —
+  // mistyped, or kept from an older version — opens the chapter's own 218 cM and is tidied out of the bar
+  // rather than left there to be re-shared still wrong, and so is a figure off the ends of the scale.
+  const asked = readSetting();
+  cm = /^[0-9]+$/.test(asked) ? clampCm(asked) : DEFAULT_CM;
+  if (asked && asked !== String(cm)) writeSetting(/^[0-9]+$/.test(asked) ? String(cm) : '');
   showAll = false;
   step = 0;
   picked = new Set();

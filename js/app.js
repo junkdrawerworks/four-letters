@@ -1,5 +1,8 @@
 // Four Letters — the shell. Nine chapters, one on screen at a time, each one its own module that is only
-// fetched when you open it. The hash is the address of a chapter, so any chapter can be linked to or shared.
+// fetched when you open it. The hash is the address of a chapter, so any chapter can be linked to or
+// shared; an instrument inside a chapter may add its own setting after a slash (see js/address.js).
+
+import { parseHash, openedAt, currentHash, readSetting } from './address.js';
 
 const CHAPTERS = [
   { id: 'thread', n: '1', title: 'The thread', load: () => import('./chapters/thread.js') },
@@ -27,18 +30,25 @@ let leave = null;        // what it left behind to clean up (timers, listeners, 
 // The hash is the router's address space, so an address that names no chapter is not a chapter request:
 // the skip link's own target is one of those, and so is anything mistyped or re-shared wrong.
 // A trailing slash and a capital letter are how a hash gets mistyped or retyped, and neither is worth a
-// dead link, so both are read through to the chapter they meant.
-const chapterFor = hash => {
-  const want = hash.replace(/^#/, '').replace(/\/$/, '').toLowerCase();
-  return CHAPTERS.find(c => c.id === want) ?? null;
-};
+// dead link, so both are read through to the chapter they meant (see parseHash).
+const chapterFor = hash => CHAPTERS.find(c => c.id === parseHash(hash).name) ?? null;
+// What the address carries after the chapter name, but only when it names one: junk like "#bogus/x" opens
+// chapter 1, and chapter 1's address is not the place to put the junk's tail.
+const settingIn = hash => (chapterFor(hash) ? parseHash(hash).setting : '');
 
-async function show(chapter, { focus = false } = {}) {
+async function show(chapter, { focus = false, setting = '' } = {}) {
+  // A link into the chapter already on screen, set to something else — pasted into the bar, or followed
+  // from a message — is a request to see that setting, not a request for nothing to happen. The chapter is
+  // opened again from the top, the way opening any link does. An address with no setting at all is left
+  // alone, so nothing a reader has set is thrown away by a plainer address arriving.
+  const again = current === chapter.id && setting !== '' && setting !== readSetting();
   // Keep the address in step with the chapter on screen: an address that named no chapter, or named one in
   // another case, would otherwise stay in the bar and be re-shared still wrong. replaceState, not push, so
-  // Back goes where it went before.
-  if (location.hash && location.hash !== '#' + chapter.id) history.replaceState(null, '', '#' + chapter.id);
-  if (current === chapter.id) return;
+  // Back goes where it went before. A chapter already on screen otherwise keeps the setting its instrument
+  // is actually showing, rather than taking one the bar was edited to.
+  if (current !== chapter.id || again) openedAt(chapter.id, setting);
+  if (location.hash && location.hash !== currentHash()) history.replaceState(null, '', currentHash());
+  if (current === chapter.id && !again) return;
   if (typeof leave === 'function') { try { leave(); } catch { /* a chapter that won't let go shouldn't block the next */ } }
   leave = null;
   current = chapter.id;
@@ -100,11 +110,12 @@ rail.addEventListener('click', e => {
 addEventListener('hashchange', () => {
   const chapter = chapterFor(location.hash);
   // A fragment that names no chapter — the skip link jumping to <main>, or a mistyped address — leaves the
-  // chapter where it is. Put its own address back in the bar, without a history entry, so Back still works.
-  if (!chapter) { history.replaceState(null, '', '#' + current); return; }
-  show(chapter, { focus: true });
+  // chapter where it is. Put its own address back in the bar, setting and all, without a history entry,
+  // so Back still works and a skip link does not wipe what the instrument on screen is set to.
+  if (!chapter) { history.replaceState(null, '', currentHash()); return; }
+  show(chapter, { focus: true, setting: settingIn(location.hash) });
 });
-show(chapterFor(location.hash) ?? CHAPTERS[0]);
+show(chapterFor(location.hash) ?? CHAPTERS[0], { setting: settingIn(location.hash) });
 
 // localhost counts as secure too, which is how the offline checks in test/e2e.mjs can run.
 if ('serviceWorker' in navigator && isSecureContext) {

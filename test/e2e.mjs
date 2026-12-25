@@ -764,6 +764,93 @@ await page.waitForFunction(() => document.getElementById('stage').dataset.chapte
 assert.equal(await page.evaluate(() => location.hash), '#thread',
   'opened cold on an unknown address, the bar still says something the page is not showing');
 
+// Chapter addresses worked, but nothing inside a chapter had one: a link could land somebody on chapter 7
+// and not on the thing you were looking at. The address now takes a second part after the chapter name
+// for the two instruments that have a setting worth sending — chapter 7's evidence picker and chapter 6's
+// shared-DNA box. It is written with replaceState, so Back still means the chapter before and a drag of
+// the slider does not fill the history up. The other seven chapters are left alone.
+{
+  const hash = () => page.evaluate(() => location.hash);
+  // A fragment-only goto keeps the document, so a cold open has to be a reload.
+  const open = async (at, ready) => { await page.goto(base + at); await page.reload(); await page.waitForSelector(ready); };
+
+  await open('#a-hair/petrous', '.evcard h4');
+  assert.equal(await page.textContent('.evcard h4'), 'The petrous bone, buried 40 years',
+    'a link naming a piece of evidence did not open chapter 7 on it');
+  assert.equal(await page.$eval('[data-i="petrous"]', e => e.getAttribute('aria-pressed')), 'true',
+    'the thing a link named is not the one shown as picked');
+  assert.equal(await hash(), '#a-hair/petrous', 'the address lost the thing it named');
+
+  // Picking another one puts it in the bar, without a history entry per press.
+  const before = await page.evaluate(() => history.length);
+  await page.click('[data-i="gum"]');
+  await until(async () => await hash() === '#a-hair/gum', 5000, 'picking a thing did not reach the address');
+  assert.equal(await page.textContent('.evcard h4'), 'Chewed gum', 'the card did not follow the press');
+  assert.equal(await page.evaluate(() => history.length), before,
+    'picking a thing in chapter 7 left a history entry behind');
+
+  // A setting the chapter does not know — mistyped, or kept from an older version — opens the default
+  // and is tidied out of the bar rather than left there to be re-shared still wrong.
+  await open('#a-hair/nonsense', '.evcard h4');
+  await until(async () => await hash() === '#a-hair', 5000, 'junk after the chapter name stayed in the bar');
+  assert.equal(await page.$eval('[data-i="hair-wgs"]', e => e.getAttribute('aria-pressed')), 'true',
+    'an address naming nothing this chapter has did not open the chapter\u2019s own default');
+
+  // A capital letter is read through the chapter name and the setting survives it.
+  await open('#A-Hair/femur', '.evcard h4');
+  assert.equal(await page.textContent('.evcard h4'), 'A femur, buried 20 years',
+    'a capitalised chapter name lost the setting after it');
+  await until(async () => await hash() === '#a-hair/femur', 5000, 'the capitalised address was not read through');
+
+  // Chapter 6, the same way, with a figure.
+  await open('#match-list/1500', '#cmin');
+  assert.equal(await page.inputValue('#cmin'), '1500', 'a link naming a figure did not open chapter 6 on it');
+  assert.equal(await page.inputValue('#cmrange'), '1500', 'the slider did not open on the figure the link named');
+  assert.equal((await page.$$('.relrow')).length, 3, 'the answer is not the one the link asked for');
+
+  // A figure off the ends of the scale is brought back to them, in the box and in the bar.
+  await open('#match-list/99999', '#cmin');
+  await until(async () => await hash() === '#match-list/3720', 5000,
+    'a figure past the top of the scale stayed in the address');
+  assert.equal(await page.inputValue('#cmin'), '3720', 'a figure past the top of the scale was not clamped');
+  await open('#match-list/nonsense', '#cmin');
+  await until(async () => await hash() === '#match-list', 5000, 'junk after the chapter name stayed in the bar');
+  assert.equal(await page.inputValue('#cmin'), '218', 'junk in the address did not open the chapter\u2019s own figure');
+
+  // Forty moves of the slider leave the bar on the last of them and the history where it was.
+  {
+    const h0 = await page.evaluate(() => history.length);
+    for (let v = 100; v < 900; v += 20) {
+      await page.$eval('#cmrange', (el, x) => {
+        el.value = String(x); el.dispatchEvent(new Event('input', { bubbles: true }));
+      }, v);
+    }
+    await until(async () => await hash() === '#match-list/880', 5000, 'the slider did not reach the address');
+    assert.equal(await page.evaluate(() => history.length), h0,
+      'dragging the slider filled the history with entries');
+  }
+
+  // The skip link puts a fragment that names no chapter in the bar. Putting the chapter's address back
+  // must put the setting back with it, or jumping to the content throws away what you were looking at.
+  await page.evaluate(() => { location.hash = '#main'; });
+  await until(async () => await hash() === '#match-list/880', 5000, 'the skip link wiped the setting');
+  assert.equal(await page.inputValue('#cmin'), '880', 'the skip link moved the instrument');
+
+  // A link into the chapter already on screen, set to something else, is a request to see that setting.
+  await page.evaluate(() => { location.hash = '#match-list/73'; });
+  await until(async () => await page.inputValue('#cmin') === '73', 5000,
+    'a link into the chapter on screen did not take it to the figure it named');
+  assert.equal(await hash(), '#match-list/73', 'the address did not keep the figure the link named');
+
+  // Leaving takes the setting with it, and the seven chapters with no setting never gain one.
+  for (const id of ['thread', 'reading', 'one-letter', 'not-just-us', 'half-of-each', 'a-face', 'your-own']) {
+    await page.click(`a[href="#${id}"]`);
+    await page.waitForFunction(i => document.getElementById('stage').dataset.chapter === i
+      && document.querySelector('#stage h2'), id);
+    assert.equal(await hash(), '#' + id, `chapter ${id} put something after its own name in the address`);
+  }
+}
+
 // Leaving a chapter has to stop it. Five of the nine export a named leave(); the shell only ever used the
 // function mount() returned, so those five never ran, and chapter 9 went on repainting its own detached
 // canvas on every resize for the rest of the visit. Walk all nine forwards and back, then prove it stops.
