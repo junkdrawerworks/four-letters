@@ -255,6 +255,37 @@ await page.fill('#cmin', '99999');
 await page.press('#cmin', 'Tab');
 assert.equal(await page.inputValue('#cmin'), '3720', 'a number past the top of the scale was not brought back to it');
 
+// The card promises "every relationship that has actually been recorded at that figure" and the list shows
+// eight. At the chapter's own default of 218 cM the eight visible rows held three of the four distances the
+// headline counts, and the line under them called the hidden six "all rarer shapes of the same distances" —
+// so the card contradicted its own headline in one screenful, with no way to see the rest.
+{
+  await page.click('[data-cm="218"]');
+  const names = () => page.$$eval('.relrows .relname', es => es.map(e => e.textContent));
+  const steps = async () => [...new Set((await page.$$eval('.relrows .relname small',
+    es => es.map(e => e.textContent))))];
+  assert.equal((await names()).length, 8, 'the list does not open on eight relationships');
+  const headline = (await page.textContent('#lookup-out')).match(/into (\d+) genuinely different/)[1];
+  assert.equal(headline, '4', 'at 218 cM the headline should count four distances');
+  assert.ok((await steps()).length < Number(headline), 'the first eight rows already show every distance');
+  assert.match(await page.textContent('#lookup-out'), /and 6 more, including 1 distance not shown above/,
+    'the line under the list does not say a distance is missing from it');
+  await page.click('#showrest');
+  assert.equal((await names()).length, 14, 'showing the rest did not show the rest');
+  assert.equal((await steps()).length, Number(headline), 'the full list still hides one of its distances');
+  assert.ok((await steps()).includes('eight steps apart'), 'the eighth-step group is still not on screen');
+  assert.doesNotMatch(await page.textContent('#lookup-out'), /\bmore,/, 'the list says rows are hidden when none are');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'showrest',
+    'expanding the list threw the press away');
+  await page.click('#showrest');
+  assert.equal((await names()).length, 8, 'the list did not fold up again');
+  // Moving the number folds it back: eight rows is the default a reader meets, at every figure.
+  await page.click('#showrest');
+  await page.click('[data-cm="73"]');
+  assert.equal((await names()).length, 8, 'a new figure opened with the list already expanded');
+  await page.click('[data-cm="218"]');
+}
+
 // Walking forward through the chapters must not park the one you are on flush against the right edge of the
 // rail, with the one before it cut in half: scrollIntoView stops as soon as the link is inside the box.
 await page.click('a[href="#thread"]');

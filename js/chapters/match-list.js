@@ -14,9 +14,13 @@ let step = 0;
 let picked = new Set();
 let read = new Set();
 let filters = new Set();
+let showAll = false;
 let root = null;
 
 const MAX_CM = 3720;
+// How many relationships the list shows before the rest are folded away. The list runs to thirty rows at
+// the low end, which is more than a phone should open on.
+const TOP_N = 8;
 const fmt = n => n.toLocaleString();
 
 // The presets are the numbers worth knowing: a sibling, the middle of the first-cousin range, the number
@@ -55,6 +59,7 @@ const clampCm = v => Math.max(0, Math.min(MAX_CM, Math.round(Number(v) || 0)));
 // is set to match. A box half way through a number is not rewritten under the caret.
 function setCm(v, from) {
   cm = v;
+  showAll = false;
   if (from !== 'box') root.querySelector('#cmin').value = String(v);
   if (from !== 'range') root.querySelector('#cmrange').value = String(v);
   for (const b of root.querySelectorAll('#lookup [data-cm]')) {
@@ -84,8 +89,17 @@ function drawLookup() {
   // parent against a full sibling, all the way up the top of the scale — is not the interchangeable-names
   // problem the paragraph below describes, and saying so there told a reader the opposite of the truth.
   const confusable = grps.some(g => hits.filter(h => h.grp === g).length > 1);
-  const top = hits.slice(0, 8);
-  const rest = hits.length - top.length;
+  const shown = showAll ? hits : hits.slice(0, TOP_N);
+  const hidden = hits.slice(shown.length);
+  // Which distances are only among the folded-away rows. The clause under the list used to call them
+  // "rarer shapes of the same distances" whatever they were; at this chapter's own default of 218 cM that
+  // was false, and said so a line under a headline counting four distances.
+  const unseen = groupsIn(hidden).filter(g => !shown.some(h => h.grp === g));
+  const moreLine = hidden.length === 0 ? ''
+    : hidden.length === 1 ? `and 1 more, at a distance ${unseen.length ? 'not shown above' : 'already in the list'}.`
+      : `and ${hidden.length} more, ${unseen.length
+        ? `including ${unseen.length} distance${unseen.length === 1 ? '' : 's'} not shown above`
+        : 'all of them distances already in the list'}.`;
 
   el.innerHTML = `
     ${hits.length === 0 ? (cm < REPORTING_FLOOR ? `
@@ -102,15 +116,18 @@ function drawLookup() {
         shared ${fmt(cm)} cM${hits.length > 1
     ? `, and they fall into <b>${grps.length} genuinely different distance${grps.length === 1 ? '' : 's'}</b> from you.`
     : '.'}</p>
-      <div class="relrows">
-        ${top.map(h => `
+      <div class="relrows" id="relrows">
+        ${shown.map(h => `
           <div class="relrow">
             <span class="relname">${h.rel}${h.grp != null ? `<small>${GROUPING[h.grp]}</small>` : ''}</span>
             <span class="relbar"><b style="--w:${(h.share * 100).toFixed(1)}%"></b></span>
             <span class="relnum">${h.min}–${h.max}<small>avg ${h.avg}</small></span>
           </div>`).join('')}
       </div>
-      ${rest > 0 ? `<p class="read small">and ${rest} more, all rarer shapes of the same distances.</p>` : ''}`}
+      ${moreLine ? `<p class="read small">${moreLine}</p>` : ''}
+      ${hits.length > TOP_N ? `<button class="btn small" type="button" id="showrest"
+        aria-expanded="${showAll}" aria-controls="relrows">${showAll
+    ? `Show the first ${TOP_N} only` : `Show the other ${hits.length - TOP_N}`}</button>` : ''}`}
 
     ${hits.length === 0 ? '' : `
       <p class="read">The bar combines two things: how typical ${fmt(cm)} cM is for that relationship, and
@@ -126,6 +143,13 @@ function drawLookup() {
         different answers that the amount shared does not choose between.`
     : 'Even where one distance fits, the names inside it are interchangeable as far as the DNA is concerned.'}</p>`}
     ${cite('shared-cm-v4')}`;
+
+  // The button is inside what it rewrites, so the press has to be put back on it afterwards.
+  el.querySelector('#showrest')?.addEventListener('click', () => {
+    showAll = !showAll;
+    drawLookup();
+    el.querySelector('#showrest')?.focus();
+  });
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -417,6 +441,7 @@ function drawCase() {
 export function mount(el) {
   root = el;
   cm = 218;
+  showAll = false;
   step = 0;
   picked = new Set();
   read = new Set();
@@ -469,6 +494,7 @@ export function mount(el) {
 
 export function leave() {
   root = null;
+  showAll = false;
   picked = new Set();
   read = new Set();
   filters = new Set();
