@@ -1077,7 +1077,7 @@ await page.setViewportSize({ width: 390, height: 844 });
 // from inside them. A quotation has to be the sentence the paper prints, so the e2e walks to the end of the
 // narrowing and reads it. The last filter shows the paper's own outcome, not a percentage worked backwards.
 {
-  const { FILTERS } = await import('../js/case.js');
+  const { FILTERS, START_POOL } = await import('../js/case.js');
   await page.click('a[href="#match-list"]');
   await page.waitForSelector('.steps');
   const narrow = await page.$$eval('.steps button', bs => bs.findIndex(b => /Narrow/i.test(b.textContent)));
@@ -1087,7 +1087,15 @@ await page.setViewportSize({ width: 390, height: 844 });
   const chips = await page.$$eval('.filters .fc', els => els.map(e => e.textContent.trim()));
   assert.deepEqual(chips, ['−57%', '−91%', '−50%', 'to 1–2'],
     'the narrowing shows a percentage for a step the paper gives no percentage for');
-  for (const f of FILTERS) await page.click(`.filt[data-f="${f.id}"]`);
+  // The step used to open on "850 people left — of 850 to begin with": what the pool started at is only
+  // worth saying once a filter has taken something off it.
+  const pool = async () => (await page.textContent('.poolnum')).replace(/\s+/g, ' ').trim();
+  assert.doesNotMatch(await pool(), /to begin with/,
+    `the step opens on "${await pool()}", with nothing switched on`);
+  await page.click(`.filt[data-f="${FILTERS[0].id}"]`);
+  assert.match(await pool(), new RegExp(`of ${START_POOL} to begin with`),
+    'with a filter on, the readout no longer says what the pool started at');
+  for (const f of FILTERS.slice(1)) await page.click(`.filt[data-f="${f.id}"]`);
   const after = (await page.textContent('.stepbody')).replace(/\s+/g, ' ');
   assert.match(after, /one or two people left/i, 'the paper says one to two individuals, not one');
   assert.ok(after.includes('“the main barrier is not finding a match or theoretical power to prune the search space.”'),

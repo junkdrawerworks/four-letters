@@ -340,13 +340,15 @@ function body() {
   if (s.id === 'narrow') {
     const n = poolAfter();
     const pct = Math.max(0.6, (n / START_POOL) * 100);
+    // What the pool started at is only worth saying once something has come off it. With no filter on,
+    // the readout said "850 people left — of 850 to begin with", which is how the step opened.
     return `
       <p>Descending from both couples gives a pool of living relatives. Now apply the ordinary facts any
         investigation already has. Switch them on in order.</p>
       <div class="poolbox">
         <div class="poolbar"><b style="--w:${pct.toFixed(2)}%"></b></div>
         <p class="poolnum"><b>${poolWord() ?? n}</b> ${!poolWord() && n === 1 ? 'person' : 'people'} left
-          <small>of ${START_POOL} to begin with</small></p>
+          ${filters.size ? `<small>of ${START_POOL} to begin with</small>` : ''}</p>
       </div>
       <div class="filters">
         ${FILTERS.map((f, i) => {
