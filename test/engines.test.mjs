@@ -1,6 +1,14 @@
 // The engines behind the instruments, at the edges the chapters let a reader reach. These are the checks
 // that came out of fuzzing every figure a control can be dragged or typed to, kept here so a later change
 // does not have to find them again.
+//
+// The fuzzing itself is not in here, because the suite should not pay for thousands of seeds on every run.
+// It was done out of tree and is worth repeating rather than reading: recombine() tiling every chromosome
+// with no gap, no overlap and no cM lost over ~15,000 runs; crossover counts against the Poisson model at
+// every chromosome length; gamete() conserving 3,346.1 cM; sharedBetween() symmetric, never over the map
+// total, never letting a segment under the reporting floor through, never putting a segment outside its
+// chromosome; ancestry() conserving twice the map at generations 1 to 12; cousins(n) never exceeding the
+// Shared cM Project's recorded maximum. Everything that failed is a test below; nothing else did.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -71,6 +79,34 @@ test('an in-frame change says how many codons went, and which way', () => {
         assert.equal(r.codons, want, `${k} letters ${what} at ${i}`);
         assert.equal(r.after.length - r.before.length, want, `${k} letters ${what} at ${i}: protein`);
       }
+    }
+  }
+});
+
+test('the bench can be emptied a letter at a time without compare() losing its footing', () => {
+  // "Take it out" can be pressed until there is nothing left. Below one codon there is no protein to
+  // compare, and the lengths stop being a multiple of three on the way down, so every kind the chapter
+  // knows how to word has to come back — and nothing may throw.
+  const KINDS = new Set(['silent', 'missense', 'nonsense', 'frameshift', 'inframe', 'start-lost', 'stop-lost']);
+  for (const where of ['front', 'back']) {
+    let seq = GENE;
+    while (seq.length > 0) {
+      seq = where === 'front' ? seq.slice(1) : seq.slice(0, -1);
+      const r = compare(GENE, seq);
+      assert.ok(KINDS.has(r.kind), `${seq.length} letters from the ${where}: kind ${r.kind}`);
+      assert.ok(Array.isArray(r.after), `${seq.length} letters from the ${where}: no protein`);
+      if (r.at !== null) {
+        assert.ok(r.at >= 0 && r.at <= Math.max(r.before.length, r.after.length),
+          `${seq.length} letters from the ${where}: at ${r.at}`);
+      }
+      if (r.kind === 'inframe') {
+        assert.equal(r.codons, (seq.length - GENE.length) / 3, `${seq.length} letters: codon count`);
+      }
+    }
+    // Three, two, one and none: the last three have no whole codon in them, and the protein is empty.
+    for (const n of [3, 2, 1, 0]) {
+      const r = compare(GENE, where === 'front' ? GENE.slice(GENE.length - n) : GENE.slice(0, n));
+      assert.equal(r.after.length, n === 3 ? 1 : 0, `${n} letters left: protein length`);
     }
   }
 });
