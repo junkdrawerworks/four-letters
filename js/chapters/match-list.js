@@ -64,14 +64,39 @@ function lookupControls() {
       ${PRESETS.map(p => `<button class="btn small" type="button" data-cm="${p.cm}"
         aria-pressed="${cm === p.cm}">${commas(p.cm)} — ${p.why}</button>`).join('')}
     </div>
-    <!-- Above the answer it explains, and below every control: a line that appears and goes between a
-         press going down and coming up would move the slider and the presets out from under the finger
-         that was reaching for them, which is how the box's own blur used to eat a press. -->
+    <!-- Above the answer it explains, and below the controls it is about: a line that appears and goes
+         between a press going down and coming up would move the slider and the presets out from under the
+         finger that was reaching for them, which is how the box's own blur used to eat a press. On a phone
+         arrange() puts the examples below the answer and so below this line, but the keypad is up while
+         the box is being typed into and comes down before they can be reached, so the two presses are
+         never the same press. -->
     <p class="read small" id="cmnote" hidden></p>
     <div id="lookup-out"></div>`;
 }
 
 const clampCm = v => Math.max(0, Math.min(MAX_CM, Math.round(Number(v) || 0)));
+
+// On a phone the controls came to 437 px before the answer started, so the keypad that opens to type into
+// the box covered the answer the box is for, and a drag of the slider moved a list that was off the bottom
+// of the screen. At phone width the slider goes above the box, so dragging keeps the answer in view, and
+// the six example figures — which stack one per line there, 320 px of the gap — go below the answer.
+// The box stays where it is, for anyone who wants to type an exact figure. Nothing moves on a wider
+// screen, and the order is changed in the document rather than by the stylesheet, so what the eye reads
+// top to bottom and what the Tab key walks through stay the same list.
+const PHONE = matchMedia('(max-width: 560px)');
+function arrange() {
+  if (!root) return;
+  const lookup = root.querySelector('#lookup');
+  const [slider, box, note, out, presets] =
+    ['#cmrange', '.cmrow', '#cmnote', '#lookup-out', '.preset-row'].map(sel => lookup.querySelector(sel));
+  const want = PHONE.matches ? [slider, box, note, out, presets] : [box, slider, presets, note, out];
+  // Moving a node is removing it and putting it back, which drops the focus off anything inside it, so
+  // the order is only rewritten when it is actually wrong — at mount, and when a phone is turned.
+  if (want.every((el, i) => lookup.children[i] === el)) return;
+  const had = document.activeElement;
+  lookup.append(...want);
+  if (had && lookup.contains(had)) had.focus({ preventScroll: true });
+}
 
 // The clamp waits until the box is finished with (see bindLookup), so between a keystroke and the blur the
 // box and the answer can be about two different numbers with nothing on screen saying so: typing 99999 left
@@ -599,10 +624,13 @@ export function mount(el) {
 
   bindLookup();
   drawLookup();
+  arrange();
+  PHONE.addEventListener('change', arrange);
   drawCase();
 }
 
 export function leave() {
+  PHONE.removeEventListener('change', arrange);
   root = null;
   showAll = false;
   picked = new Set();

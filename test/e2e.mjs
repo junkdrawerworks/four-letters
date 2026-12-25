@@ -375,6 +375,98 @@ assert.equal(await page.evaluate(() => document.getElementById('cmnote').hidden)
   assert.ok(!/more,/.test(said), 'the list at 1,500 cM folds some of itself away');
 }
 
+// On a phone the box, the slider and the six example figures came to 437 px of controls above the answer,
+// so the keypad that opens to type into the box covered the answer, and a drag of the slider moved a list
+// that was off the bottom of the screen. The slider goes first there and the examples go below the answer.
+// Nothing moves on a computer. The order is changed in the document, not by the stylesheet, so what the
+// eye reads top to bottom and what the Tab key walks through have to be the same list at both widths.
+{
+  // settle() is declared further down this file, so this stage has its own two-frame wait.
+  const twoFrames = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const where = () => page.evaluate(() => {
+    const lookup = document.getElementById('lookup');
+    const id = el => el.id || el.className.split(' ')[0];
+    const top = s => Math.round(document.querySelector(s).getBoundingClientRect().top + scrollY);
+    return {
+      order: [...lookup.children].map(id),
+      tops: { slider: top('#cmrange'), box: top('.cmrow'), out: top('#lookup-out'), presets: top('.preset-row') },
+      card: Math.round(lookup.getBoundingClientRect().top + scrollY),
+    };
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await twoFrames();
+  const phone = await where();
+  assert.deepEqual(phone.order, ['cmrange', 'cmrow', 'cmnote', 'lookup-out', 'preset-row'],
+    `on a phone the shared-DNA instrument reads ${phone.order.join(', ')}`);
+  assert.ok(phone.tops.slider < phone.tops.box, 'on a phone the slider is still below the box it mirrors');
+  assert.ok(phone.tops.presets > phone.tops.out, 'on a phone the example figures are still above the answer');
+  assert.ok(phone.tops.out - phone.card < 160,
+    `on a phone the answer still starts ${phone.tops.out - phone.card}px below the top of the instrument`);
+  // Visual order and focus order are the same order, at both widths.
+  const tabbed = async () => {
+    // Start the walk on the paragraph above the instrument, so the first Tab lands on its first control.
+    await page.evaluate(() => {
+      const before = document.querySelector('#lookup').previousElementSibling;
+      before.setAttribute('tabindex', '-1');
+      before.focus();
+    });
+    const seen = [];
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press('Tab');
+      const at = await page.evaluate(() => {
+        const a = document.activeElement;
+        return document.getElementById('lookup').contains(a)
+          ? { id: a.id || a.dataset.cm || a.tagName, y: Math.round(a.getBoundingClientRect().top + scrollY) } : null;
+      });
+      if (!at) break;
+      seen.push(at);
+    }
+    await page.evaluate(() => document.querySelector('#lookup').previousElementSibling.removeAttribute('tabindex'));
+    return seen;
+  };
+  const walk = await tabbed();
+  assert.ok(walk.length >= 8, `the Tab key reaches only ${walk.length} of the instrument's controls on a phone`);
+  for (let i = 1; i < walk.length; i++) {
+    assert.ok(walk[i].y >= walk[i - 1].y,
+      `on a phone the Tab key goes from ${walk[i - 1].id} up the page to ${walk[i].id}`);
+  }
+
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await twoFrames();
+  const desk = await where();
+  assert.deepEqual(desk.order, ['cmrow', 'cmrange', 'preset-row', 'cmnote', 'lookup-out'],
+    `on a computer the shared-DNA instrument reads ${desk.order.join(', ')}`);
+  assert.ok(desk.tops.box < desk.tops.slider && desk.tops.slider < desk.tops.presets
+    && desk.tops.presets < desk.tops.out, 'the instrument no longer reads box, slider, examples, answer');
+  const deskWalk = await tabbed();
+  for (let i = 1; i < deskWalk.length; i++) {
+    assert.ok(deskWalk[i].y >= deskWalk[i - 1].y,
+      `on a computer the Tab key goes from ${deskWalk[i - 1].id} up the page to ${deskWalk[i].id}`);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await twoFrames();
+
+  // The out-of-range line now sits above the examples rather than below them, so its going has to not
+  // take an example out from under the finger reaching for it. Typed, scrolled to and tapped where a
+  // finger would, with no retry: the press has to land on the button that was there.
+  await page.click('[data-cm="218"]');
+  await page.fill('#cmin', '99999');
+  await twoFrames();
+  const aim = await page.evaluate(() => {
+    const b = document.querySelector('[data-cm="866"]');
+    document.scrollingElement.scrollTop += b.getBoundingClientRect().top - 400;
+    const r = b.getBoundingClientRect();
+    return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2),
+      note: !document.getElementById('cmnote').hidden };
+  });
+  assert.equal(aim.note, true, 'the out-of-range line is not up, so this proves nothing');
+  await page.touchscreen.tap(aim.x, aim.y);
+  await twoFrames();
+  assert.equal(await page.inputValue('#cmin'), '866',
+    'the out-of-range line going took the example figure out from under the finger');
+}
+await page.evaluate(() => { document.scrollingElement.scrollTop = 0; });
+
 // The card promises "every relationship that has actually been recorded at that figure" and the list shows
 // eight. At the chapter's own default of 218 cM the eight visible rows held three of the four groupings the
 // headline counts, and the line under them called the hidden six "all rarer shapes of the same distances" —
@@ -704,8 +796,9 @@ assert.deepEqual(await page.evaluate(() => window.__detachedPaints), [],
 
 // A listener on a media query outlives the page, not the chapter: it is hung on an object the chapter
 // made, and nothing takes it off when the chapter goes. Chapter 1 keeps one, to notice a reader turning
-// motion off while it is open. Walk in and out of it twenty times and the count has to come back to
-// where it started, or every visit leaves another copy behind for the rest of the session.
+// motion off while it is open, and chapter 6 keeps one to notice a phone being turned, which is when its
+// slider and its example figures change places. Walk in and out of both twenty times and the count has to
+// come back to where it started, or every visit leaves another copy behind for the rest of the session.
 await page.evaluate(() => {
   window.__mqListeners = 0;
   const proto = Object.getPrototypeOf(matchMedia('(min-width: 1px)'));
@@ -714,14 +807,18 @@ await page.evaluate(() => {
   proto.removeEventListener = function (...a) { window.__mqListeners--; return drop.apply(this, a); };
 });
 for (let visit = 0; visit < 20; visit++) {
-  for (const id of ['thread', 'reading']) {
+  for (const id of ['thread', 'match-list']) {
     await page.click(`a[href="#${id}"]`);
     await page.waitForFunction(i => document.getElementById('stage').dataset.chapter === i
       && document.querySelector('#stage h2'), id);
   }
 }
+// Leave the last of the twenty behind too: the chapter still on screen is allowed to be holding its own.
+await page.click('a[href="#reading"]');
+await page.waitForFunction(() => document.getElementById('stage').dataset.chapter === 'reading'
+  && document.querySelector('#stage h2'));
 assert.equal(await page.evaluate(() => window.__mqListeners), 0,
-  'twenty visits to chapter 1 left listeners on the reduced-motion query behind');
+  'twenty visits to chapters 1 and 6 left listeners on a media query behind');
 
 // And a chapter opened from the rail starts at its own top: the rail is sticky, so reading one to the end
 // and tapping the next used to open it thousands of pixels in, with its heading and intro off the top.

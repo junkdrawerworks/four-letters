@@ -1027,6 +1027,9 @@ table.rel td { font-family: 'Plex Mono', ui-monospace, monospace; font-variant-n
   .mcm { font-size: 13.5px; }
   .mseg { font-size: 11.5px; }
   .mcm small, .mseg small { letter-spacing: 0; }
+  /* The six example figures sit below the answer at this width (see arrange() in the chapter), where
+     nothing above them supplies the space the slider's own bottom margin used to. */
+  #lookup > .preset-row:last-child { margin-top: 14px; }
 }
 /* The oldest 320px phones: the two figures and the longest alias on the list, "A. Harlowe-Pike", only
    both fit if the columns give back a few more pixels. */
