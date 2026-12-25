@@ -390,7 +390,8 @@ function drawCase() {
   el.innerHTML = `
     <ol class="steps">
       ${STEPS.map((s, i) => `<li class="${i === step ? 'on' : i < step ? 'done' : ''}">
-        <button type="button" data-s="${i}">${s.title}</button></li>`).join('')}
+        <button type="button" data-s="${i}"${i === step ? ' aria-current="step"' : ''}>${s.title}${
+  i < step ? '<span class="visually-hidden">, done</span>' : ''}</button></li>`).join('')}
     </ol>
     <div class="stepbody">
       <h4 tabindex="-1">${step + 1}. ${STEPS[step].title}</h4>

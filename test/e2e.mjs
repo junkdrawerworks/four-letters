@@ -423,6 +423,27 @@ await page.waitForSelector('#read-c');
   assert.deepEqual(titles.filter(t => /your DNA/.test(t)), [], 'a dot still claims a share of the reader');
 }
 
+// Chapter 6's eight-step walkthrough said which step you were on with a class on the <li> and nothing
+// else: all eight buttons reported aria-current, aria-pressed and aria-selected as null, and done against
+// still-to-come was colour alone. A reader being read to heard eight identical buttons.
+{
+  await page.click('a[href="#match-list"]');
+  await page.waitForSelector('.steps button');
+  await page.click('.steps button[data-s="3"]');
+  const marks = await page.$$eval('.steps button', bs => bs.map(b => ({
+    current: b.getAttribute('aria-current'),
+    name: b.textContent.replace(/\s+/g, ' ').trim(),
+  })));
+  assert.deepEqual(marks.map(m => m.current), [null, null, null, 'step', null, null, null, null],
+    'the current step is not the one and only button marked, or the rest say "false" out loud');
+  assert.deepEqual(marks.map(m => / , done$|, done$/.test(m.name)), [true, true, true, false, false, false, false, false],
+    'the steps already walked do not say so in their name');
+  assert.match(marks[3].name, /^Where you can search$/, 'the current step picked up a suffix of its own');
+  // And the suffix is for the ear only: it must not be on the screen.
+  const painted = await page.$$eval('.steps button', bs => bs.map(b => b.getBoundingClientRect().width));
+  assert.ok(painted.every(w => w > 20 && w < 260), `a step button is ${Math.max(...painted)}px wide`);
+}
+
 // Chapter 6's match list prints a second number under the caption "longest" for all ten matches, and
 // nothing on the site said what it was: grepping js/ for "longest" found the template and a comment in
 // case.js and nothing else. It is the half of the chapter that explains why the tail is thrown away.

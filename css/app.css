@@ -100,6 +100,20 @@ body {
   position: absolute;
   left: -9999px;
 }
+/* Text for a screen reader and nobody else, for a state the eye reads off the styling: chapter 6's
+   stepper marks the steps already walked in a paler ink, which is nothing at all to a reader who is
+   being read to. Not `display: none`, which would take it out of the name as well as off the screen. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .skip:focus {
   left: 12px;
   top: 12px;
