@@ -14,6 +14,11 @@ const require = createRequire(import.meta.url);
 let pw;
 try { pw = require('playwright'); } catch { pw = require(join(execSync('npm root -g').toString().trim(), 'playwright')); }
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+// The list of files sw.js keeps for offline, read here rather than typed out again: the SHELL check further
+// down compares it against what the nine chapters really load, and the FILES fingerprint at the very bottom
+// is taken over the same list.
+const sw = await readFile(join(root, 'sw.js'), 'utf8');
+const shell = [...sw.match(/SHELL = \[([^\]]*)\]/)[1].replace(/\/\/.*/g, '').matchAll(/'([^']*)'/g)].map(m => m[1]);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.json': 'application/json' };
 // The server answers the way GitHub Pages does: a browser may keep each file for ten minutes, and asks again by its
 // ETag. `net` is the connection: 'up', 'down' (the server drops every connection), 'stalled' (a train, a captive
@@ -21,10 +26,14 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 // the page loads) or 'scripts stalled' (it holds on to the scripts only). With `release` set it serves the next
 // release (see the end); with `release` 'files', a next release that changes the css and js but not index.html.
 let net = 'up', release = false, lastAsked = 0;
+// When this is a Set, every path the server is asked for goes in it: that is how the SHELL check below
+// sees which files the nine chapters actually load, rather than which ones somebody remembered to list.
+let asked = null;
 const held = [];
 const server = createServer((req, res) => {
   lastAsked = Date.now();
   const path = new URL(req.url, 'http://x').pathname;
+  if (asked) asked.add(path);
   if (net === 'down') { req.socket.destroy(); return; }
   if (net === 'stalled' || (net === 'files stalled' && !/(\/|\.html)$/.test(path)) || (net === 'scripts stalled' && path.endsWith('.js'))) {
     held.push([req, res]);
@@ -1425,9 +1434,43 @@ assert.deepEqual(await ctx.cookies(), [], 'a cookie was set');
 assert.deepEqual(await page.evaluate(async () => (await indexedDB.databases?.() ?? []).map(d => d.name)), [],
   'a database was opened');
 
+// The offline copy has to be the whole app, and it has to open: both checks below need the worker installed.
+await page.waitForFunction(() => navigator.serviceWorker?.controller, null, { timeout: 10000 });
+
+// Every file the nine chapters load has to be in SHELL, or the copy is not the app. A file left out of SHELL
+// fails silently: offline() answers index.html for anything the copy hasn't got, so a missing chapter module
+// comes back 200 as the whole HTML page, the import throws, and the reader gets the "didn't load" card. The
+// server records every path it is asked for; a fresh page, because a module already imported in this one is
+// never fetched again, and under the worker every fetch goes to the server (no-cache) rather than to the
+// browser's own ten-minute copies.
+{
+  asked = new Set();
+  const walk = await ctx.newPage();
+  const threw = [];
+  walk.on('pageerror', e => threw.push(e.message));
+  await walk.goto(base);
+  for (const id of ids) {
+    await walk.evaluate(i => { location.hash = '#' + i; }, id);
+    await walk.waitForFunction(i => document.getElementById('stage')?.dataset.chapter === i
+      && document.querySelector('#stage h2'), id, { timeout: 15000 });
+  }
+  await walk.close();
+  const loaded = [...asked].sort();
+  asked = null;
+  assert.deepEqual(threw, [], 'a chapter threw while the file list was being collected');
+  // sw.js itself is the only same-origin file that is deliberately not in the list it carries: the browser
+  // fetches the worker's own script, and a worker cannot usefully keep a copy of itself.
+  const keeps = new Set(shell.map(f => '/' + (f === './' ? '' : f)));
+  const notKept = loaded.filter(u => u !== '/sw.js' && !keeps.has(u));
+  assert.deepEqual(notKept, [], 'the nine chapters load files sw.js does not keep: add them to SHELL and bump CACHE');
+  // And the walk has to have been worth something: every chapter module was fetched, so a chapter dropped
+  // from SHELL shows up above rather than passing for want of a request.
+  assert.equal(loaded.filter(u => u.startsWith('/js/chapters/')).length, 9,
+    'the file list was collected without loading all nine chapter modules');
+}
+
 // Works offline once it has been opened. The server goes down as well as the browser: in some Chromium builds the
 // browser's offline switch alone doesn't stop the service worker's own requests, and this passed with no copy at all.
-await page.waitForFunction(() => navigator.serviceWorker?.controller, null, { timeout: 10000 });
 networkTroubleOnPurpose = true;   // from here down the connection is cut and stalled deliberately
 const title = await page.title();
 // The page opened from a link with a query string (a shared link's ?fbclid=…) is kept in the copy under its plain
@@ -1439,6 +1482,41 @@ await ctx.setOffline(true);
 await page.reload();
 assert.equal(await page.title(), title, 'the page did not open offline');
 await ctx.setOffline(false);
+
+// And all nine chapters open offline after one visit, which is what SHELL is for and what the README
+// promises. The title proved nothing on its own: js/app.js sets it from its own chapter registry before the
+// module is fetched, so a chapter the copy hasn't got carries the right title over the top of the "This
+// chapter didn't load" card. #retry is that card's own marker, and the only thing that tells the two apart.
+// It takes a fresh context: in the page above the worker has itself fetched and kept all nine chapters over
+// the course of this run, so the copy is whole there however short SHELL is. A reader who opens the root and
+// then loses signal has only what install() put in the copy, and that is only SHELL.
+{
+  net = 'up';   // the check above left the server down
+  const cold = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const coldPage = await cold.newPage();
+  const threw = [];
+  coldPage.on('pageerror', e => threw.push(e.message));
+  await coldPage.goto(base);
+  await coldPage.waitForFunction(() => navigator.serviceWorker?.controller, null, { timeout: 20000 });
+  // install() fetches the whole list before it finishes, so wait until the copy holds all of it.
+  await until(async () => await coldPage.evaluate(async n =>
+    (await Promise.all((await caches.keys()).map(async k => (await (await caches.open(k)).keys()).length)))
+      .reduce((a, b) => a + b, 0) >= n, shell.length), 25000, 'the offline copy was never filled in');
+  net = 'down';
+  await cold.setOffline(true);
+  await coldPage.reload();
+  for (const id of ids) {
+    const before = threw.length;
+    await coldPage.evaluate(i => { location.hash = '#' + i; }, id);
+    await coldPage.waitForFunction(i => document.getElementById('stage')?.dataset.chapter === i
+      && document.querySelector('#stage h2'), id, { timeout: 15000 });
+    assert.equal(await coldPage.evaluate(() => !!document.querySelector('#stage #retry')), false,
+      `offline after one visit, chapter ${id} showed the "didn't load" card: sw.js is not keeping a file it needs`);
+    assert.deepEqual(threw.slice(before), [], `offline after one visit, chapter ${id} threw`);
+  }
+  await cold.close();
+  net = 'up';
+}
 
 // On a connection that's up but not answering, it opens from the copy too, after the worker's few seconds' wait for
 // the network: the page and every file it loads (were any of them left waiting on the network, it wouldn't open).
@@ -1503,8 +1581,6 @@ server.close();
 // sw.js changes whenever a file it keeps does, so a release replaces the whole offline copy at once: FILES in sw.js is
 // a fingerprint of every file in SHELL (sha1 of each, in the list's order, an address like './' read as its
 // index.html; the first 8 hex of the sha1 of those).
-const sw = await readFile(join(root, 'sw.js'), 'utf8');
-const shell = [...sw.match(/SHELL = \[([^\]]*)\]/)[1].replace(/\/\/.*/g, '').matchAll(/'([^']*)'/g)].map(m => m[1]);
 const all = createHash('sha1');
 for (const f of shell) all.update(createHash('sha1').update(await readFile(join(root, f.endsWith('/') ? f + 'index.html' : f))).digest());
 const files = all.digest('hex').slice(0, 8);
