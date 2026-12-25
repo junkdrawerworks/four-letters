@@ -8,8 +8,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { _test as thread } from '../js/chapters/thread.js';
+import { metres } from '../js/dna.js';
 
-const { STOPS, SCENES, SCALE } = thread;
+const { STOPS, SCENES, SCALE, sizeAt, fadeOut } = thread;
 const sizeOf = id => STOPS.find(s => s.id === id).size;
 
 // withAlpha keeps a canvas to normalise colours; in node it only ever has to hand back what it was given.
@@ -101,4 +102,34 @@ test('the tangle holds three spools, each the size the next stop down gives it',
   const wantStrand = 100 * sizeOf('helix') / sizeOf('chromatin');
   assert.ok(Math.abs(strand - wantStrand) < 0.01,
     `the strand between the spools is ${strand.toFixed(1)} units wide, not the helix's ${wantStrand.toFixed(1)}`);
+});
+
+test('between two stops the size names where the zoom has got to', () => {
+  // At a stop it is exactly that stop's size, or the readout would lie about the eight things the chapter
+  // is made of.
+  for (const [i, stop] of STOPS.entries()) assert.equal(sizeAt(i), stop.size, `the readout at ${stop.name}`);
+  // Between them it counts geometrically, because a zoom does. Halfway from the chromosome to the tangle
+  // the card used to say thirty nanometres over a half-faded chromosome forty-seven times wider.
+  const half = sizeAt(3.5);
+  assert.ok(Math.abs(half - Math.sqrt(sizeOf('chromosome') * sizeOf('chromatin'))) < 1e-12);
+  assert.equal(metres(half), '205 nm');
+  assert.notEqual(metres(half), metres(sizeOf('chromatin')));
+  assert.notEqual(metres(half), metres(sizeOf('chromosome')));
+  // And it only ever gets smaller as the slider goes down the scale.
+  let last = Infinity;
+  for (let t = 0; t <= STOPS.length - 1; t += 0.01) {
+    const now = sizeAt(t);
+    assert.ok(now < last, `the size goes back up at ${t.toFixed(2)}`);
+    last = now;
+  }
+});
+
+test('the drawing being left behind goes before the one arriving is legible', () => {
+  assert.equal(fadeOut(0), 1);
+  assert.equal(fadeOut(1), 0);
+  // Faster than the straight line it replaced, at every point in between: the outgoing drawing is always
+  // the fainter of the two once the incoming one is worth reading.
+  for (let f = 0.01; f < 1; f += 0.01) assert.ok(fadeOut(f) < 1 - f, `the fade is no faster at ${f.toFixed(2)}`);
+  assert.ok(fadeOut(0.33) < 0.25, 'a third of the way across the old drawing is still legible');
+  assert.ok(fadeOut(0.5) < 0.1, 'halfway across the old drawing is still legible');
 });

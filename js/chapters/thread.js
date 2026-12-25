@@ -68,6 +68,25 @@ const HELIX = STOPS.findIndex(s => s.id === 'helix');
 // drawing cannot drift away from the figure printed under it. test/thread-scale.test.mjs drives the scenes
 // and measures what they draw.
 const sizeOf = id => STOPS.find(s => s.id === id).size;
+
+// The slider glides, and between two stops the drawing is on its way from one scale to the next, so the
+// size counts its way there with it: a geometric step, because a zoom is. It used to snap to the nearer
+// stop, which meant that halfway between the chromosome and the tangle the card said thirty nanometres
+// over a half-faded chromosome — the one chapter whose premise is true scale naming a size nothing on
+// screen had. At a stop it is exactly that stop's size; the name under it still holds the nearer stop's,
+// because the thing being drawn is still that thing.
+const sizeAt = t => {
+  const lo = Math.max(0, Math.min(STOPS.length - 1, Math.floor(t)));
+  const hi = Math.min(lo + 1, STOPS.length - 1), f = t - lo;
+  if (!f || hi === lo) return STOPS[lo].size;
+  return STOPS[lo].size * (STOPS[hi].size / STOPS[lo].size) ** f;
+};
+
+// How much of the outgoing drawing is left, f of the way towards the next stop. A fourth power, where it
+// used to be the straight line 1 - f: a fifth of it is left a third of the way across and a sixteenth at
+// the halfway point, so the two drawings are never both legible at once and the size above the card
+// always names the one there is to read.
+const fadeOut = f => (1 - f) ** 4;
 const SCALE = {
   // The cheek-cell outline in the cell scene measures 80.5 units across the frame's hundred, so a nucleus
   // of six micrometres in a cell of fifty comes to a radius of 4.8 — it was drawn at 13, a third of the
@@ -170,13 +189,13 @@ export function mount(root) {
   function updateText() {
     const i = Math.round(view.t);
     const stop = STOPS[i];
-    scaleEl.textContent = metres(stop.size);
+    scaleEl.textContent = metres(sizeAt(view.t));
     nameEl.textContent = stop.name;
     lineEl.textContent = stop.line.replace(/\s+/g, ' ').trim();
     srcEl.innerHTML = SRC_FOR[stop.id] ?? '';
     // Without this the control is read out as the bare number it holds — "6" — so the eight scale names and
     // the sizes the chapter is about were in the caption and nowhere in the instrument that sets them.
-    zoom.setAttribute('aria-valuetext', `${stop.name}, ${metres(stop.size)}`);
+    zoom.setAttribute('aria-valuetext', `${stop.name}, ${metres(sizeAt(view.t))}`);
     for (const b of stopsEl.querySelectorAll('.stop')) {
       b.setAttribute('aria-current', String(Number(b.dataset.i) === i));
     }
@@ -210,7 +229,7 @@ export function mount(root) {
 
     // The scene you are at, and the one you are heading towards, cross-faded and scaled so it reads as a zoom.
     const lo = Math.floor(view.t), hi = Math.min(lo + 1, STOPS.length - 1), f = view.t - lo;
-    if (f < 1) drawScene(lo, 1 - f, 1 + f * 1.6, c, w, h);
+    if (f < 1) drawScene(lo, fadeOut(f), 1 + f * 1.6, c, w, h);
     if (f > 0 && hi !== lo) drawScene(hi, f, 0.35 + f * 0.65, c, w, h);
   }
 
@@ -765,4 +784,4 @@ function withAlpha(colour, alpha) {
   return hex;
 }
 
-export const _test = { STOPS, SCALE, SCENES, BASES, FULL_NAME, PURINE };
+export const _test = { STOPS, SCALE, SCENES, sizeAt, fadeOut, BASES, FULL_NAME, PURINE };

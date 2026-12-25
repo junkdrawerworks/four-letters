@@ -907,6 +907,29 @@ await page.evaluate(() => {
 assert.equal(await page.evaluate(() => document.querySelector('#thread-zoom').getAttribute('aria-valuetext')),
   'The helix, 2.0 nm', 'the zoom slider at the stop the chapter opens on');
 
+// The zoom glides, so between two stops the size has to describe where it has got to. It used to snap to
+// the nearer stop: halfway between the chromosome and the tangle the card read "30 nm" over a half-faded
+// chromosome 47 times wider than that, in the one chapter whose whole premise is true scale. The number
+// now counts geometrically from one stop to the next — 1.4 µm and 30 nm meet at 205 nm — while the name
+// holds the nearer stop's, because the thing being drawn is still that thing.
+for (const [at, scale, name] of
+     [[3, '1.4 µm', 'A chromosome'], [3.5, '205 nm', 'The tangle'], [4, '30 nm', 'The tangle'],
+      [0.5, '9.2 mm', 'A cheek cell'], [6.5, '1.5 nm', 'One pair']]) {
+  await page.evaluate(v => {
+    const z = document.querySelector('#thread-zoom');
+    z.value = String(v);
+    z.dispatchEvent(new Event('input', { bubbles: true }));
+  }, at);
+  const said = await page.evaluate(() => ({
+    scale: document.querySelector('#thread-scale').textContent,
+    name: document.querySelector('#thread-name').textContent,
+    valuetext: document.querySelector('#thread-zoom').getAttribute('aria-valuetext'),
+  }));
+  assert.equal(said.scale, scale, `at zoom ${at} the drawing is labelled ${said.scale}, not ${scale}`);
+  assert.equal(said.name, name, `at zoom ${at} the drawing is named ${said.name}, not ${name}`);
+  assert.equal(said.valuetext, `${name}, ${scale}`, `at zoom ${at} the slider says "${said.valuetext}"`);
+}
+
 // Chapter 6's two controls set one number, and they gave it two different names: the box was "Shared DNA"
 // and the slider beside it "shared centimorgans".
 await page.goto(base + '#match-list');
