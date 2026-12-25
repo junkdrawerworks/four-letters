@@ -505,6 +505,44 @@ await page.emulateMedia({ reducedMotion: 'no-preference' });
 await page.waitForTimeout(250);
 assert.equal(await apart(), true, 'chapter 1 never started again after motion was turned back on');
 
+// The two helix buttons and the "drag to turn it" hint belong to the helix stop and nowhere else. The
+// chapter set `hidden` on them; `.helix-only { display: flex }` in this one shared stylesheet beat the
+// browser's own [hidden] rule, so at the first stop they stood under a drawing of a person offering to
+// unzip it, and at the last stop they showed and did nothing at all — the pair scene ignores the view
+// they change, so both presses left the canvas byte for byte the same.
+for (const stop of [0, 1, 2, 3, 4, 5, 6, 7]) {
+  await page.evaluate(v => {
+    const z = document.querySelector('#thread-zoom');
+    z.value = String(v);
+    z.dispatchEvent(new Event('input', { bubbles: true }));
+  }, stop);
+  const on = await page.evaluate(() => {
+    const el = document.querySelector('#thread-helix-controls');
+    return { seen: el.getBoundingClientRect().height > 0, display: getComputedStyle(el).display };
+  });
+  assert.equal(on.seen, stop === 6,
+    `at zoom stop ${stop} the helix controls are ${on.seen ? 'on' : 'off'} the screen (display: ${on.display})`);
+}
+// And the last stop really is one where they would do nothing: pressing either leaves the drawing alone.
+await page.evaluate(() => {
+  const z = document.querySelector('#thread-zoom');
+  z.value = '7';
+  z.dispatchEvent(new Event('input', { bubbles: true }));
+});
+await settle();
+const pairBefore = await page.evaluate(() => document.querySelector('#thread-canvas').toDataURL());
+await page.evaluate(() => {
+  document.querySelector('#thread-unzip').click();
+  document.querySelector('#thread-labels').click();
+});
+await settle();
+assert.equal(await page.evaluate(() => document.querySelector('#thread-canvas').toDataURL()), pairBefore,
+  'the pair scene now answers the helix controls, so hiding them there is the wrong call');
+await page.evaluate(() => {
+  document.querySelector('#thread-unzip').click();
+  document.querySelector('#thread-labels').click();
+});
+
 // Chapter 1's zoom is the whole of the chapter and the first thing in its tab order, and it announced "6":
 // with no aria-valuetext the browser reads the raw number out, so the eight scale names and the sizes the
 // chapter exists to teach were in the caption and nowhere in the control. What it says now is what the

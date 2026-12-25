@@ -142,7 +142,10 @@ export function mount(root) {
     for (const b of stopsEl.querySelectorAll('.stop')) {
       b.setAttribute('aria-current', String(Number(b.dataset.i) === i));
     }
-    helixControls.hidden = !(view.t > HELIX - 0.5);
+    // The window is closed at both ends. Below it there is no molecule to unzip or measure; above it the
+    // pair scene ignores the view these controls change, so both buttons were there and inert while the
+    // hint went on saying the drawing could be turned.
+    helixControls.hidden = !(view.t > HELIX - 0.5 && view.t < HELIX + 0.5);
   }
 
   function tick(now) {
