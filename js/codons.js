@@ -79,7 +79,15 @@ export function compare(beforeDna, afterDna) {
   }
   if (!sameLength) {
     const shift = (afterDna.length - beforeDna.length) % 3 !== 0;
-    return { kind: shift ? 'frameshift' : 'inframe', at: firstDiff, before, after };
+    if (shift) return { kind: 'frameshift', at: firstDiff, before, after };
+    // The frame survived — but a whole number of codons can still read a stop into the join, and then the
+    // protein ends there whatever the frame is doing. Putting three letters in at letter 29 of the bench's
+    // gene does exactly that: twenty-one codons, ten amino acids and a stop.
+    const expected = before.length + (afterDna.length - beforeDna.length) / 3;
+    if (after.length < expected && after[after.length - 1] === '*') {
+      return { kind: 'nonsense', at: firstDiff, before, after };
+    }
+    return { kind: 'inframe', at: firstDiff, before, after };
   }
   if (after[firstDiff] === '*') return { kind: 'nonsense', at: firstDiff, before, after };
   if (before[firstDiff] === '*') return { kind: 'stop-lost', at: firstDiff, before, after };

@@ -5,6 +5,32 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SCP, GROUPING, REPORTING_FLOOR, consistentWith, groupsIn } from '../js/shared-cm.js';
+import { compare } from '../js/codons.js';
+import { HBB } from '../js/genes.js';
+
+// The bench in chapter 2: the reader can delete the letter under the cursor and insert an A before it, as
+// many times as they like, so these are the sequences compare() actually has to answer for.
+const GENE = HBB.cds;
+const del = (i, k) => GENE.slice(0, i) + GENE.slice(i + k);
+const ins = (i, k) => GENE.slice(0, i) + 'A'.repeat(k) + GENE.slice(i);
+
+test('a whole number of codons that reads a stop into the join is reported as a stop', () => {
+  // The frame surviving is not the whole story: three letters put in at letter 29 of the bench's gene leave
+  // twenty-one codons and a protein of ten, because a stop turns up at the join. compare() called that
+  // 'inframe', and chapter 2 then said one amino acid was missing over a strip that had lost half of them.
+  const stopped = compare(GENE, ins(28, 3));
+  assert.equal(stopped.after.join(''), 'MVHLTPEEK*');
+  assert.equal(stopped.kind, 'nonsense', 'a stop in the join is a stop, whatever the frame did');
+  assert.equal(stopped.at, 9, 'and it arrived at protein position 10');
+
+  // Deleting six letters at 46 does the same thing, from the other direction.
+  assert.equal(compare(GENE, del(46, 6)).kind, 'nonsense');
+
+  // An in-frame edit that does not reach a stop is still in frame.
+  assert.equal(compare(GENE, ins(5, 3)).kind, 'inframe');
+  assert.equal(compare(GENE, del(5, 6)).kind, 'inframe');
+  assert.equal(compare(GENE, del(GENE.length - 3, 3)).kind, 'inframe');
+});
 
 test('nothing shared is not a match list', () => {
   // Chapter 6's box and slider both go down to 0, and twenty-six rows of the Shared cM Project record a
