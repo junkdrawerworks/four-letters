@@ -441,6 +441,7 @@ for (const [id, sel] of [
   ['a-face', '[data-tr="hair"]'], ['a-face', '#hl'],
   ['a-hair', '[data-i="gum"]'], ['a-hair', '[data-t="0"]'], ['a-hair', '[data-l="0"]'],
   ['your-own', '[data-t="wgs"]'], ['your-own', '[data-k="4"]'],
+  ['not-just-us', '.opt'],
 ]) {
   await page.click(`a[href="#${id}"]`);
   await page.waitForFunction(([i, s]) => document.getElementById('stage').dataset.chapter === i
@@ -665,6 +666,31 @@ const named = await page.evaluate(() => {
 });
 assert.equal(named.slider, named.box,
   `chapter 6 calls the same number "${named.box}" and "${named.slider}"`);
+
+// Chapter 4's quiz put "You" on the left in every question of every run: all seven pairs in the data have
+// humans as `a` and the quiz drew ['a', 'b'] every time. Five of the seven answers are the other species,
+// so pressing the right-hand button straight through scored 5 out of 7, in a quiz whose whole lesson is
+// that the answer is not the one that feels right. Each question's sides are now thrown separately.
+let onLeft = 0, onRight = 0;
+for (let run = 0; run < 10; run++) {
+  await page.click('a[href="#thread"]');
+  await page.waitForFunction(() => document.getElementById('stage').dataset.chapter === 'thread');
+  await page.click('a[href="#not-just-us"]');
+  await page.waitForSelector('.opt');
+  for (let q = 0; q < 7; q++) {
+    const names = await page.evaluate(() =>
+      [...document.querySelectorAll('.opt .optname')].map(n => n.textContent.trim()));
+    assert.equal(names.length, 2, `question ${q + 1} offers ${names.length} answers`);
+    assert.ok(names.includes('You'), `question ${q + 1} does not offer "You": ${names.join(' / ')}`);
+    if (names[0] === 'You') onLeft++; else onRight++;
+    await page.click('.opt');
+    await page.click('#next');
+  }
+}
+assert.ok(onLeft > 0 && onRight > 0,
+  `over ${onLeft + onRight} questions "You" was on the left ${onLeft} times and on the right ${onRight}`);
+assert.ok(Math.min(onLeft, onRight) / (onLeft + onRight) > 0.25,
+  `the sides are thrown ${onLeft} left to ${onRight} right, which is not a coin`);
 
 // Chapter 8's plot is 194 marks, one per person, and the 33 people with intermediate eyes are a subset of
 // the 39 called wrong, so with the highlight on they are drawn over 33 of them — leaving six grey squares

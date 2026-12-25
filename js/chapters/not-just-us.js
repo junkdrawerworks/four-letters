@@ -19,8 +19,12 @@ let at = 0;
 let right = 0;
 let answered = null;
 
+// The questions in a new order, and which way round each one's two buttons go. Every pair in the data has
+// humans as `a`, and the quiz used to draw them in that order every time: "You" was always the left-hand
+// button, and since five of the seven answers are the other species, pressing the right-hand one all the
+// way through scored 5 out of 7 — in a quiz whose whole lesson is that the answer is not the obvious one.
 const shuffled = () => {
-  const a = PAIRS.map((_, i) => i);
+  const a = PAIRS.map((_, i) => ({ i, flip: Math.random() < 0.5 }));
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [a[i], a[j]] = [a[j], a[i]];
@@ -165,7 +169,11 @@ export function mount(root) {
 
   const quiz = root.querySelector('#quiz');
 
-  const drawQuiz = () => {
+  // `keep` names the control to put focus back on after the redraw. The quiz replaces its own markup on
+  // every press, so the element the reader pressed is gone by the time the press has finished, and focus
+  // lands on the body: without this, answering a question sent a keyboard reader back to the top of the
+  // page, seven times in a row.
+  const drawQuiz = (keep = null) => {
     if (at >= order.length) {
       quiz.innerHTML = `
         <p class="qsay"><b>${right} out of ${order.length}.</b>
@@ -188,17 +196,21 @@ export function mount(root) {
         at = 0;
         right = 0;
         answered = null;
-        drawQuiz();
+        drawQuiz('.opt');
       });
+      if (keep) quiz.querySelector('#again').focus();
       return;
     }
-    const p = PAIRS[order[at]];
+    const p = PAIRS[order[at].i];
     const bigger = p.a.size > p.b.size ? 'a' : 'b';
+    // `answered` holds the key, not the side, so which way round the two buttons go changes nothing else.
+    // They are marked aria-disabled rather than disabled: a disabled button cannot hold focus, so every
+    // answer threw a reader working by keyboard back to the top of the page.
     quiz.innerHTML = `
       <p class="qcount">Question ${at + 1} of ${order.length}</p>
       <div class="guess">
-        ${['a', 'b'].map(k => `
-          <button class="opt" type="button" data-k="${k}" ${answered ? 'disabled' : ''}
+        ${(order[at].flip ? ['b', 'a'] : ['a', 'b']).map(k => `
+          <button class="opt" type="button" data-k="${k}" ${answered ? 'aria-disabled="true"' : ''}
             aria-pressed="${answered === k}">
             <span class="optname">${p[k].name}</span>
             ${answered ? `<span class="optsize">${size(p[k].size)}</span>` : ''}
@@ -216,17 +228,19 @@ export function mount(root) {
       quiz.querySelector('#next').addEventListener('click', () => {
         at += 1;
         answered = null;
-        drawQuiz();
+        drawQuiz('.opt');
       });
     } else {
       for (const b of quiz.querySelectorAll('.opt')) {
         b.addEventListener('click', () => {
+          if (answered) return;        // aria-disabled still takes clicks; this is what ignores them
           answered = b.dataset.k;
           if (answered === bigger) right += 1;
-          drawQuiz();
+          drawQuiz(`.opt[data-k="${answered}"]`);
         });
       }
     }
+    if (keep) (quiz.querySelector(keep) ?? quiz.querySelector('.opt'))?.focus();
   };
 
   drawQuiz();
