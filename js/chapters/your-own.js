@@ -168,6 +168,8 @@ export function mount(el) {
         everywhere.</p>
       <p class="read">And the thing that is almost never said in the advertisement: you cannot choose to
         receive only the pleasant version. The match list is the product.</p>
+      <p class="read small">If a line in this chapter is about you rather than about a survey, the people
+        who do this for a living are genetic counsellors.</p>
       ${cite('guerrini-2022', 'yougov-2025')}
     </section>
 
