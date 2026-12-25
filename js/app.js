@@ -2,7 +2,7 @@
 // fetched when you open it. The hash is the address of a chapter, so any chapter can be linked to or
 // shared; an instrument inside a chapter may add its own setting after a slash (see js/address.js).
 
-import { parseHash, openedAt, currentHash, readSetting } from './address.js';
+import { parseHash, openedAt, currentHash, readSetting, mounted } from './address.js';
 
 const CHAPTERS = [
   { id: 'thread', n: '1', title: 'The thread', load: () => import('./chapters/thread.js') },
@@ -73,7 +73,12 @@ async function show(chapter, { focus = false, setting = '' } = {}) {
     // `current` keeps naming this chapter, because the address bar still does and the hashchange handler
     // below puts that address back when a fragment names no chapter. Try again clears it for the length
     // of the call instead, so show() does not take its "already on screen" exit and do nothing.
-    stage.querySelector('#retry').addEventListener('click', () => { current = null; show(chapter, { focus: true }); });
+    // The address still names what the reader asked for, setting and all, so Try again asks for the same
+    // thing again: a link to one piece of evidence that failed to load used to come back on the default.
+    stage.querySelector('#retry').addEventListener('click', () => {
+      current = null;
+      show(chapter, { focus: true, setting: settingIn(location.hash) });
+    });
     return;
   }
   if (current !== chapter.id) return;  // someone moved on while it was loading
@@ -81,6 +86,9 @@ async function show(chapter, { focus = false, setting = '' } = {}) {
   // Both are honoured, so a chapter's listeners and timers go when the reader leaves it.
   const bye = mod.mount(stage);
   leave = typeof bye === 'function' ? bye : (typeof mod.leave === 'function' ? mod.leave : null);
+  // The chapter has had its say about what the address carried. Seven of the nine have no setting and
+  // never look, so anything after their name goes, the way an unrecognised one does in the other two.
+  mounted();
   if (focus) {
     // A chapter opened from the rail is a new page, so it starts at its top. The rail is sticky and the
     // reader's place in the last chapter is not kept (Back doesn't restore it either), so without this a

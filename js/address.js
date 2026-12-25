@@ -15,6 +15,7 @@
 let chapter = '';   // the chapter on screen, as the router last set it
 let setting = '';   // the part after it: the instrument's own setting, or '' for none
 let pending = 0;    // the coalescing timer, see writeSetting()
+let asked = false;  // did the chapter on screen ask what the address carried? see mounted()
 
 // Split a fragment into the chapter's name and whatever the instrument put after it. A trailing slash and
 // a capital letter are how an address gets mistyped or retyped, so the name is read through both; the
@@ -38,11 +39,18 @@ export function openedAt(name, carried) {
   if (pending) { clearTimeout(pending); pending = 0; }
   chapter = name;
   setting = carried ?? '';
+  asked = false;
 }
 
 // What the address was opened with, for an instrument to read once as it mounts. An instrument that does
 // not recognise it says so by writing its own setting, or '' to take it off.
-export const readSetting = () => setting;
+export const readSetting = () => { asked = true; return setting; };
+
+// Called by the router once the chapter is up. Seven of the nine have no setting and never ask what the
+// address carried, so anything after their name is junk — mistyped, or mangled in a message — and goes the
+// same way a setting an instrument does not recognise goes. Without this "#thread/zzz" stayed in the bar
+// to be re-shared still wrong, which is what the router read a hash through in the first place.
+export function mounted() { if (!asked) writeSetting(''); }
 
 // An instrument's current setting. The same value twice writes nothing, and '' clears the setting.
 export function writeSetting(value) {

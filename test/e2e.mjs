@@ -849,6 +849,36 @@ assert.equal(await page.evaluate(() => location.hash), '#thread',
       && document.querySelector('#stage h2'), id);
     assert.equal(await hash(), '#' + id, `chapter ${id} put something after its own name in the address`);
   }
+
+  // Nor do they keep one that arrives. The router used to read "#thread/zzz" as naming no chapter at all
+  // and put "#thread" back in the bar; once the part after the slash became a chapter's own business, a
+  // chapter that has no settings had nothing to say about it and the junk stayed there to be re-shared.
+  for (const [at, want] of [['#thread/zzz', '#thread'], ['#reading/9/9', '#reading']]) {
+    await open(at, '#stage h2');
+    await until(async () => await hash() === want, 5000,
+      `${at} left what came after the chapter's name in the bar`);
+    assert.equal(await page.evaluate(() => document.getElementById('stage').dataset.chapter),
+      want.slice(1), `${at} did not open the chapter it names`);
+  }
+
+  // A chapter that does not load offers Try again. The address still names what the reader asked for, so
+  // the second go has to ask for the same thing: it used to come back on the chapter's own default and
+  // take the thing the link named out of the bar on the way.
+  {
+    const cold = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+    const p = await cold.newPage();
+    await p.route('**/js/chapters/a-hair.js', r => r.abort());
+    await p.goto(base + '#a-hair/petrous');
+    await p.waitForSelector('#retry');
+    await p.unroute('**/js/chapters/a-hair.js');
+    await p.click('#retry');
+    await p.waitForSelector('.evcard h4');
+    assert.equal(await p.$eval('[data-i="petrous"]', e => e.getAttribute('aria-pressed')), 'true',
+      'Try again opened the chapter on its own default, not on the thing the link named');
+    assert.equal(await p.evaluate(() => location.hash), '#a-hair/petrous',
+      'Try again took the thing the link named out of the address');
+    await cold.close();
+  }
 }
 
 // Leaving a chapter has to stop it. Five of the nine export a named leave(); the shell only ever used the
