@@ -458,7 +458,7 @@ button, select, input {
 .verdict { padding: 18px; }
 .verdict h3 { margin: 0 0 .4em; font-size: 20px; }
 .verdict p { margin: 0; color: var(--ink-2); }
-.kind-unchanged, .kind-silent { color: var(--ink-2); }
+.kind-unchanged, .kind-silent, .kind-nothing-left { color: var(--ink-2); }
 .kind-missense, .kind-inframe { color: var(--warn); }
 .kind-nonsense, .kind-frameshift, .kind-start-lost, .kind-stop-lost { color: var(--T); }
 

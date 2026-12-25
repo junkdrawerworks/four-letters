@@ -123,14 +123,16 @@ export function mount(root) {
 
   function verdict(result) {
     const { at, before, after } = result;
-    // compare() is right that identical in means silent out, but "the letters are different" is not true
-    // of the gene nobody has touched yet, which is the first card a reader sees and the one "Put the gene
-    // back" returns to. That state gets its own words here, and the silent copy is kept for a real
-    // synonymous change, where it is exactly right.
-    const kind = seq === original && noteOverride === null ? 'unchanged' : result.kind;
+    // Two states compare() has no name for, because they are about the bench rather than the change.
+    // Untouched: compare() is right that identical in means silent out, but "the letters are different"
+    // is not true of a gene nobody has changed. Nothing left: below one codon there is nothing to
+    // translate at all, whatever compare() made of the lengths.
+    const kind = seq.length < 3 ? 'nothing-left'
+      : seq === original && noteOverride === null ? 'unchanged' : result.kind;
     const was = before[at], now = after[at];
     const name = aa => (AMINO[aa] ? AMINO[aa].name : 'nothing');
     const head = {
+      'nothing-left': 'Nothing left to read',
       unchanged: 'The gene as it is',
       silent: 'Nothing changed',
       missense: 'One amino acid swapped',
@@ -142,6 +144,11 @@ export function mount(root) {
     }[kind] ?? 'Changed';
 
     const body = {
+      'nothing-left': seq.length === 0
+        ? `The bench is empty. There is no message here for a ribosome to pick up, and no letter left to
+           tap: press Put the gene back to start again.`
+        : `The code is read in threes and there ${seq.length === 1 ? 'is one letter' : 'are two letters'}
+           left, so there is not a single whole codon to translate. Press Put the gene back to start again.`,
       unchanged: `Twenty codons of real ${HBB.gene}, untouched. The beads below are the protein a cell would
                   build from them. Tap any letter to change it, or try one of the ready-made changes.`,
       silent: `The letters are different but the protein is identical. Most amino acids have more than one
@@ -152,8 +159,11 @@ export function mount(root) {
                it has to do there.`,
       nonsense: `A stop codon arrived at position ${at + 1}, so the ribosome lets go there. What comes off is a
                  fragment, and the cell usually destroys it rather than using it.`,
-      frameshift: `From position ${at + 1} on, every codon is read three letters out of step. The rest is a
-                   different protein, and it almost always runs into a stop before long.`,
+      frameshift: at < 0
+        ? `What went was at the end, past the last whole codon the ribosome could read, so nothing in the
+           protein above it changed — there is simply less of it. The frame is broken from there on.`
+        : `From position ${at + 1} on, every codon is read three letters out of step. The rest is a
+           different protein, and it almost always runs into a stop before long.`,
       inframe: `Three letters went, so the reading frame survived and only one amino acid is missing. Proteins
                 often live through this, which is why in-frame deletions behave so differently from frameshifts.`,
       'start-lost': `The first codon is no longer ATG, so there is nothing here to start at.`,
@@ -165,17 +175,19 @@ export function mount(root) {
       return `<span class="bead c-${info.class}${i === at ? ' at' : ''}" title="${info.name}">${aa}</span>`;
     }).join('');
 
+    // No chain and no colour key when there is no protein to colour.
     return `
       <h3 class="kind kind-${kind}">${head}</h3>
       <p>${noteOverride ?? body}</p>
-      <div class="chain" aria-label="The protein the cell would build">${beads}</div>
-      <p class="legend">
-        <span class="key c-oily"></span> oily
-        <span class="key c-watery"></span> water-loving
-        <span class="key c-negative"></span> negative
-        <span class="key c-positive"></span> positive
-        <span class="key c-stop"></span> stop
-      </p>
+      ${after.length === 0 ? '' : `
+        <div class="chain" aria-label="The protein the cell would build">${beads}</div>
+        <p class="legend">
+          <span class="key c-oily"></span> oily
+          <span class="key c-watery"></span> water-loving
+          <span class="key c-negative"></span> negative
+          <span class="key c-positive"></span> positive
+          <span class="key c-stop"></span> stop
+        </p>`}
     `;
   }
 
@@ -193,7 +205,9 @@ export function mount(root) {
       seq = seq.slice(0, selected) + set.dataset.set + seq.slice(selected + 1);
     } else if (act?.dataset.act === 'delete') {
       seq = seq.slice(0, selected) + seq.slice(selected + 1);
-      selected = Math.min(selected, seq.length - 1);
+      // Nothing left to select once the last letter goes: Math.min would hand back -1, and the editor
+      // then printed "Letter 0" and "pairs with undefined".
+      selected = seq.length === 0 ? null : Math.min(selected, seq.length - 1);
     } else if (act?.dataset.act === 'insert') {
       seq = seq.slice(0, selected) + 'A' + seq.slice(selected);
     } else return;

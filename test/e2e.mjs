@@ -148,6 +148,21 @@ await page.click('.letter[data-set="C"]');
 assert.match(await page.textContent('#verdict h3'), /The start is gone/, 'breaking ATG was not noticed');
 await page.click('#reset');
 
+// And the bench can be emptied: taking out all sixty letters printed "Letter 0" and "pairs with
+// undefined" in the editor, under a verdict about one amino acid going missing.
+await page.click('#strip .base[data-i="0"]');
+await page.evaluate(() => { for (let i = 0; i < 60; i++) document.querySelector('[data-act="delete"]')?.click(); });
+{
+  const said = (await page.textContent('#stage')).replace(/\s+/g, ' ');
+  assert.equal(await page.$$eval('#strip .base', els => els.length), 0, 'the bench did not empty');
+  assert.doesNotMatch(said, /undefined/, 'the empty bench prints undefined');
+  assert.doesNotMatch(said, /Letter 0\b/, 'the empty bench prints Letter 0');
+  assert.match(await page.textContent('#verdict h3'), /Nothing left to read/,
+    'an empty bench is still judged as a change to a gene');
+}
+await page.click('#reset');
+assert.equal(await protein(), 'MVHLTPEEKSAVTALWGKVN', 'Put the gene back did not put the gene back');
+
 // Every chapter opens, none of them leaves an error behind, and none of them runs off the side of a phone —
 // at the narrowest width phones come in as well as a common one.
 for (const width of [390, 320]) {
