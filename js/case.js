@@ -38,9 +38,10 @@ export const DATABASES = [
     // "In spring 2020 about 3% of users had" went: one honest attempt found no such figure. The published
     // ones are both 2019, when the policy changed — under 1% of US customers in the first week, and under
     // 2% a few months later on the company's own president's account — and neither is spring 2020 and
-    // neither is 3%. The note keeps the structural point, which needs no number.
+    // neither is 3%. The note keeps the structural point, which needs no number: how many people changed
+    // the setting is the thing nobody can cite, so the note says what the default does and stops there.
     note: `Opt-OUT, not opt-in: accounts are matchable unless the account holder went and turned it off,
-           and a setting almost nobody changes is a setting almost nobody changes.`,
+           so the default decides for everyone who never goes looking for the setting.`,
   },
   {
     name: 'Ancestry',
