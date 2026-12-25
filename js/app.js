@@ -80,6 +80,19 @@ async function show(chapter, { focus = false } = {}) {
   }
 }
 
+// Tapping the chapter you are already on did nothing at all: the address is the same, so no hashchange
+// fires, and show() would take its "already on screen" exit anyway. Six of the nine chapters are five to
+// nine and a half screens tall at 390x844 and the rail is the only control that is always reachable, so
+// the tap that every phone tab bar answers by going back to the top of the section answered with nothing.
+// It lands where a chapter opened from the rail lands, which is the top of it, with the focus on <main>.
+rail.addEventListener('click', e => {
+  const a = e.target.closest('a[data-id]');
+  if (!a || a.dataset.id !== current) return;
+  e.preventDefault();
+  scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  document.getElementById('main').focus({ preventScroll: true });
+});
+
 addEventListener('hashchange', () => {
   const chapter = chapterFor(location.hash);
   // A fragment that names no chapter — the skip link jumping to <main>, or a mistyped address — leaves the

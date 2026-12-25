@@ -442,6 +442,30 @@ assert.equal(await page.evaluate(() => document.activeElement.id), 'main',
 assert.equal(await page.evaluate(() => location.hash), '#a-hair',
   'the skip link left its own target in the address bar');
 
+// Tapping the chapter you are already on in the bar used to do nothing: the address does not change, so no
+// hashchange fires, and show() takes its "already on screen" exit anyway. Six of the nine chapters are five
+// to nine and a half screens tall at 390x844 and the bar is the only control always within reach. Driven
+// with a real touchscreen tap, because a driver click scrolls the target into view on its own and would
+// pass whatever the page did.
+for (const id of ['match-list', 'your-own']) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.click(`a[href="#${id}"]`);
+  await page.waitForFunction(i => document.getElementById('stage').dataset.chapter === i, id);
+  await page.evaluate(() => scrollTo({ top: 3000, behavior: 'instant' }));
+  await until(async () => (await page.evaluate(() => scrollY)) > 2000, 5000, `${id} is not tall enough to test this`);
+  const at = await page.evaluate(i => {
+    const r = document.querySelector(`#rail a[data-id="${i}"]`).getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }, id);
+  await page.touchscreen.tap(at.x, at.y);
+  await until(async () => (await page.evaluate(() => scrollY)) === 0, 8000,
+    `tapping ${id} in the bar while already in ${id} did not go back to the top of it`);
+  assert.equal(await page.evaluate(() => location.hash), '#' + id,
+    `tapping the current chapter in the bar changed the address`);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'main',
+    `tapping the current chapter in the bar did not put focus on the chapter`);
+}
+
 // An address that names no chapter opens chapter 1, which is the right thing to show — but the bar kept the
 // junk, so a mistyped link was re-shared still broken. A capital letter or a trailing slash is read through.
 await page.goto(base + '#A-Face');
