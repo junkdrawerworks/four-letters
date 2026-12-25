@@ -187,10 +187,6 @@ export const SOURCES = {
     what: '23andMe privacy statement — what is kept after an account is deleted, and what research already done cannot be undone',
     url: 'https://www.23andme.org/legal/privacy/full-version/',
   },
-  'yougov-2025': {
-    what: 'YouGov, “What Americans think about at-home DNA tests”, poll of 1,164 US adults, 3–9 January 2025',
-    url: 'https://yougov.com/en-us/articles/51527-what-americans-think-about-home-dna-tests-poll',
-  },
   'ddp-2025': {
     what: 'DNA Doe Project, 2025 annual report — 19 identifications, an average of 27 years unidentified',
     url: 'https://dnadoeproject.org/wp-content/uploads/2026/09/2025-DNA-Doe-Project-Annual-Report-4.pdf',
