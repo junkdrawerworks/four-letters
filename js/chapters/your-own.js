@@ -10,7 +10,6 @@ let kids = 2;
 let root = null;
 let canvas = null;
 
-
 const share = bp => {
   const p = (bp / GENOME_BP) * 100;
   if (p >= 10) return `${p.toFixed(0)}%`;
