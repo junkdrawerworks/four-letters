@@ -213,6 +213,12 @@ export function mount(root) {
   function renderA() {
     const colourOf = s => (s.copy === 0 ? 'var(--side-a)' : 'var(--side-b)');
     const width = egg.map[0].cm;
+    // One line for a reader being read to: the bars themselves are twenty-two empty boxes with a number
+    // beside each, and the figures that follow are in the sentence under them.
+    $('gam').setAttribute('role', 'img');
+    $('gam').setAttribute('aria-label', 'The 22 numbered chromosomes as bars, longest first, each cut into '
+      + "stretches: plain for what came from this parent's mother, hatched for their father. The counts "
+      + 'are in the sentence below.');
     $('gam').innerHTML = `<div class="karyo">${egg.cells.map(c => `
       <div class="chrow"><span class="chrn">${c.chr}</span>
         ${bar(c.cm, c.segments, colourOf, width, 'transparent', s => s.copy === 1)}</div>`).join('')}</div>`;
@@ -240,6 +246,10 @@ export function mount(root) {
 
   function renderB() {
     const width = MAP[0].cm;
+    $('sib').setAttribute('role', 'img');
+    $('sib').setAttribute('aria-label', 'The 22 numbered chromosomes as bars, longest first, with the '
+      + 'stretches these two siblings were handed by the same grandparent marked along them. The figures '
+      + 'are in the sentence below.');
     $('sib').innerHTML = `<div class="karyo">${pair.perChr.map(c => `
       <div class="chrow"><span class="chrn">${c.chr}</span>
         ${bar(c.cm, c.shared, () => 'var(--match)', width, 'var(--grid)')}</div>`).join('')}</div>`;

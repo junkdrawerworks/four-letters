@@ -1155,9 +1155,14 @@ for (const width of [390, 1280]) {
         };
       }),
     })));
+    // Only the heading row's own cells, and only what each one calls its column: the AUC heading carries
+    // "0.5 is a coin toss" under the name, and the first heading now holds a name for a reader being read
+    // to, so neither the whole text of a heading nor every span inside the row is the thing to compare.
     const headShown = await page.evaluate(() => {
       const h = document.querySelector('.phead');
-      return h.getBoundingClientRect().height > 0 ? [...h.querySelectorAll('span')].map(s => s.textContent.trim()) : null;
+      return h.getBoundingClientRect().height > 0
+        ? [...h.querySelectorAll(':scope > span')].map(s => s.firstChild?.textContent.trim() ?? '')
+        : null;
     });
     assert.ok(board.length >= 2, `${trait} draws ${board.length} rows`);
     for (const row of board) {
@@ -1312,6 +1317,106 @@ await page.waitForSelector('#read-c');
   }
   const said = (await page.textContent('.stepbody')).replace(/\s+/g, ' ');
   assert.match(said, /two clusters, A and B,/, 'nothing on the page says what the letters on the dots mean');
+}
+
+// Chapter 4's seventeen species and chapter 8's accuracy board look like tables and read like tables,
+// and underneath they were unlabelled boxes: a reader being read to was handed "Chimpanzee, another ape,
+// 91.4%, 93.3%" with nothing tying either number to the question it answers, and chapter 8's card tells
+// the reader to "read the middle row again", which cannot be done without rows. Chapter 5's relationship
+// table was already built properly and these two now match it. Read out of the accessibility tree the
+// browser really builds, because a CSS grid takes a real table's own roles away and these carry theirs.
+{
+  await page.setViewportSize({ width: 1280, height: 844 });
+  const cdp = await page.context().newCDPSession(page);
+  const axOf = async id => {
+    await page.goto(base + '#' + id);
+    await page.waitForSelector('#stage .card');
+    await settle();
+    const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+    const seen = { table: [], columnheader: [], rowheader: [], image: [], cell: 0, row: 0 };
+    for (const n of nodes) {
+      const r = n.role?.value;
+      if (r === 'cell' || r === 'row') seen[r] += 1;
+      else if (Array.isArray(seen[r])) seen[r].push(n.name?.value ?? '');
+    }
+    return seen;
+  };
+
+  const four = await axOf('not-just-us');
+  assert.ok(four.table.includes('Seventeen species, each against both measures'),
+    `chapter 4's species comparison is not a table: ${JSON.stringify(four.table)}`);
+  assert.deepEqual(four.columnheader,
+    ['Species', 'How much of your genome lines up with theirs', 'How many of your genes have a counterpart'],
+    'chapter 4 does not name its two columns, which is the whole lesson of the chapter');
+  assert.equal(four.rowheader.length, 17, `chapter 4 gives ${four.rowheader.length} species a row heading`);
+  assert.match(four.rowheader[0], /^Chimpanzee/);
+  assert.equal(four.cell, 34, `chapter 4 has ${four.cell} cells, not two for each of seventeen species`);
+
+  const eight = await axOf('a-face');
+  assert.ok(eight.table.some(t => t.startsWith('Eye colour')),
+    `chapter 8's board is not a table: ${JSON.stringify(eight.table)}`);
+  assert.equal(eight.columnheader.length, 3, 'chapter 8 does not name its columns');
+  assert.deepEqual(eight.rowheader, ['Blue', 'Intermediate', 'Brown'],
+    'chapter 8 has no row headings, so "the middle row" still cannot be read again');
+  assert.equal(eight.cell, 6);
+  assert.ok(eight.image.some(l => /194 marks/.test(l)),
+    'chapter 8\u2019s 194 marks are still a box with no words in it');
+
+  const five = await axOf('half-of-each');
+  assert.equal(five.image.filter(l => /22 numbered chromosomes/.test(l)).length, 2,
+    'chapter 5\u2019s two sets of chromosome bars do not both say what they are');
+
+  // On a phone the heading row cannot line up with a row that has stacked, so it is off and each bar says
+  // what it is for itself. Whichever way round, nothing is left unnamed.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(base + '#a-face');
+  await page.waitForSelector('.pboard');
+  await settle();
+  const said = await page.$$eval('.prow .pbar', els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
+  for (const cell of said) {
+    assert.match(cell, /Ranks pairs right|Finds the people who have it/,
+      `on a phone a bar in chapter 8's board names no column: "${cell}"`);
+  }
+  await page.setViewportSize({ width: 1280, height: 844 });
+}
+
+// Windows High Contrast, and every other forced-colours mode: the browser throws away the colours the
+// page sets and paints everything in four or five system ones. Chapter 5's twenty-two chromosomes came
+// out as blank paper, all 194 of chapter 8's marks vanished and chapter 4's seventeen bars went from
+// under their own numbers, because nothing in the stylesheet said which of its colours are the drawing.
+{
+  const hc = await browser.newContext({ viewport: { width: 1280, height: 900 }, forcedColors: 'active' });
+  const hcPage = await hc.newPage();
+  try {
+    await hcPage.goto(base + '#not-just-us');
+    await hcPage.waitForSelector('.spfill');
+    const four = await hcPage.evaluate(() => {
+      const bg = sel => getComputedStyle(document.querySelector(sel)).backgroundColor;
+      return { aligns: bg('.spfill.a'), genes: bg('.spfill.g'), track: bg('.sptrack'),
+        prose: getComputedStyle(document.querySelector('.read')).forcedColorAdjust };
+    });
+    assert.notEqual(four.aligns, four.genes,
+      `in forced colours chapter 4 paints both measures ${four.aligns}`);
+    assert.notEqual(four.aligns, four.track,
+      'in forced colours chapter 4 paints a bar the colour of the track it sits in');
+    assert.equal(four.prose, 'auto', 'the prose should take the system colours, which is the point of the mode');
+
+    await hcPage.goto(base + '#half-of-each');
+    await hcPage.waitForSelector('#gam .chrbar');
+    const five = await hcPage.evaluate(() => getComputedStyle(document.querySelector('#gam .chrbar')).backgroundImage);
+    assert.match(five, /linear-gradient/, 'in forced colours a chromosome is drawn as nothing at all');
+
+    await hcPage.goto(base + '#a-face');
+    await hcPage.waitForSelector('.person');
+    const eight = await hcPage.evaluate(() => {
+      const bg = sel => getComputedStyle(document.querySelector(sel)).backgroundColor;
+      return { right: bg('.person.right'), wrong: bg('.person.wrong'), fill: bg('.pfill.auc'), track: bg('.ptrack') };
+    });
+    assert.notEqual(eight.right, eight.wrong, 'in forced colours a right call and a wrong one are the same mark');
+    assert.notEqual(eight.fill, eight.track, 'in forced colours chapter 8 fills a track with the track');
+  } finally {
+    await hc.close();
+  }
 }
 
 // Chapter 6 says "Nothing below is real" once, at the top of the case, and the stepper then redraws in

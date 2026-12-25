@@ -33,21 +33,27 @@ function drawBoard() {
   // row stacks — so the name is printed above the bar there; on a wider screen the heading row says it and
   // the name is only read out, which is the one place it was missing before either way.
   el.innerHTML = `
-    <div class="pboard">
-      <div class="phead" aria-hidden="true">
-        <span></span>
-        <span>${COL.auc}<small>${COIN}</small></span>
-        <span>${COL.sens}</span>
+    <!-- The board looks like a table and reads like one, and underneath it was a stack of unlabelled
+         boxes: the card tells the reader to "read the middle row again", which cannot be done without
+         rows. The roles make it the table it looks like, and the heading row is no longer hidden from a
+         reader being read to, because it is now the thing that names each column. The roles go on the
+         boxes rather than on a <table> element because the layout is a CSS grid that stacks each row on a
+         phone, and a grid display takes a real table's own roles away again. -->
+    <div class="pboard" role="table" aria-label="${t.name}, category by category">
+      <div class="phead" role="row">
+        <span role="columnheader"><span class="visually-hidden">Category</span></span>
+        <span role="columnheader">${COL.auc}<small>${COIN}</small></span>
+        <span role="columnheader">${COL.sens}</span>
       </div>
       ${t.rows.map((r, i) => `
-        <div class="prow pv-${r.verdict}">
-          <span class="pcat">${r.cat}</span>
-          <span class="pbar pauc">
+        <div class="prow pv-${r.verdict}" role="row">
+          <span class="pcat" role="rowheader">${r.cat}</span>
+          <span class="pbar pauc" role="cell">
             <small class="pwhat">${COL.auc}${i === 0 ? ` — ${COIN}` : ''}</small>
             <span class="ptrack"><b class="pfill auc" style="--w:${(r.auc * 100).toFixed(0)}%"></b><i class="pmid"></i></span>
             <em>${r.auc.toFixed(2)}</em>
           </span>
-          <span class="pbar psens">
+          <span class="pbar psens" role="cell">
             <small class="pwhat">${COL.sens}</small>
             <span class="ptrack"><b class="pfill sens" style="--w:${(r.sens * 100).toFixed(0)}%"></b></span>
             <em>${pct(r.sens)}</em>
@@ -71,7 +77,9 @@ function drawPeople() {
     else marks.push('right');
   }
   el.innerHTML = `
-    <div class="people">${marks.map(m => `<i class="person ${m}"></i>`).join('')}</div>
+    <div class="people" role="img" aria-label="${n} marks, one for each person in the test set, coloured by
+      whether their eye colour was called correctly. The counts are in the key under it.">${
+  marks.map(m => `<i class="person ${m}"></i>`).join('')}</div>
     <div class="plegend">
       <span><i class="person right"></i> called correctly — ${eye.right} of ${n}</span>
       ${showInter

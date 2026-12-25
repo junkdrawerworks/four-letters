@@ -1135,12 +1135,9 @@ h4.lim:first-of-type { margin-top: 14px; }
    the card exists for reads 0.74 as three-quarters full. The tick stands a little proud of the track at
    both ends, so that it is read against the card rather than lost in whichever bar is behind it. */
 .pmid { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--ink-3); }
-/* Each bar's column name. Off the screen on a wide one, where the heading row says it, but still read
-   out: the numbers sat beside their bars with nothing naming them. */
-.pwhat {
-  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
-  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
-}
+/* Each bar's column name, for the width at which the heading row cannot be shown. On a wide screen the
+   heading row is there and is a real column heading, so this would only say the same thing twice. */
+.pwhat { display: none; }
 .pfill.auc { background: var(--side-a); }
 .pfill.sens { background: var(--side-b); }
 .pbar em { font: 400 13px/1 'Plex Mono', ui-monospace, monospace; font-style: normal; color: var(--ink-2);
@@ -1180,8 +1177,7 @@ h4.lim:first-of-type { margin-top: 14px; }
   /* The heading row cannot line up with a stacked row, so each bar says what it is for itself. It used to
      be ' pairs' and ' found' tacked onto the number, which read "0.94 pairs / 92% found". */
   .pwhat {
-    position: static; grid-column: 1 / -1; width: auto; height: auto; margin: 0;
-    clip-path: none; white-space: normal;
+    display: block; grid-column: 1 / -1;
     font-size: 11.5px; line-height: 1.3; color: var(--ink-3);
   }
 }
@@ -1250,4 +1246,26 @@ h4.lim:first-of-type { margin-top: 14px; }
   .kdbrow .kdbbar { grid-column: 1 / -1; grid-row: 2; }
   .kdbrow .kdbpol { grid-column: 1 / -1; grid-row: 3; }
   .qrow { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+   Windows High Contrast, and every other forced-colours mode. The browser throws away the colours the page
+   sets and paints everything in four or five system ones instead. That is right for text, buttons, links
+   and focus rings, and wrong for the instruments: a chromosome bar, a track with a fill in it, a grid of
+   marks is nothing but colour, so chapter 5's twenty-two chromosomes and all 194 of chapter 8's marks came
+   out as blank paper and chapter 4's seventeen bars vanished from under their own numbers. These keep the
+   colours they are drawn in, which is what forced-color-adjust is for; nothing else on the site does.
+   (Chapter 1's and chapter 9's drawings are canvases, whose pixels the mode does not touch.) */
+@media (forced-colors: active) {
+  .key,                                                  /* every chapter's key to its colours */
+  .letter.on, .codon b,                                  /* 2 — the letters and the codon under them */
+  .vdot,                                                 /* 3 — one dot per variant */
+  .sptrack, .spfill,                                     /* 4 — the two measures, species by species */
+  .chrbar, .hbar, .hist .mark, .dot,                     /* 5 — chromosomes, the histogram, the ancestors */
+  .clu, .relbar, .relbar b, .grp-bar, .grp-bar b, .poolbar, .poolbar b,   /* 6 */
+  .halfbar, .halfbar b, .halfbar u,                      /* 7 — what is left after each half-life */
+  .ptrack, .pfill, .pmid, .person,                       /* 8 — the board and the 194 marks */
+  .fambar, .fambar b, .kdbbar, .kdbbar b {               /* 9 */
+    forced-color-adjust: none;
+  }
 }

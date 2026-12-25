@@ -55,14 +55,14 @@ export function mount(root) {
   answered = null;
 
   // The bar lives in its own track so the percentage beside it can never push the row wider than its column.
-  const cell = (v, kind, none) => `<span class="spbar">
+  const cell = (v, kind, none) => `<span class="spbar" role="cell">
       <span class="sptrack">${v == null ? '' : `<b class="spfill ${kind}" style="--w:${v}%"></b>`}</span>
       <em${v == null ? ' class="spnone"' : ''}>${v == null ? none : `${v.toFixed(1)}%`}</em>
     </span>`;
 
   const bars = SPECIES.map(s => `
-    <div class="sprow">
-      <span class="spname">${s.name}<small>${GROUP[s.group]}</small></span>
+    <div class="sprow" role="row">
+      <span class="spname" role="rowheader">${s.name}<small>${GROUP[s.group]}</small></span>
       ${cell(s.aligns, 'a', 'none')}
       ${cell(s.genes, 'g', '&mdash;')}
     </div>`).join('');
@@ -74,12 +74,20 @@ export function mount(root) {
       the two questions people mean, asked separately.</p>
 
     <section class="card inst">
-      <div class="sphead">
-        <span class="spname"></span>
-        <span class="spbar"><strong>How much of your genome lines up with theirs</strong></span>
-        <span class="spbar"><strong>How many of your genes have a counterpart</strong></span>
+      <!-- Seventeen species against two measures that answer different questions, which is the whole
+           lesson of the chapter, and underneath it was a stack of unlabelled boxes: a reader being read to
+           was handed "Chimpanzee, another ape, 91.4%, 93.3%" with nothing tying either number to the
+           question it answers. The roles make it the table it already looks like. They go on the boxes
+           rather than on a <table> element because the layout is a CSS grid that restacks on a phone, and
+           a grid display takes a real table's own roles away again. -->
+      <div role="table" aria-label="Seventeen species, each against both measures">
+        <div class="sphead" role="row">
+          <span class="spname" role="columnheader"><span class="visually-hidden">Species</span></span>
+          <span class="spbar" role="columnheader"><strong>How much of your genome lines up with theirs</strong></span>
+          <span class="spbar" role="columnheader"><strong>How many of your genes have a counterpart</strong></span>
+        </div>
+        <div class="sptable" role="rowgroup">${bars}</div>
       </div>
-      <div class="sptable">${bars}</div>
       <p class="read">The first of the two asks whether the letters themselves still match: lay the two genomes
         side by side and see how much of yours can be aligned against theirs at all. It falls off a cliff.
         Ninety-one per cent of your genome lines up against a chimpanzee’s; a third of it against a mouse’s;
