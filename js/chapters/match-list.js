@@ -1,7 +1,7 @@
 // Chapter 6 — The match list. Two instruments: what a shared-cM number can and cannot tell you, and an
 // invented cold case worked by the real method, one step at a time, with the reader doing the narrowing.
 
-import { SCP, SCP_ANALYSED, GROUPING, consistentWith, groupsIn } from '../shared-cm.js';
+import { SCP, SCP_ANALYSED, GROUPING, REPORTING_FLOOR, consistentWith, groupsIn } from '../shared-cm.js';
 import { SAMPLE, DATABASES, MATCHES, TAIL, CLUSTERS, FILTERS, START_POOL, SNAGS } from '../case.js';
 import { cite } from '../sources.js';
 
@@ -88,10 +88,15 @@ function drawLookup() {
   const rest = hits.length - top.length;
 
   el.innerHTML = `
-    ${hits.length === 0 ? `
+    ${hits.length === 0 ? (cm < REPORTING_FLOOR ? `
+      <p class="qsay"><b>There is nothing here to read.</b> Below about ${REPORTING_FLOOR} cM no testing
+        company reports a match at all, because a stretch that short is as likely to be coincidence as
+        inheritance. Plenty of real pairs in the project — third cousins and further out — shared nothing
+        detectable with each other, so this end of the scale is not a distant relationship. It is the
+        absence of one.</p>` : `
       <p class="qsay"><b>No recorded relationship shares this much.</b> ${cm > MAX_CM - 1
     ? 'Above about 3,720 cM you are looking at the same person twice, or identical twins.'
-    : 'The project collected nothing at this figure — which does not make it impossible, only unrecorded.'}</p>`
+    : 'The project collected nothing at this figure — which does not make it impossible, only unrecorded.'}</p>`)
     : `
       <p class="qsay"><b>${hits.length} recorded relationship${hits.length === 1 ? '' : 's'}</b>
         shared ${fmt(cm)} cM${hits.length > 1
@@ -107,18 +112,19 @@ function drawLookup() {
       </div>
       ${rest > 0 ? `<p class="read small">and ${rest} more, all rarer shapes of the same distances.</p>` : ''}`}
 
-    <p class="read">The bar combines two things: how typical ${fmt(cm)} cM is for that relationship, and
-      how many pairs of that kind were submitted in the first place — because the rarest relationships here
-      also have the narrowest recorded ranges, having been submitted a few dozen times, and without the
-      second term they float to the top of every list. It is a way of ordering the list, not a probability
-      that the relationship is the right one.</p>
-    <p class="read">${confusable ? `This is the problem in one picture. Everything in a group is the
-      same number of steps through the family and shares the same amount on average, so no amount of DNA
-      will separate them. A grandparent and a half sibling are the same number.`
+    ${hits.length === 0 ? '' : `
+      <p class="read">The bar combines two things: how typical ${fmt(cm)} cM is for that relationship, and
+        how many pairs of that kind were submitted in the first place — because the rarest relationships
+        here also have the narrowest recorded ranges, having been submitted a few dozen times, and without
+        the second term they float to the top of every list. It is a way of ordering the list, not a
+        probability that the relationship is the right one.</p>
+      <p class="read">${confusable ? `This is the problem in one picture. Everything in a group is the
+        same number of steps through the family and shares the same amount on average, so no amount of DNA
+        will separate them. A grandparent and a half sibling are the same number.`
     : grps.length > 1 ? `Each of these is a different distance through the family, and here each one carries
-      a single name. That is as sharp as this instrument gets, and it is still a list of genuinely different
-      answers that the amount shared does not choose between.`
-    : 'Even where one distance fits, the names inside it are interchangeable as far as the DNA is concerned.'}</p>
+        a single name. That is as sharp as this instrument gets, and it is still a list of genuinely
+        different answers that the amount shared does not choose between.`
+    : 'Even where one distance fits, the names inside it are interchangeable as far as the DNA is concerned.'}</p>`}
     ${cite('shared-cm-v4')}`;
 }
 

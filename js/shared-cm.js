@@ -109,6 +109,15 @@ export const GROUPING = {
 const density = (x, mean, sd) =>
   Math.exp(-((x - mean) ** 2) / (2 * sd * sd)) / (sd * Math.sqrt(2 * Math.PI));
 
+// The shortest stretch a testing company will call a match. It is the same figure js/meiosis.js works to,
+// so chapters 5 and 6 agree about what counts as shared at all.
+//
+// It has to be a floor here as well as there. Twenty-six rows of the table have min 0 — they record real
+// pairs who shared nothing detectable — so `cm >= r.min` alone answered 0 cM with twenty-seven
+// relationships and ranked them by curves whose averages, as the note at the top of this file says,
+// exclude exactly those zeros. Nothing shared is the absence of a match, not a reading of one.
+export const REPORTING_FLOOR = 7;
+
 // Every relationship whose observed range contains this many centimorgans, likeliest first.
 //
 // `share` weights each relationship's curve at this figure by `n`, how many pairs of that kind were
@@ -122,6 +131,7 @@ const density = (x, mean, sd) =>
 // the list and sizing a bar. It is not a probability that the relationship is the right one, and the page
 // says so.
 export function consistentWith(cm) {
+  if (cm < REPORTING_FLOOR) return [];
   const hits = SCP
     .filter(r => cm >= r.min && cm <= r.max)
     .map(r => ({ ...r, d: density(cm, r.avg, r.sd) * r.n }));
