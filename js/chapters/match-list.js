@@ -141,7 +141,10 @@ function drawLookup() {
     : grps.length > 1 ? `Each of these is a different distance through the family, and here each one carries
         a single name. That is as sharp as this instrument gets, and it is still a list of genuinely
         different answers that the amount shared does not choose between.`
-    : 'Even where one distance fits, the names inside it are interchangeable as far as the DNA is concerned.'}</p>`}
+    : 'Even where one distance fits, the names inside it are interchangeable as far as the DNA is concerned.'}
+        If the number you typed is one of your own, that is still the answer: this is what it is consistent
+        with, not what it is, and nothing narrows it but the rest of a family. The number went nowhere — the
+        page keeps nothing and sends nothing anywhere.</p>`}
     ${cite('shared-cm-v4')}`;
 
   // The button is inside what it rewrites, so the press has to be put back on it afterwards.

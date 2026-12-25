@@ -286,6 +286,26 @@ assert.equal(await page.inputValue('#cmin'), '3720', 'a number past the top of t
   await page.click('[data-cm="218"]');
 }
 
+// The box is the one place on the site a reader puts a number of their own in — someone staring at an
+// unexplained match on a testing site is exactly who types here — and the chapter only talked about
+// strangers. The closing paragraph now says what the answer means for their own number, and that the
+// number went nowhere, so the claim has to hold: type 1,750, leave the chapter, come back.
+{
+  await page.fill('#cmin', '');
+  await page.type('#cmin', '1750');
+  const said = (await page.textContent('#lookup-out')).replace(/\s+/g, ' ');
+  assert.match(said, /If the number you typed is one of your own/,
+    'nothing in the lookup is addressed to the reader who typed their own number');
+  assert.match(said, /keeps nothing and sends nothing anywhere/, 'the page does not say where the number went');
+  assert.deepEqual(await page.evaluate(() => [Object.keys(localStorage), Object.keys(sessionStorage)]), [[], []],
+    'the number a reader typed was written down');
+  await page.click('a[href="#thread"]');
+  await page.waitForFunction(() => document.getElementById('stage').dataset.chapter === 'thread');
+  await page.click('a[href="#match-list"]');
+  await page.waitForSelector('#cmin');
+  assert.equal(await page.inputValue('#cmin'), '218', 'a number a reader typed came back to them on their return');
+}
+
 // Walking forward through the chapters must not park the one you are on flush against the right edge of the
 // rail, with the one before it cut in half: scrollIntoView stops as soon as the link is inside the box.
 await page.click('a[href="#thread"]');
