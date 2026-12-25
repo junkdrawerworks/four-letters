@@ -5,8 +5,6 @@ import { SCP, SCP_ANALYSED, GROUPING, REPORTING_FLOOR, consistentWith, groupsIn 
 import { SAMPLE, DATABASES, MATCHES, TAIL, CLUSTERS, FILTERS, START_POOL, SNAGS } from '../case.js';
 import { cite } from '../sources.js';
 
-export const title = 'The match list';
-
 // Instrument A's state: the number in the box. Instrument B's: which step, which databases were picked,
 // which matches have been read, and which filters are on.
 let cm = 218;

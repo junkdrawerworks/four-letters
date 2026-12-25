@@ -8,8 +8,6 @@
 import { TRAITS, TEST_SET, CANNOT, INCIDENTS } from '../phenotype.js';
 import { cite } from '../sources.js';
 
-export const title = 'The face it won’t give you';
-
 let trait = 'eye';
 let showInter = false;
 let root = null;

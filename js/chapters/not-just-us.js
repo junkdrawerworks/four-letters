@@ -4,8 +4,6 @@
 import { SPECIES, ALIGN_NOTE, PAIRS, GENE_COUNTS } from '../species.js';
 import { cite } from '../sources.js';
 
-export const title = 'Not just us';
-
 const GROUP = {
   ape: 'another ape', primate: 'another primate', mammal: 'another mammal',
   vertebrate: 'another vertebrate', animal: 'another animal',

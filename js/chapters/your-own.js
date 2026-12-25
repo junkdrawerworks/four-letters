@@ -4,8 +4,6 @@
 import { TESTS, DATABASES, REACH, relatives, FOUND, PANEL, DELETION, GENOME_BP } from '../consumer.js';
 import { cite } from '../sources.js';
 
-export const title = 'Your own';
-
 let test = 'array';
 let kids = 2;
 let root = null;

@@ -5,8 +5,6 @@
 import { ITEMS, METHODS, HALF_LIFE, LADDER, CELL_PG } from '../evidence.js';
 import { cite } from '../sources.js';
 
-export const title = 'What a hair can say';
-
 let item = 'hair-wgs';
 let temp = 2;   // index into HALF_LIFE.temps, default 5 °C
 let len = 2;    // index into HALF_LIFE.lengths, default 500 bp
