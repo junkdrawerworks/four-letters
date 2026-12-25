@@ -93,4 +93,8 @@ test('the rootless-hair card carries Kapp’s figures and no others', async () =
   assert.match(hair.note, /Fifty volunteers/);
   assert.match(hair.rate, /99\.4%/);
   assert.ok(chapter.includes('2.18×') && chapter.includes('387 libraries'));
+  // Taking the invented casework tile out left the card saying nobody had used this outside a lab. The
+  // paper's own conclusions say otherwise, and say what they have limited it to, so the card says both.
+  assert.match(chapter, /investigative leads for criminal investigations/);
+  assert.match(chapter, /violent crime cases, and the DNA of people who have died/);
 });

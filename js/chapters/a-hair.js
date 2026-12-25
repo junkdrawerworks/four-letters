@@ -176,6 +176,12 @@ export function mount(el) {
       <p class="read">Most single-hair extractions yield so little DNA that it cannot be measured before
         sequencing: the instruments that quantify DNA cannot see it. You find out how much you had by
         reading it.</p>
+      <p class="read">That it has left the laboratory is in the paper too, in its own last paragraph. The
+        authors write that they have used this approach to help generate investigative leads for criminal
+        investigations and to identify human remains — and that so far they have used it for nothing else:
+        violent crime cases, and the DNA of people who have died. Any other use would break the terms of
+        service of the databases the method needs, and they write that stronger disincentives should be
+        considered.</p>
       ${cite('kapp-2026')}
     </section>
 
