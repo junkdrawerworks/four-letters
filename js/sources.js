@@ -203,6 +203,22 @@ export const SOURCES = {
     what: 'Pośpiech et al., “Towards broadening forensic DNA phenotyping beyond pigmentation: improving the prediction of head hair shape from DNA”, Forensic Science International: Genetics 37, 241–251 (2018)',
     url: 'https://doi.org/10.1016/j.fsigen.2018.08.017',
   },
+  'kuklabartoszek-2019': {
+    what: 'Kukla-Bartoszek et al., “DNA-based predictive models for the presence of freckles”, Forensic Science International: Genetics 42, 252–259 (2019) — 113 variants in 960 people; “a simplified binomial 12-variable model predicts the presence of ephelides with cross-validated AUC = 0.752”',
+    url: 'https://doi.org/10.1016/j.fsigen.2019.07.012',
+  },
+  'yengo-2018': {
+    what: 'Yengo et al., “Meta-analysis of genome-wide association studies for height and body mass index in ~700,000 individuals of European ancestry”, Human Molecular Genetics 27, 3641–3649 (2018) — the genome-wide significant SNPs explain “∼6.0% of the variance of BMI in an independent sample”',
+    url: 'https://doi.org/10.1093/hmg/ddy271',
+  },
+  'cuellar-partida-2021': {
+    what: 'Cuellar-Partida et al., “Genome-wide association study identifies 48 common genetic variants associated with handedness”, Nature Human Behaviour 5, 59–70 (2021) — the variance explained by SNPs on the liability scale was 3.45% by LD score regression and 5.87% by REML, a disparity the paper draws attention to itself',
+    url: 'https://doi.org/10.1038/s41562-020-00956-y',
+  },
+  'gisladottir-2023': {
+    what: 'Gísladóttir et al., “Sequence variants affecting voice pitch in humans”, Science Advances 9, eabq2969 (2023) — “the highest h²-SNP for voice pitch was 17% (in reading; 95% CI, 9 to 24%)”',
+    url: 'https://doi.org/10.1126/sciadv.abq2969',
+  },
   'horvath-clock': {
     what: 'Horvath & Raj, “DNA methylation-based biomarkers and the epigenetic clock theory of ageing”, Nature Reviews Genetics 19, 371–384 (2018)',
     url: 'https://doi.org/10.1038/s41576-018-0004-3',
@@ -250,6 +266,10 @@ export const SOURCES = {
   'kohberger-order-2025': {
     what: 'State v. Kohberger, Idaho district court order on the motion to suppress genetic information, 19 February 2025 — a court’s own account of every step of the method',
     url: 'https://coi.isc.idaho.gov/docs/CR01-24-31665/2025/021925-Order-Defendants-Motion-Suppress-Genetic-Information.pdf',
+  },
+  'zang-2024': {
+    what: 'Zang et al., “Evaluation of Four Forensic Investigative Genetic Genealogy Analysis Approaches with Decreased Numbers of SNPs and Increased Genotyping Errors”, Genes 15, 1329 (2024) — “a notable increase in error rates (up to 0.070) ... when the amount of input DNA decreased to 0.1 ng”, and errors told on the segment-based methods “especially when they exceeded 1%”',
+    url: 'https://doi.org/10.3390/genes15101329',
   },
   'doj-fgg-2019': {
     what: 'US Department of Justice, Interim Policy on Forensic Genetic Genealogical DNA Analysis and Searching (2019)',

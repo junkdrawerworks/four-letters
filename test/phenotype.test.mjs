@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { TRAITS, TEST_SET, CANNOT, INCIDENTS } from '../js/phenotype.js';
+import { SOURCES } from '../js/sources.js';
 
 test('balanced accuracy is the average of the other two, in every row', () => {
   for (const [k, t] of Object.entries(TRAITS)) {
@@ -115,4 +116,18 @@ test('the face entry carries only figures its sources print', async () => {
   }
   // The quotation beside them is in the report, and is quoted to the end of its sentence.
   assert.match(face.quote.replace(/\s+/g, ' '), /and thus are far from any reliable application\.$/);
+});
+
+test('every row of “What it will not give you” carries its own source', () => {
+  // Two of the eight rows had none. Freckles gave an AUC, and the last row gave three figures for body
+  // mass, handedness and voice pitch, all four off nothing. Two of the three were loose as well: body
+  // mass read "under a fifth" where the published figure is 6%, and handedness read "about six per cent"
+  // where the paper gives 3.45% and 5.87% and calls the gap between them large.
+  for (const c of CANNOT) {
+    assert.ok(c.cites?.length, `"${c.trait}" gives a figure with no source`);
+    for (const key of c.cites) assert.ok(SOURCES[key], `"${c.trait}" cites ${key}, which is not a source`);
+  }
+  const last = CANNOT.find(c => /Baldness/.test(c.trait));
+  assert.match(last.why, /about 6% of the variation/, 'body mass is the published 6%, not "under a fifth"');
+  assert.match(last.why, /3 to 6% of the liability/, 'handedness is a range, because the paper gives two');
 });

@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { SCP, SCP_SUBMITTED, SCP_ANALYSED, stepsApart, stepsAway, consistentWith, groupsIn }
   from '../js/shared-cm.js';
 import { MATCHES, FILTERS, START_POOL, DATABASES } from '../js/case.js';
+import { readFile } from 'node:fs/promises';
 
 test('the project’s two counts are the report’s two counts, and chapters 5 and 6 share them', () => {
   // The report gives 59,714 submissions made and 55,418 in the 48 relationships it analyses. Chapter 5 said
@@ -224,5 +225,18 @@ test('only the steps Erlich gives a percentage for show one', () => {
     n = Math.round(n * (1 - f.cuts));
     assert.ok(Math.abs(n - f.to) <= 1, `${f.id}: ${f.cuts} of ${START_POOL} does not reach ${f.to}`);
     n = f.to;
+  }
+});
+
+test('the “What goes wrong” card credits the three things it rests on', async () => {
+  // It was the only card in chapter 6 with no source line at all, and it carries three sourceable claims:
+  // the Idaho search that returned four brothers and the one who declined a reference sample, the 7%
+  // genotyping error at a tenth of a nanogram with segment matching failing above 1%, and the count of
+  // catalogued relationship types.
+  const chapter = await readFile(new URL('../js/chapters/match-list.js', import.meta.url), 'utf8');
+  const card = chapter.slice(chapter.indexOf('<h3>What goes wrong</h3>'));
+  const upToEnd = card.slice(0, card.indexOf('</section>'));
+  for (const key of ['kohberger-order-2025', 'zang-2024', 'shared-cm-v4']) {
+    assert.ok(upToEnd.includes(`'${key}'`), `the card does not credit ${key}`);
   }
 });

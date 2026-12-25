@@ -118,12 +118,22 @@ export const CANNOT = [
     trait: 'Freckles',
     best: 'AUC 0.75 for present or absent',
     why: `Marginal, and freckling changes with sun and with age anyway.`,
+    cites: ['kuklabartoszek-2019'],
   },
   {
+    // Three figures sat here with nothing behind them, and two of them were loose. Body mass was "under a
+    // fifth", which is true of 6% but says something much bigger: Yengo et al. 2018's genome-wide
+    // significant SNPs explain ~6.0% of BMI variance in an independent sample, so the tile says 6.
+    // Handedness was "about six per cent", which is one of the two estimates Cuellar-Partida et al. 2021
+    // report and the paper itself calls the disparity large: 3.45% by LD score regression, 5.87% by REML.
+    // Voice pitch's 17% was right — the highest SNP heritability in Gísladóttir et al. 2023, measured
+    // while reading aloud, 95% CI 9 to 24.
     trait: 'Baldness, body mass, handedness, voice',
     best: 'nothing usable',
-    why: `Baldness needs an age the DNA cannot give. Body mass explains under a fifth of the variation among
-          Europeans. Handedness accounts for about six per cent of liability. Voice pitch, about 17%.`,
+    why: `Baldness needs an age the DNA cannot give. For body mass, the variants found in 700,000
+          Europeans cover about 6% of the variation in it. Left-handedness, 3 to 6% of the liability,
+          depending on the method. Voice pitch, 17% at best.`,
+    cites: ['yengo-2018', 'cuellar-partida-2021', 'gisladottir-2023'],
   },
 ];
 

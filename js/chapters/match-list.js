@@ -584,6 +584,7 @@ export function mount(el) {
       <p class="read small">Roughly ${commas(SCP.length)} relationship types have been catalogued by shared DNA
         and not one of them can be identified from the number alone. Everything above rests on that: the
         DNA narrows, and people do the rest.</p>
+      ${cite('kohberger-order-2025', 'zang-2024', 'shared-cm-v4')}
     </section>
   `;
 
