@@ -78,6 +78,13 @@ export function mount(root) {
         <p class="line" id="thread-line"></p>
         <div class="src-slot" id="thread-src"></div>
 
+        <!-- Which colour is which letter. At the helix the four bases are drawn in colour and nothing
+             else, and the chapter's own line says A sits opposite T and C opposite G — with no key there
+             was no way to check either claim against the picture. .legend and .key are chapter 2's. -->
+        <p class="legend" id="thread-key" hidden>
+          ${BASES.map(b => `<span><b class="key b-${b}"></b>${b} ${FULL_NAME[b]}</span>`).join('')}
+        </p>
+
         <div class="helix-only" id="thread-helix-controls" hidden>
           <button class="btn" id="thread-unzip" aria-pressed="false">Unzip it</button>
           <button class="btn" id="thread-labels" aria-pressed="false">Show the measurements</button>
@@ -96,6 +103,7 @@ export function mount(root) {
   const lineEl = root.querySelector('#thread-line');
   const srcEl = root.querySelector('#thread-src');
   const helixControls = root.querySelector('#thread-helix-controls');
+  const keyEl = root.querySelector('#thread-key');
   const unzipBtn = root.querySelector('#thread-unzip');
   const labelsBtn = root.querySelector('#thread-labels');
 
@@ -146,6 +154,9 @@ export function mount(root) {
     // pair scene ignores the view these controls change, so both buttons were there and inert while the
     // hint went on saying the drawing could be turned.
     helixControls.hidden = !(view.t > HELIX - 0.5 && view.t < HELIX + 0.5);
+    // The key belongs to the two stops where the drawing is bases. Above them the four colours are the
+    // nucleus's territories and the tangle's spools, which are not letters and must not be read as them.
+    keyEl.hidden = !(view.t > HELIX - 0.5);
   }
 
   function tick(now) {

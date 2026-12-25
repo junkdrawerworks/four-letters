@@ -597,6 +597,36 @@ await page.evaluate(() => {
   document.querySelector('#thread-labels').click();
 });
 
+// At the helix the four bases are drawn in colour and nothing else, and the chapter's own line says A
+// sits opposite T and C opposite G, but there was no key anywhere in the chapter — so neither claim could
+// be checked against the picture. The key belongs to the two stops that draw bases and to no stop above
+// them: at the tangle and the nucleus the same four colours are territories and spools, not letters.
+for (const [stop, want] of [[2, false], [4, false], [5, false], [6, true], [7, true]]) {
+  await page.evaluate(v => {
+    const z = document.querySelector('#thread-zoom');
+    z.value = String(v);
+    z.dispatchEvent(new Event('input', { bubbles: true }));
+  }, stop);
+  const key = await page.evaluate(() => {
+    const el = document.querySelector('#thread-key');
+    return {
+      on: el.getBoundingClientRect().height > 0,
+      text: el.textContent.replace(/\s+/g, ' ').trim(),
+      swatches: [...el.querySelectorAll('.key')].map(k => getComputedStyle(k).backgroundColor),
+    };
+  });
+  assert.equal(key.on, want, `at zoom stop ${stop} the key to the four letters is ${key.on ? 'on' : 'off'} the screen`);
+  if (!want) continue;
+  for (const said of ['A adenine', 'C cytosine', 'G guanine', 'T thymine']) {
+    assert.ok(key.text.includes(said), `the key does not name ${said}: it says "${key.text}"`);
+  }
+  assert.equal(new Set(key.swatches).size, 4,
+    `the key gives four letters ${new Set(key.swatches).size} colours: ${key.swatches.join(', ')}`);
+  for (const colour of key.swatches) {
+    assert.ok(!/rgba\(0, 0, 0, 0\)|transparent/.test(colour), `a key swatch has no colour (${colour})`);
+  }
+}
+
 // Chapter 1's zoom is the whole of the chapter and the first thing in its tab order, and it announced "6":
 // with no aria-valuetext the browser reads the raw number out, so the eight scale names and the sizes the
 // chapter exists to teach were in the caption and nowhere in the control. What it says now is what the

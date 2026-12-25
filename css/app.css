@@ -372,6 +372,13 @@ button, select, input {
 
 .controls .line { margin: 16px 0 0; max-width: 56ch; }
 .helix-only { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+/* The key to the four colours. `.legend` and `.key` are chapter 2's, reused here and in chapter 5; only
+   the swatch colours are chapter 1's, and they are scoped to `.key` so they cannot reach the letters
+   chapter 2 colours with the same `b-` classes. */
+.key.b-A { background: var(--A); }
+.key.b-C { background: var(--C); }
+.key.b-G { background: var(--G); }
+.key.b-T { background: var(--T); }
 .hint { margin: 0; font-size: 13.5px; color: var(--ink-3); flex-basis: 100%; }
 
 .soon { margin-top: 24px; padding: 22px; }
