@@ -40,8 +40,13 @@ export const TESTS = [
   },
 ];
 
-// Database sizes in kits, March 2026, collected from the companies. Kits, not people: many testers appear
-// in more than one, and these count everyone ever tested rather than active accounts.
+// When the five figures below were collected. It is exported rather than left in this comment because the
+// chapter prints it in the caption: five database sizes with no date on them are a claim with a shelf life,
+// and a reader in 2028 has no way to tell how old they are. js/frequencies.js does the same with READ_ON.
+export const DATABASES_AS_OF = 'March 2026';
+
+// Database sizes in kits, collected from the companies. Kits, not people: many testers appear in more than
+// one, and these count everyone ever tested rather than active accounts.
 export const DATABASES = [
   { name: 'AncestryDNA', kits: 30000000, police: false },
   { name: '23andMe', kits: 14000000, police: false },

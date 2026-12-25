@@ -1,7 +1,7 @@
 // Chapter 9 — Your own. The last chapter: what a consumer test reads, who else it speaks for, and
 // what is left when you ask for it back. Nothing here asks for anybody's genotype, and nothing is stored.
 
-import { TESTS, DATABASES, REACH, relatives, FOUND, PANEL, DELETION, GENOME_BP } from '../consumer.js';
+import { TESTS, DATABASES, DATABASES_AS_OF, REACH, relatives, FOUND, PANEL, DELETION, GENOME_BP } from '../consumer.js';
 import { cite } from '../sources.js';
 
 let test = 'array';
@@ -219,9 +219,9 @@ export function mount(el) {
           <span class="kdbpol ${d.police ? 'yes' : 'no'}">${d.police ? 'police may search, if you opt in' : 'closed to police'}</span>
         </div>`).join('')}
       </div>
-      <p class="read small">Kits, not people: many testers are in more than one, and these count everyone
-        ever tested rather than active accounts. *GEDmatch’s figure is an outside projection, not a company
-        number.</p>
+      <p class="read small">Kits, not people, and as they stood in ${DATABASES_AS_OF}: many testers are in
+        more than one, and these count everyone ever tested rather than active accounts. *GEDmatch’s figure
+        is an outside projection, not a company number.</p>
       <p class="read">Chapter 6’s arithmetic lands here. The 2018 projection was that about
         ${(REACH.enough / 1000000).toFixed(0)} million people of one ancestry would be enough to put a third
         cousin within reach of almost anybody in that group. There are now

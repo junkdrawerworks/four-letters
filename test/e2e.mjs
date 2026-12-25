@@ -961,6 +961,18 @@ for (const [id, want] of [['array', 2], ['targeted', 875], ['wgs', 10000]]) {
   }
 }
 
+// Five database sizes are the most perishable numbers on the site, and the chart printed them with no date
+// at all — the one date anywhere on the page was the gnomAD read date in chapter 3. The caption says when
+// they were collected, out of the same constant the figures sit beside, so the two cannot drift apart.
+{
+  const { DATABASES_AS_OF } = await import('../js/consumer.js');
+  await page.goto(base + '#your-own');
+  await page.waitForSelector('.kdbs');
+  const caption = (await page.textContent('.kdbs + p')).replace(/\s+/g, ' ');
+  assert.ok(caption.includes(DATABASES_AS_OF),
+    `chapter 9's database chart does not say when its figures are from: ${caption}`);
+}
+
 // The headline over chapter 9's family table says how far the test reaches, and it said "out to second
 // cousins" at every setting of the dial. At one child per couple the table is parents, one child and four
 // grandparents — no cousins of any degree — so the headline named a reach the rows underneath did not
