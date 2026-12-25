@@ -31,11 +31,17 @@ const harmful = v => /^Pathogenic/.test(v.clinsig ?? '');
 const peoplePct = af => `${Math.round(carriers(af) * 100)}%`;
 
 export function mount(root) {
-  let picked = VARIANTS.find(v => v.rs === 'rs58596362');
+  // The chapter opens on the change that makes its point: a letter in the middle of BRCA2, the gene
+  // everyone has heard of, that an expert panel has called benign and that millions of people carry.
+  // It used to open on progeria, so the first thing a reader met was a fatal childhood disease under a
+  // heading about how little most changes do. Progeria is one tap away in the lane below.
+  let picked = VARIANTS.find(v => v.rs === 'rs1801406');
 
+  // Harmless first, for the same reason: ten of the fifteen are, and the lesson of the page is that the
+  // harmful ones are the exception. The harmful lane used to be the one at the top.
   const lanes = [
-    { label: 'A clinical laboratory would call it harmful', rows: VARIANTS.filter(harmful) },
     { label: 'Benign, or not a clinical matter at all', rows: VARIANTS.filter(v => !harmful(v)) },
+    { label: 'A clinical laboratory would call it harmful', rows: VARIANTS.filter(harmful) },
   ];
   // One axis, one shape. The five labels were written by hand in three styles — "one in ten million",
   // "1 in 100,000", "1 in 1,000", "1 in 10", "everyone" — and on a phone the stylesheet hides the second

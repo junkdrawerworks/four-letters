@@ -269,6 +269,27 @@ for (const width of [320, 390, 768, 1280]) {
   }
   assert.deepEqual(ticks, ['1 in 10,000,000', '1 in 100,000', '1 in 1,000', '1 in 10', 'everyone']);
 }
+
+// Chapter 3 used to open on Hutchinson–Gilford progeria, a fatal childhood disease, under an intro
+// saying that almost every difference between two genomes does nothing — and it listed the five harmful
+// changes above the ten harmless ones. It opens on the benign BRCA2 letter instead, whose own note says
+// most variants in most genes do nothing including in the frightening ones, with the harmless lane first.
+{
+  await page.setViewportSize({ width: 1280, height: 844 });
+  const card = (await page.textContent('#card')).replace(/\s+/g, ' ');
+  assert.match(card, /K1132K/, 'chapter 3 no longer opens on the benign BRCA2 change');
+  assert.match(card, /BRCA2/, 'the chapter’s opening card does not name the gene it is in');
+  assert.ok(!/progeria/i.test(card), 'chapter 3 still opens on progeria');
+  const lanes = await page.$$eval('.lane-label', ps => ps.map(p => p.textContent.trim()));
+  assert.equal(lanes.length, 2, 'chapter 3 lost one of its two lanes');
+  assert.match(lanes[0], /^Benign/, 'chapter 3 lists the harmful changes above the harmless ones');
+  assert.match(lanes[1], /harmful$/, 'the harmful lane is no longer the second one');
+  const counts = await page.$$eval('.lane', ls => ls.map(l => l.querySelectorAll('.vrow').length));
+  assert.deepEqual(counts, [10, 5], 'the two lanes no longer hold ten harmless and five harmful changes');
+  // And progeria is still one tap away, in the lane below.
+  assert.equal(await page.$$eval('.lane', ls => ls[1].querySelectorAll('[data-rs="rs58596362"]').length), 1,
+    'progeria is no longer in the harmful lane');
+}
 await page.setViewportSize({ width: 390, height: 844 });
 
 // Chapter 6's first instrument is a number you type in, so typing a number has to leave that number in the
