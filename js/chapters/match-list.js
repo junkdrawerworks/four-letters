@@ -45,7 +45,7 @@ function lookupControls() {
       <span class="cmunit">cM</span>
     </div>
     <input type="range" id="cmrange" class="cmslide" min="0" max="${MAX_CM}" step="1" value="${cm}"
-      aria-label="shared centimorgans">
+      aria-label="Shared DNA">
     <div class="preset-row">
       ${PRESETS.map(p => `<button class="btn small" type="button" data-cm="${p.cm}"
         aria-pressed="${cm === p.cm}">${fmt(p.cm)} — ${p.why}</button>`).join('')}

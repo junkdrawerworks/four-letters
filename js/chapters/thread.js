@@ -136,6 +136,9 @@ export function mount(root) {
     nameEl.textContent = stop.name;
     lineEl.textContent = stop.line.replace(/\s+/g, ' ').trim();
     srcEl.innerHTML = SRC_FOR[stop.id] ?? '';
+    // Without this the control is read out as the bare number it holds — "6" — so the eight scale names and
+    // the sizes the chapter is about were in the caption and nowhere in the instrument that sets them.
+    zoom.setAttribute('aria-valuetext', `${stop.name}, ${metres(stop.size)}`);
     for (const b of stopsEl.querySelectorAll('.stop')) {
       b.setAttribute('aria-current', String(Number(b.dataset.i) === i));
     }
@@ -220,6 +223,15 @@ export function mount(root) {
     draw();
   });
 
+  // The setting can be turned on while the chapter is open, and the molecule spins until it is told. The
+  // unzip is snapped to wherever it was heading, the way the button does it when the setting is already on.
+  const onStill = () => {
+    view.spin = still.matches ? 0 : 0.004;
+    if (still.matches) view.unzip = view.wantUnzip ? 1 : 0;
+    draw();
+  };
+  still.addEventListener('change', onStill);
+
   sizeCanvas();
   updateText();
   raf = requestAnimationFrame(tick);
@@ -227,6 +239,7 @@ export function mount(root) {
   return () => {
     cancelAnimationFrame(raf);
     ro.disconnect();
+    still.removeEventListener('change', onStill);
   };
 }
 

@@ -483,7 +483,66 @@ for (const [setting, banned] of [['reduce', 'smooth'], ['no-preference', null]])
   else assert.ok(used.includes('smooth'),
     'with motion allowed, chapter 3 stopped scrolling smoothly to the card');
 }
+// And a reader who turns the setting on part-way through has to be heard too: chapter 1 read the query
+// once, at mount, so the molecule went on spinning for the rest of the visit.
 await page.emulateMedia({ reducedMotion: 'no-preference' });
+await page.goto(base + '#thread');
+await page.reload();
+await page.waitForSelector('#thread-canvas');
+const frame = () => page.evaluate(() => new Promise(r =>
+  requestAnimationFrame(() => requestAnimationFrame(() => r(document.querySelector('#thread-canvas').toDataURL())))));
+const apart = async () => {
+  const a = await frame();
+  await page.waitForTimeout(250);
+  return a !== await frame();
+};
+assert.equal(await apart(), true, 'chapter 1 is not spinning, so this check proves nothing');
+await page.emulateMedia({ reducedMotion: 'reduce' });
+await page.waitForTimeout(250);
+assert.equal(await apart(), false,
+  'chapter 1 kept spinning after the reader turned motion off part-way through');
+await page.emulateMedia({ reducedMotion: 'no-preference' });
+await page.waitForTimeout(250);
+assert.equal(await apart(), true, 'chapter 1 never started again after motion was turned back on');
+
+// Chapter 1's zoom is the whole of the chapter and the first thing in its tab order, and it announced "6":
+// with no aria-valuetext the browser reads the raw number out, so the eight scale names and the sizes the
+// chapter exists to teach were in the caption and nowhere in the control. What it says now is what the
+// readout on the drawing says. (WCAG 2.2 SC 4.1.2 Name, Role, Value, level A.)
+for (const stop of [6, 0, 3, 7]) {
+  await page.evaluate(v => {
+    const z = document.querySelector('#thread-zoom');
+    z.value = String(v);
+    z.dispatchEvent(new Event('input', { bubbles: true }));
+  }, stop);
+  const said = await page.evaluate(() => ({
+    text: document.querySelector('#thread-zoom').getAttribute('aria-valuetext'),
+    readout: document.querySelector('#thread-name').textContent + ', '
+      + document.querySelector('#thread-scale').textContent,
+  }));
+  assert.equal(said.text, said.readout, `the zoom slider at stop ${stop} does not say what the drawing says`);
+}
+await page.evaluate(() => {
+  const z = document.querySelector('#thread-zoom');
+  z.value = '6';
+  z.dispatchEvent(new Event('input', { bubbles: true }));
+});
+assert.equal(await page.evaluate(() => document.querySelector('#thread-zoom').getAttribute('aria-valuetext')),
+  'The helix, 2.0 nm', 'the zoom slider at the stop the chapter opens on');
+
+// Chapter 6's two controls set one number, and they gave it two different names: the box was "Shared DNA"
+// and the slider beside it "shared centimorgans".
+await page.goto(base + '#match-list');
+await page.waitForSelector('#cmrange');
+const named = await page.evaluate(() => {
+  const box = document.querySelector('#cmin');
+  return {
+    box: document.querySelector(`label[for="${box.id}"]`).textContent.trim(),
+    slider: document.querySelector('#cmrange').getAttribute('aria-label'),
+  };
+});
+assert.equal(named.slider, named.box,
+  `chapter 6 calls the same number "${named.box}" and "${named.slider}"`);
 
 // Chapter 5's ancestor card states a dice roll as a fact about the reader's own genome, and the roll comes
 // out differently every time the slider moves: "120 of them left something in your DNA … here the luckiest
