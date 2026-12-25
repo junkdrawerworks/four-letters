@@ -345,6 +345,36 @@ assert.equal(await page.inputValue('#cmin'), '3720', 'a number past the top of t
 assert.equal(await page.evaluate(() => document.getElementById('cmnote').hidden), true,
   'the out-of-range line stayed up after the box was brought back to the scale');
 
+// The chapter's whole argument fits on one screen at 1,500 cM: three names, three different distances
+// through a family, one expected amount, and nothing in the DNA that tells them apart. No button took a
+// reader there — they had to drag the slider onto it or type it — and each of the other five presets
+// opens a longer, muddier list. There is a sixth now.
+{
+  const presets = await page.$$eval('.preset-row [data-cm]',
+    bs => bs.map(b => [Number(b.dataset.cm), b.textContent.replace(/\s+/g, ' ').trim()]));
+  assert.equal(presets.length, 6, 'the shared-DNA instrument does not offer six example figures');
+  assert.deepEqual(presets.map(p => p[0]), [2613, 1500, 866, 400, 218, 73],
+    'the example figures are no longer in order down the scale');
+  assert.equal(presets[1][1], '1,500 — a grandparent, an aunt or a half sibling',
+    'the 1,500 cM button does not name the three relationships it opens on');
+  await page.click('[data-cm="1500"]');
+  assert.equal(await page.inputValue('#cmin'), '1500', 'the 1,500 cM button did not set the box');
+  assert.equal(await page.inputValue('#cmrange'), '1500', 'the 1,500 cM button did not set the slider');
+  const rows = await page.$$eval('.relrow .relname', ns => ns.map(n => n.textContent.replace(/\s+/g, ' ').trim()));
+  assert.equal(rows.length, 3, `1,500 cM no longer opens on exactly three names: ${rows.join(' / ')}`);
+  assert.deepEqual(rows.slice().sort(), [
+    'Aunt / uncle / niece / nephewthree steps apart',
+    'Grandparent / grandchildtwo steps apart, in a direct line',
+    'Half siblingtwo steps apart, through one shared ancestor instead of two',
+  ].sort(), 'the three names at 1,500 cM, or the distances under them, have changed');
+  const said = (await page.textContent('#lookup-out')).replace(/\s+/g, ' ');
+  assert.match(said, /1 genuinely different expected amount\b/,
+    'the three names at 1,500 cM no longer fall into one expected amount');
+  assert.match(said, /no amount of DNA will separate them/,
+    'the list at 1,500 cM does not say that the DNA cannot separate the three');
+  assert.ok(!/more,/.test(said), 'the list at 1,500 cM folds some of itself away');
+}
+
 // The card promises "every relationship that has actually been recorded at that figure" and the list shows
 // eight. At the chapter's own default of 218 cM the eight visible rows held three of the four groupings the
 // headline counts, and the line under them called the hidden six "all rarer shapes of the same distances" —

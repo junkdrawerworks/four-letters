@@ -31,10 +31,16 @@ const TOP_N = 8;
 const SMALL = ['no', 'one', 'two', 'three', 'four', 'five'];
 const up = s => s[0].toUpperCase() + s.slice(1);
 
-// The presets are the numbers worth knowing: a sibling, the middle of the first-cousin range, the number
-// this chapter's case turns on, and the one where almost nothing can be said.
+// The presets are the numbers worth knowing: a sibling, the figure that makes the chapter's whole point in
+// one screen, the middle of the first-cousin range, the number this chapter's case turns on, and the one
+// where almost nothing can be said. 1,500 cM is there because it is the shortest list on the scale that
+// still cannot be read: exactly three names, at three different distances through a family — three steps
+// to an aunt, two in a direct line to a grandparent, two through one shared ancestor to a half sibling —
+// all expected to share the same amount, so no amount of DNA separates them. Nothing on the page used to
+// take a reader there; they had to find it with the slider.
 const PRESETS = [
   { cm: 2613, why: 'a full sibling' },
+  { cm: 1500, why: 'a grandparent, an aunt or a half sibling' },
   { cm: 866, why: 'the first-cousin average' },
   { cm: 400, why: 'where it gets hard' },
   { cm: 218, why: 'this chapter’s case' },
