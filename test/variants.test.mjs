@@ -4,7 +4,8 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { VARIANTS, carriers } from '../js/variants.js';
+import { VARIANTS, BIGGER, carriers } from '../js/variants.js';
+import { SOURCES } from '../js/sources.js';
 import { FREQ } from '../js/frequencies.js';
 
 test('carriers() turns a frequency of copies into a share of people', () => {
@@ -55,4 +56,21 @@ test('the CCR5 lesson claims no count, and carries a source', () => {
     'a count of cured people will be out of date before anyone notices');
   assert.doesNotMatch(lesson, /\bboth\b/, 'and "both" was the part that was actually wrong');
   assert.ok(v.cites?.includes('saez-cirion-2024'), 'the claim about donors needs its source');
+});
+
+test('every tile in the “not one letter” card carries its own source', () => {
+  // The card closes chapter 3 with four tiles, and only the height one was cited. The other three gave a
+  // chromosome length, two Huntington's thresholds, a frequency and a copy-number range off no source at
+  // all, and two of those numbers were wrong: chromosome 21 is 45 million letters, not 50, and the
+  // published AMY1 range is 2–18, not 2–17.
+  for (const b of BIGGER) {
+    assert.ok(b.cites?.length, `"${b.name}" has no source`);
+    for (const key of b.cites) assert.ok(SOURCES[key], `"${b.name}" cites ${key}, which is not a source`);
+  }
+  const htt = BIGGER.find(b => /stutter/.test(b.name));
+  // The thresholds and the frequency are the guideline's and Kay's; they are the whole claim of the tile.
+  assert.ok(htt.cites.includes('losekoot-2013') && htt.cites.includes('kay-2016'));
+  // And it stays a population statement: nothing here reads a repeat count back at the person reading it.
+  assert.doesNotMatch(`${htt.what} ${htt.lesson}`, /\byou\b|your|age of onset/i,
+    'chapter 3 teaches variants, it does not report them');
 });

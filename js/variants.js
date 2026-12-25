@@ -172,28 +172,41 @@ export const VARIANTS = [
 // not the rule, and the brief for this site was to say what changing a part of the structure does.
 export const BIGGER = [
   {
-    name: 'A whole extra chromosome', scale: 'about 50 million letters, all of them normal',
+    // 45 million, not 50: chromosome 21 is 45,090,682 letters in T2T-CHM13v2.0, the assembly chapter 1
+    // already takes chromosome 1's 248 million from.
+    name: 'A whole extra chromosome', scale: 'about 45 million letters, all of them normal',
     what: `Trisomy 21: three copies of chromosome 21 rather than two. Not one gene on it is misspelled. Every
            gene there is simply present one and a half times over, and the dose is what does the work.`,
     lesson: 'Dose, not spelling.',
+    cites: ['t2t-2022'],
   },
   {
+    // The two thresholds are the EMQN/CMGS guideline's own: "Alleles with <27 CAG repeats are classified as
+    // normal" and "a result of ≥40 repeats is a 100% diagnostic of HD". The one in 400 is Kay et al. 2016's
+    // own sentence, and it is ≥36 rather than a range this page would have to name, which is why the lesson
+    // says 36 or more. The page stays a population statement: no onset age, no count read back at a reader.
     name: 'A stutter that grows', scale: 'CAG, repeated',
     what: `At the start of the HTT gene a three-letter sequence repeats. Up to about 26 times is unremarkable;
            at 40 and above Huntington’s disease follows. The run is unstable when it is copied, and tends to
            grow a little when it passes from a father to a child.`,
     lesson: `A count, not a letter — and one of the few places in the genome where the same change can be
-             harmless in one person and not in their child. About one person in 400 carries a middling count
-             and most never find out.`,
+             harmless in one person and not in their child. About one person in 400 carries 36 repeats or
+             more — far more people than ever reach a clinic, and most never find out.`,
     careful: true,
+    cites: ['losekoot-2013', 'kay-2016'],
   },
   {
-    name: 'The same gene, several times over', scale: 'anywhere from 2 to 17 copies',
+    // 2 to 18 is the published range across studies, as Carpenter et al. 2017 states it. 2 to 17 was on the
+    // page with nothing behind it; the counts people quote run from 2–15 to 2–20 depending on the method,
+    // which is the tile's own point.
+    name: 'The same gene, several times over', scale: 'anywhere from 2 to 18 copies',
     what: `The gene for the amylase in saliva, which starts breaking down starch in the mouth, comes in a
            different number of copies in different people.`,
     lesson: `A famous finding linked the count to body weight. It did not replicate, and the method used to
-             count the copies turned out to be the problem: a cautionary tale about measuring before
+             count the copies turned out to be the problem: the usual assay was shown to be less accurate
+             than the alternatives and to have been miscalibrated. A cautionary tale about measuring before
              concluding.`,
+    cites: ['carpenter-2017', 'carpenter-2015'],
   },
   {
     name: 'Twelve thousand letters at once', scale: 'height',

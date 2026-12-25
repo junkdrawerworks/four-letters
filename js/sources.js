@@ -47,6 +47,22 @@ export const SOURCES = {
     what: 'Eriksson et al., “Recurrent de novo point mutations in lamin A cause Hutchinson–Gilford progeria syndrome”, Nature 423, 293–298 (2003)',
     url: 'https://doi.org/10.1038/nature01629',
   },
+  'losekoot-2013': {
+    what: 'Losekoot et al., “EMQN/CMGS best practice guidelines for the molecular genetic testing of Huntington disease”, European Journal of Human Genetics 21, 480–486 (2013) — “Alleles with <27 CAG repeats are classified as normal”, and “a result of ≥40 repeats is a 100% diagnostic of HD”',
+    url: 'https://doi.org/10.1038/ejhg.2012.200',
+  },
+  'kay-2016': {
+    what: 'Kay et al., “Huntington disease reduced penetrance alleles occur at high frequency in the general population”, Neurology 87, 282–288 (2016) — 18 of 7,315 people, “approximately 1 in 400 individuals from the general population”',
+    url: 'https://doi.org/10.1212/WNL.0000000000002858',
+  },
+  'carpenter-2015': {
+    what: 'Carpenter et al., “Obesity, starch digestion and amylase: association between copy number variants at human salivary (AMY1) and pancreatic (AMY2) amylase genes”, Human Molecular Genetics 24, 3472–3480 (2015) — the paper that showed the qPCR assay used to count AMY1 copies was less accurate than the alternatives and had been miscalibrated',
+    url: 'https://doi.org/10.1093/hmg/ddv098',
+  },
+  'carpenter-2017': {
+    what: 'Carpenter, Mitchell & Armour, “Copy number variation of human AMY1 is a minor contributor to variation in salivary amylase expression and activity”, Human Genomics 11, 2 (2017) — “The CNV at AMY1 has an observed range of 2–18 copies per person”',
+    url: 'https://doi.org/10.1186/s40246-017-0097-3',
+  },
   'kamberov-2013': {
     what: 'Kamberov et al., “Modeling recent human evolution in mice by expression of a selected EDAR variant”, Cell 152, 691–702 (2013)',
     url: 'https://doi.org/10.1016/j.cell.2013.01.016',
