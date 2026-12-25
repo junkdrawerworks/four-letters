@@ -1041,6 +1041,43 @@ await page.setViewportSize({ width: 390, height: 844 });
   assert.ok(painted.every(w => w > 20 && w < 260), `a step button is ${Math.max(...painted)}px wide`);
 }
 
+// Chapter 6's four databases are aria-pressed buttons, and picking one only ever added it: a reader who
+// pressed the wrong one could not take it back, and the verdict, which waits for all four, could not be
+// got rid of once it was up. The verdict itself read "Two of four.", which is the shape of a score in a
+// step that has just asked the reader to guess, and is not one.
+{
+  const { DATABASES } = await import('../js/case.js');
+  // Off the chapter and back, so the step is the one a reader meets: leave() empties the picks.
+  await page.click('a[href="#thread"]');
+  await page.waitForFunction(() => document.getElementById('stage').dataset.chapter === 'thread');
+  await page.click('a[href="#match-list"]');
+  await page.waitForSelector('.steps');
+  const upload = await page.$$eval('.steps button', bs => bs.findIndex(b => /where you can search/i.test(b.textContent)));
+  assert.ok(upload > 0, 'chapter 6 has no database step');
+  await page.click(`.steps button[data-s="${upload}"]`);
+  await page.waitForSelector('.dbs .db');
+  const pressed = () => page.$$eval('.dbs .db', bs => bs.map(b => b.getAttribute('aria-pressed')));
+  assert.deepEqual(await pressed(), DATABASES.map(() => 'false'), 'the step opens with a database picked');
+  await page.click('.dbs .db');
+  assert.equal((await pressed())[0], 'true', 'pressing a database did not pick it');
+  assert.match(await page.textContent('.dbs .db'), /Searchable|Not permitted/, 'a picked database says nothing');
+  await page.click('.dbs .db');
+  assert.equal((await pressed())[0], 'false', 'a database cannot be un-picked');
+  assert.doesNotMatch(await page.textContent('.dbs .db'), /Searchable|Not permitted/,
+    'an un-picked database still shows what it allowed');
+  for (let i = 0; i < DATABASES.length; i++) await page.click(`.dbs .db:nth-child(${i + 1})`);
+  const said = (await page.textContent('.stepbody')).replace(/\s+/g, ' ');
+  const ok = DATABASES.filter(d => d.allows).length;
+  assert.equal(ok, 2, 'two of the four could be searched');
+  assert.match(said, /Two of the four could be searched\./,
+    `the verdict still reads as a score: ${said.slice(0, 160)}`);
+  assert.doesNotMatch(said, /Two of four\./, 'the old verdict is back');
+  // And un-picking one takes the verdict away again, rather than leaving it under three picks.
+  await page.click('.dbs .db');
+  assert.doesNotMatch((await page.textContent('.stepbody')).replace(/\s+/g, ' '), /could be searched\./,
+    'the verdict stayed up with a database un-picked');
+}
+
 // Chapter 6's match list prints a second number under the caption "longest" for all ten matches, and
 // nothing on the site said what it was: grepping js/ for "longest" found the template and a comment in
 // case.js and nothing else. It is the half of the chapter that explains why the tail is thrown away.

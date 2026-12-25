@@ -22,6 +22,9 @@ const MAX_CM = 3720;
 // the low end, which is more than a phone should open on.
 const TOP_N = 8;
 const fmt = n => n.toLocaleString();
+// Small counts are spelled out, the way the rest of the chapter writes them.
+const SMALL = ['no', 'one', 'two', 'three', 'four', 'five'];
+const up = s => s[0].toUpperCase() + s.slice(1);
 
 // The presets are the numbers worth knowing: a sibling, the middle of the first-cousin range, the number
 // this chapter's case turns on, and the one where almost nothing can be said.
@@ -249,10 +252,11 @@ function body() {
   }
 
   if (s.id === 'upload') {
+    // Both counts come off the data. The verdict read "Two of four.", which is the shape of a score —
+    // the reader has just been asked to guess — and it is not one: it says how many of the four could be
+    // searched, which is the whole point of the step. It says that now.
     const ok = DATABASES.filter(d => d.allows).length;
-    const chosen = DATABASES.filter(d => picked.has(d.name));
-    const wrong = chosen.filter(d => !d.allows);
-    const right = chosen.filter(d => d.allows);
+    const all = SMALL[DATABASES.length];
     return `
       <p>Now choose where to search. Pick the databases you think could be searched in 2026.</p>
       <div class="dbs">
@@ -266,7 +270,7 @@ function body() {
           </button>`).join('')}
       </div>
       ${picked.size === DATABASES.length ? `
-        <p class="qsay"><b>Two of four.</b> ${right.length === ok && wrong.length === 0 ? '' : ''}
+        <p class="qsay"><b>${up(SMALL[ok])} of the ${all} could be searched.</b>
           The two biggest databases in the world are closed to this, and the whole method runs on the two
           that are left — somewhere between three and four million people, out of the tens of millions who
           have tested.</p>
@@ -276,7 +280,7 @@ function body() {
           detective put it plainly: every public library can buy that data, and every person in the world
           has access to it except police officers.</p>
         ${cite('ancestry-le', 'gedmatch-privacy')}`
-    : '<p class="read small">Pick all four to see what each one allowed.</p>'}`;
+    : `<p class="read small">Pick all ${all} to see what each one allowed.</p>`}`;
   }
 
   if (s.id === 'matches') {
@@ -442,8 +446,15 @@ function drawCase({ moved = false } = {}) {
     step = Math.min(STEPS.length - 1, step + 1);
     drawCase({ moved: true });
   });
+  // A press used to only ever add, so a database could not be un-picked and the verdict, which waits for
+  // all four, could not be got rid of once it was up. These are aria-pressed buttons: they toggle, the
+  // way the match rows below them do.
   for (const b of el.querySelectorAll('[data-db]')) {
-    b.addEventListener('click', () => { picked.add(b.dataset.db); drawCase(); });
+    b.addEventListener('click', () => {
+      const db = b.dataset.db;
+      if (picked.has(db)) picked.delete(db); else picked.add(db);
+      drawCase();
+    });
   }
   for (const b of el.querySelectorAll('[data-m]')) {
     b.addEventListener('click', () => {
