@@ -58,7 +58,10 @@ async function show(chapter, { focus = false } = {}) {
     return;
   }
   if (current !== chapter.id) return;  // someone moved on while it was loading
-  leave = mod.mount(stage) || null;
+  // Cleanup comes in two shapes across the nine: a function mount() returns, and a named leave() export.
+  // Both are honoured, so a chapter's listeners and timers go when the reader leaves it.
+  const bye = mod.mount(stage);
+  leave = typeof bye === 'function' ? bye : (typeof mod.leave === 'function' ? mod.leave : null);
   if (focus) document.getElementById('main').focus({ preventScroll: true });
 }
 

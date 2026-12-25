@@ -62,6 +62,16 @@ const until = async (ok, ms, what) => {
 
 const browser = await pw.chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true });
+// A chapter that has been left must stop drawing. Chapter 9 repaints its grid on every resize, so a resize
+// after leaving it shows up here as a draw on a canvas that is no longer in the page.
+await ctx.addInitScript(() => {
+  window.__detachedPaints = [];
+  const real = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (...a) {
+    if (!this.isConnected) window.__detachedPaints.push(this.id || '(no id)');
+    return real.apply(this, a);
+  };
+});
 const page = await ctx.newPage();
 const problems = [];
 page.on('pageerror', e => problems.push(e.message));
@@ -240,6 +250,28 @@ await page.reload();
 await page.waitForFunction(() => document.getElementById('stage').dataset.chapter === 'thread');
 assert.equal(await page.evaluate(() => location.hash), '#thread',
   'opened cold on an unknown address, the bar still says something the page is not showing');
+
+// Leaving a chapter has to stop it. Five of the nine export a named leave(); the shell only ever used the
+// function mount() returned, so those five never ran, and chapter 9 went on repainting its own detached
+// canvas on every resize for the rest of the visit. Walk all nine forwards and back, then prove it stops.
+const ids = ['thread', 'reading', 'one-letter', 'not-just-us', 'half-of-each', 'match-list', 'a-hair', 'a-face', 'your-own'];
+const settle = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+for (const id of [...ids, ...[...ids].reverse()]) {
+  await page.click(`a[href="#${id}"]`);
+  await page.waitForFunction(i => document.getElementById('stage').dataset.chapter === i
+    && document.querySelector('#stage h2'), id);
+}
+await page.click('a[href="#your-own"]');
+await page.waitForSelector('#gcanvas');
+await page.click('a[href="#reading"]');
+await page.waitForFunction(() => document.getElementById('stage').dataset.chapter === 'reading');
+await page.evaluate(() => { window.__detachedPaints = []; });
+for (const width of [360, 420, 390]) {
+  await page.setViewportSize({ width, height: 844 });
+  await settle();
+}
+assert.deepEqual(await page.evaluate(() => window.__detachedPaints), [],
+  'a chapter that has been left is still drawing: its cleanup never ran');
 
 // Chapter 5's ancestor card states a dice roll as a fact about the reader's own genome, and the roll comes
 // out differently every time the slider moves: "120 of them left something in your DNA … here the luckiest
