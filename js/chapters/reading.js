@@ -64,7 +64,8 @@ export function mount(root) {
   root.innerHTML = `
     <h2>Reading it</h2>
     <p class="intro">These are the first twenty codons of a real human gene: <strong>${HBB.gene}</strong>, which
-      makes ${HBB.protein}. Change a letter and watch what the cell would build instead.</p>
+      makes ${HBB.protein}. ${HBB.about.replace(/\s+/g, ' ')} Change a letter and watch what the cell
+      would build instead.</p>
 
     <div class="card bench">
       <div class="strip-scroll"><div class="strip" id="strip"></div></div>

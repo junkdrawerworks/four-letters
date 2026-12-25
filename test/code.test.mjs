@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CODE, AMINO, compare, codonsOf, transcribe, translate } from '../js/codons.js';
 import { PAIR, BONDS, complement, reverseComplement, metres } from '../js/dna.js';
+import { readFile, readdir } from 'node:fs/promises';
 import { HBB } from '../js/genes.js';
 
 test('the genetic code is the standard one, whole', () => {
@@ -53,4 +54,25 @@ test('lengths are spelled in the unit a person can hold', () => {
   assert.equal(metres(1.7), '1.7 m');
   assert.equal(metres(6e-5), '60 µm');
   assert.equal(metres(2e-9), '2.0 nm');
+});
+
+test('every field of HBB reaches a reader, and the prose one is written for the page', async () => {
+  // HBB.about — the one line that says why this gene and not another — was written, carried a straight
+  // apostrophe, and was rendered by nothing: grep found `about` referenced nowhere outside this file, so
+  // chapter 2 opened with the only chapter intro that gave the reader no reason to care. Any field that
+  // is only ever read here is the same bug waiting to happen.
+  const dir = new URL('../js/', import.meta.url);
+  const names = await readdir(dir, { recursive: true });
+  const src = (await Promise.all(names.filter(n => n.endsWith('.js') && n !== 'genes.js')
+    .map(n => readFile(new URL(n, dir), 'utf8')))).join('\n');
+  for (const field of Object.keys(HBB)) {
+    assert.match(src, new RegExp(`HBB\\.${field}\\b`), `nothing outside genes.js renders HBB.${field}`);
+  }
+  // It is read as a sentence now, so it is punctuated like the rest of the page.
+  const about = HBB.about.replace(/\s+/g, ' ');
+  assert.doesNotMatch(about, /'/, `a straight apostrophe in reader-facing copy: ${about}`);
+  assert.match(about, /\.$/, 'the sentence has to end in a full stop: it is followed by another');
+  // And it names the seventh codon, which is the one the bench's sickle-cell preset changes.
+  assert.equal(codonsOf(transcribe(HBB.cds))[6], 'GAG', 'the seventh codon of HBB is GAG');
+  assert.match(about, /seventh codon/, 'the line about the gene no longer names the codon it turns on');
 });

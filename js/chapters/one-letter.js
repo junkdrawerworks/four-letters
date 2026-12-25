@@ -80,7 +80,8 @@ export function mount(root) {
 
     <section class="card inst">
       <h3>Two changes that leave the protein exactly as it was</h3>
-      <p>Both of these swap one letter for another and the cell builds precisely the same amino acid. One of
+      <p>Chapter 2’s bench has a preset for this — a change that does nothing. Both of these swap one
+        letter for another and the cell builds precisely the same amino acid. One of
         them is carried by about ${peoplePct(FREQ.rs1801406.af)} of people and does nothing — the scale above
         counts copies and everybody has two, so ${pct(FREQ.rs1801406.af)} of copies is that many people with
         at least one. The other causes a disease that ages a child.</p>

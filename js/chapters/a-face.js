@@ -102,7 +102,8 @@ export function mount(el) {
 
   root.innerHTML = `
     <h2>The face it won’t give you</h2>
-    <p class="intro">Chapter 6 found a stranger through their cousins. This chapter is about the other
+    <p class="intro">Chapter 6 found a stranger through their cousins, and chapter 7 said what a sample
+      can be read from and what it still cannot say. This chapter is about the other
       promise made on the same programmes: that the DNA itself will describe the person — eyes, hair,
       skin, a face. Some of that is real. The part everybody pictures is not, and the gap between the two
       is the most instructive thing on this page.</p>

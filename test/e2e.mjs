@@ -372,6 +372,32 @@ for (const id of ['reading', 'one-letter', 'not-just-us', 'half-of-each', 'match
   assert.ok(gap >= 8, `the rail parks chapter ${id} ${Math.round(gap)}px from its right edge`);
 }
 
+// Chapters 1, 2 and 3 named no other chapter anywhere in them, so the first third of the piece was three
+// standalone exhibits and the argument only began at chapter 4. Chapter 8 skipped over chapter 7 in both
+// the places it looked back. Every chapter from the third on hands back to one before it now, by number
+// or as "the next chapter", the way chapter 5 does. (Chapters 1 and 2 are left as they are: chapter 1's
+// first sentence is a question with the owner.)
+for (const [id, n] of [['one-letter', 3], ['not-just-us', 4], ['half-of-each', 5], ['match-list', 6],
+  ['a-hair', 7], ['a-face', 8], ['your-own', 9]]) {
+  await page.click(`a[href="#${id}"]`);
+  await page.waitForFunction(i => document.getElementById('stage').dataset.chapter === i, id);
+  const said = (await page.textContent('#stage')).replace(/\s+/g, ' ');
+  assert.match(said, /[Cc]hapter \d|next chapter|chapter before|last chapter/,
+    `chapter ${n} names no other chapter: it stands on its own`);
+  const named = [...said.matchAll(/[Cc]hapter (\d)/g)].map(m => Number(m[1]));
+  assert.ok(named.every(k => k !== n), `chapter ${n} refers to itself by number`);
+  // The three seams this round added, read off the page rather than the source.
+  if (id === 'one-letter') assert.ok(named.includes(2), 'chapter 3 re-teaches chapter 2 without naming it');
+  if (id === 'a-face') assert.ok(named.includes(7), 'chapter 8 steps over chapter 7 on its way to chapter 6');
+}
+{
+  await page.click('a[href="#reading"]');
+  await page.waitForFunction(() => document.getElementById('stage').dataset.chapter === 'reading');
+  const intro = (await page.textContent('.intro')).replace(/\s+/g, ' ');
+  assert.match(intro, /sickle-cell change/,
+    `chapter 2's intro gives no reason to care which gene this is: ${intro}`);
+}
+
 // All nine chapters shared one page title, "Four Letters": nine identical tabs, nine identical entries in
 // the history, and a chapter saved to a reading list under the name of the whole site. A reader being read
 // to heard nothing at all when the chapter changed. (WCAG 2.2 SC 2.4.2 Page Titled, level A — in a
