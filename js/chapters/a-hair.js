@@ -233,11 +233,10 @@ export function mount(el) {
       <h4 class="lim">It cannot tell you that the person was ever there.</h4>
       <p>In November 2012 a man was murdered in California, and DNA under his fingernails matched Lukis
         Anderson, who was charged with capital murder. He had been in a hospital bed since 10.45 that
-        evening, unconscious, with a blood alcohol level equivalent to twenty-one beers, and had been
-        brought there by paramedics. The same two paramedics attended the murder scene three hours later.
-        Nobody can say exactly what carried his DNA — a pulse oximeter clipped to both men’s fingers is
-        the prosecutor’s guess. He spent five months in jail before the charges were dropped, and received
-        nothing for them.</p>
+        evening, unconscious, brought there by paramedics. The same two paramedics attended the murder
+        scene three hours later. Nobody can say exactly what carried his DNA — a pulse oximeter clipped to
+        both men’s fingers is the prosecutor’s guess. He spent five months in jail before the charges were
+        dropped, and received nothing for them.</p>
       <p class="read">The crime laboratory’s own account calls it probably the first documented case of an
         innocent person’s DNA arriving at a crime scene second-hand. In a controlled experiment, after two
         minutes of hand-to-hand contact, DNA from the person who never touched the knife showed up on it
