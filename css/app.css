@@ -998,6 +998,15 @@ table.rel td { font-family: 'Plex Mono', ui-monospace, monospace; font-variant-n
 .thcond { font-size: 12px; color: var(--ink-3); }
 .thing[aria-pressed='true'] .thcond { color: color-mix(in srgb, var(--paper) 70%, transparent); }
 
+/* Ten choices one under the other came to 706px at 390px — the whole phone screen and then some — so the
+   card they fill in started below the fold whatever the reader pressed. A smaller minimum puts two in a
+   row (481px), and the longest name, "The petrous bone, buried 40 years", wraps inside one. 450px is where
+   the 190px minimum gives a second column of its own accord; above that a smaller one would only cut the
+   wider layouts into more, narrower columns — seven across at 1280px where five read better. */
+@media (max-width: 449px) {
+  .things { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+}
+
 .evcard { padding: 16px; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper); }
 .evcard h4 { margin: 0 0 12px; font-size: 18px; }
 .evgrid { display: grid; gap: 12px; margin-bottom: 14px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }

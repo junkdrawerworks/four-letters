@@ -12,6 +12,11 @@ let temp = 2;   // index into HALF_LIFE.temps, default 5 °C
 let len = 2;    // index into HALF_LIFE.lengths, default 500 bp
 let root = null;
 
+// The CSS block for prefers-reduced-motion zeroes animation and transition durations; a scroll asked for in
+// JavaScript is governed by its own argument instead, so it has to be read here, at the moment of the scroll,
+// the way chapters 1 and 3 read it.
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+
 const cells = pg => {
   const n = pg / CELL_PG;
   if (n < 1) return 'less than one cell’s worth';
@@ -34,7 +39,10 @@ const years = y => {
 // Each of these two draws only the card its buttons change, never the buttons: redrawing the block a
 // control sits in drops focus to the body, and a reader working by keyboard then has to tab from the top
 // of the page again to press the next one.
-function drawTable() {
+// `bring` is set when a tap asked for the redraw, not when the chapter is being mounted: on a phone the ten
+// choices are taller than the screen, so after a tap the card they fill in started below the fold every time
+// — nothing changed on screen but the button going black. Opening the chapter must not jump anywhere.
+function drawTable(bring) {
   const el = root.querySelector('#evidence');
   const it = ITEMS.find(i => i.id === item);
   const m = METHODS[it.method];
@@ -55,6 +63,8 @@ function drawTable() {
       <p class="read">${it.note.replace(/\s+/g, ' ')}</p>
       ${it.cites ? cite(...it.cites) : ''}
     </div>`;
+
+  if (bring) el.scrollIntoView({ block: 'nearest', behavior: still.matches ? 'auto' : 'smooth' });
 }
 
 // The scale the decay bar is drawn on: one year to ten million, by decade. Logarithmic, because the
@@ -253,7 +263,7 @@ export function mount(el) {
   `;
 
   for (const b of root.querySelectorAll('[data-i]')) {
-    b.addEventListener('click', () => { item = b.dataset.i; drawTable(); });
+    b.addEventListener('click', () => { item = b.dataset.i; drawTable(true); });
   }
   for (const b of root.querySelectorAll('[data-t]')) {
     b.addEventListener('click', () => { temp = Number(b.dataset.t); drawDecay(); });

@@ -815,6 +815,31 @@ for (const [name, t] of [['warm', 0], ['cold', 3]]) {
 assert.ok(bars.cold - bars.warm > 0.3,
   `thirty years and 9,500 years are drawn ${((bars.cold - bars.warm) * 100).toFixed(1)}% of the track apart`);
 
+// Chapter 7's ten choices are 706px of a 844px phone screen, so the card they fill in opened below the fold
+// whatever was pressed: measured with a real touch tap on each of the ten, with the option itself scrolled
+// into view first, the card had nothing on screen at all after five of them and never more than half after
+// any. The only feedback was the button going black. Every tap now brings the card to where the reader is.
+await page.setViewportSize({ width: 390, height: 844 });
+await page.goto(base + '#a-hair');
+await page.waitForSelector('.thing');
+{
+  const n = await page.$$eval('.thing', es => es.length);
+  assert.equal(n, 10, 'chapter 7 does not offer ten things somebody left behind');
+  for (let i = 0; i < n; i++) {
+    await page.evaluate(i => document.querySelectorAll('.thing')[i].scrollIntoView({ block: 'center' }), i);
+    await page.waitForTimeout(120);
+    const at = await page.evaluate(i => {
+      const r = document.querySelectorAll('.thing')[i].getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }, i);
+    await page.touchscreen.tap(at.x, at.y);
+    await until(async () => (await page.evaluate(() => {
+      const r = document.querySelector('.evcard').getBoundingClientRect();
+      return Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+    })) > 0, 5000, `after tapping thing ${i} of ${n}, chapter 7's answer card is still off screen`);
+  }
+}
+
 // Chapter 9 lights its squares for the test on the bench, and it used to light the first N: the array's
 // two sat jammed in the top-left corner of the canvas where the grid meets the card edge, and targeted
 // sequencing's 875 filled eight and three-quarter solid rows across the top, reading as one contiguous
