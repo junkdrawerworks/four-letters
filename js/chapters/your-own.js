@@ -226,9 +226,11 @@ export function mount(el) {
         cousin within reach of almost anybody in that group. There are now
         ${(REACH.total / 1000000).toFixed(0)} million kits. But they
         are not one pool: the three largest are closed to law enforcement, and genealogists working with
-        police are left with under ${(REACH.police / 1000000).toFixed(0)} million profiles, about
-        ${Math.round((REACH.police / REACH.total) * 100)} per cent of the kits that exist. That gap is a
-        policy, not a law of nature, and policies move in both directions.</p>
+        police are left with the ${(REACH.policeDbs / 1000000).toFixed(0)} million kits in the other two,
+        about ${Math.round((REACH.policeDbs / REACH.total) * 100)} per cent of the kits that exist. And
+        that, as chapter 6 says, is the ceiling and not the pool: in both of them a profile is matched only
+        if its own setting allows it, and neither company publishes how many profiles that leaves. The gap
+        is a policy, not a law of nature, and policies move in both directions.</p>
       ${cite('thednageek-2026', 'erlich-2018')}
     </section>
 

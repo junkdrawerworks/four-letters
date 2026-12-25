@@ -61,12 +61,20 @@ export const DATABASES = [
 // paper's 2% beside it, so this is the other half of one sentence and not a second estimate.
 // total is added up from the rows above rather than typed in a second time: the chapter draws the bar
 // chart and the sentence under it from the same arithmetic, so neither can drift away from the other.
+//
+// policeDbs is added up the same way, from the rows police may search. It replaced a typed-in 2,000,000
+// described as what police "can actually search", which no source supports: the companies do not publish
+// how many of their profiles are opted in to law-enforcement matching, and the public estimates for
+// GEDmatch alone run from about 200,000 (March 2020) through 280,000 (July 2020) to roughly 700,000
+// (August 2023), all one genealogist's or one reporter's, none a company figure. So the site states the
+// ceiling, which is countable, and says in both chapters that the pool inside it is not published. Chapter
+// 6 prints this figure first and chapter 9 reuses it, both out of this one line.
 export const REACH = {
   enough: 3000000,
   enoughNote: 'what the 2018 model said would give virtually any white American a third cousin in the database',
   total: DATABASES.reduce((s, d) => s + d.kits, 0),
-  police: 2000000,
-  policeNote: 'what genealogists working with police can actually search, because the three largest databases are closed to them',
+  policeDbs: DATABASES.filter(d => d.police).reduce((s, d) => s + d.kits, 0),
+  policeNote: 'the kits in the two databases police may search at all — the ceiling, not the searchable pool, which neither company publishes',
 };
 
 // A family tree of your own shape. Give it the number of children per couple and it counts the living

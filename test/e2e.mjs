@@ -1334,6 +1334,41 @@ await page.setViewportSize({ width: 390, height: 844 });
     'the verdict stayed up with a database un-picked');
 }
 
+// Chapters 6 and 9 both tell the reader how big the pool police can search is, and they told them two
+// different things: six said "somewhere between three and four million people", nine said "under 2 million
+// profiles, about 3 per cent of the kits that exist". The 2 million was typed in and no source supports it.
+// Both now print one figure — the kits in the two databases police may search at all, added up from the
+// rows chapter 9 charts — and both say that figure is the ceiling and not the pool, because what is inside
+// it is not published.
+{
+  const { DATABASES } = await import('../js/case.js');
+  const { REACH } = await import('../js/consumer.js');
+  const m = (REACH.policeDbs / 1000000).toFixed(0);
+  // Off the chapter and back, so leave() empties the picks the block above left behind.
+  await page.click('a[href="#thread"]');
+  await page.waitForFunction(() => document.getElementById('stage').dataset.chapter === 'thread');
+  await page.click('a[href="#match-list"]');
+  await page.waitForSelector('.steps');
+  const where = await page.$$eval('.steps button',
+    bs => bs.findIndex(b => /where you can search/i.test(b.textContent)));
+  await page.click(`.steps button[data-s="${where}"]`);
+  await page.waitForSelector('.dbs .db');
+  for (let i = 0; i < DATABASES.length; i++) await page.click(`.dbs .db:nth-child(${i + 1})`);
+  const six = (await page.textContent('.stepbody')).replace(/\s+/g, ' ');
+  assert.match(six, new RegExp(`about ${m} million kits`),
+    `chapter 6 does not quote the ${m} million kits: ${six.slice(0, 200)}`);
+  assert.match(six, /ceiling, though, and not the pool/, 'chapter 6 no longer says the pool is smaller');
+  assert.doesNotMatch(six, /three and four million/, 'chapter 6 is back to a range of its own');
+
+  await page.click('a[href="#your-own"]');
+  await page.waitForFunction(() => document.getElementById('stage').dataset.chapter === 'your-own');
+  const nine = (await page.textContent('#stage')).replace(/\s+/g, ' ');
+  assert.match(nine, new RegExp(`${m} million kits in the other two`),
+    'chapter 9 quotes a different pool from chapter 6');
+  assert.match(nine, /the ceiling and not the pool/, 'chapter 9 no longer says the pool is smaller');
+  assert.doesNotMatch(nine, /under \d+ million profiles/, 'the unsourced searchable figure is back');
+}
+
 // Chapter 6's match list prints a second number under the caption "longest" for all ten matches, and
 // nothing on the site said what it was: grepping js/ for "longest" found the template and a comment in
 // case.js and nothing else. It is the half of the chapter that explains why the tail is thrown away.

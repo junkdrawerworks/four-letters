@@ -4,8 +4,14 @@
 import { SCP, SCP_ANALYSED, stepsApart, stepsAway, REPORTING_FLOOR, consistentWith, groupsIn }
   from '../shared-cm.js';
 import { SAMPLE, DATABASES, MATCHES, TAIL, CLUSTERS, FILTERS, START_POOL, SNAGS } from '../case.js';
+import { REACH } from '../consumer.js';
 import { cite } from '../sources.js';
 import { commas } from '../format.js';
+
+// How big the pool police may search is, in millions, written once and used twice in the step below and
+// again by chapter 9. It comes off the two searchable rows of the kit counts chapter 9 charts, so the two
+// chapters cannot drift apart about one pool — which is what they had done.
+const POLICE_M = (REACH.policeDbs / 1000000).toFixed(0);
 
 // Instrument A's state: the number in the box. Instrument B's: which step, which databases were picked,
 // which matches have been read, and which filters are on.
@@ -304,14 +310,19 @@ function body() {
       ${picked.size === DATABASES.length ? `
         <p class="qsay"><b>${up(SMALL[ok])} of the ${all} could be searched.</b>
           The two biggest databases in the world are closed to this, and the whole method runs on the two
-          that are left — somewhere between three and four million people, out of the tens of millions who
-          have tested.</p>
+          that are left. Between them they hold about ${POLICE_M} million kits, out of the tens of millions
+          that have been taken.</p>
+        <p class="read">That is the ceiling, though, and not the pool. In both of these a profile is
+          matched by police only if its own setting allows it, and neither company publishes how many
+          profiles that leaves — so what can actually be searched is smaller than ${POLICE_M} million by an
+          amount nobody outside the two companies knows. Chapter 9 charts all five databases and comes back
+          to this.</p>
         <p class="read">The August 2025 change is the one that stung. Ancestry was never a matching
           database for police, but it is where the <em>records</em> are — the censuses, the newspapers, the
           grave listings — and building a family tree is what this method mostly is. A Toronto cold-case
           detective put it plainly: every public library can buy that data, and every person in the world
           has access to it except police officers.</p>
-        ${cite('ancestry-le', 'gedmatch-privacy')}`
+        ${cite('ancestry-le', 'gedmatch-privacy', 'thednageek-2026')}`
     : `<p class="read small">Pick all ${all} to see what each one allowed.</p>`}`;
   }
 

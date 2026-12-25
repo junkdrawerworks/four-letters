@@ -19,17 +19,21 @@ export const SAMPLE = {
 
 // The four databases people think of, and what each one permitted in 2026. Only two of them could be
 // searched — which is the point of the step, and a recent change rather than a permanent fact.
+//
+// The sizes of the two searchable ones are the same figures chapter 9 charts, from the same count (The DNA
+// Geek, March 2026): they are what the sentence under the picker adds up to about four million, and two
+// chapters quoting one pool differently is the bug this wording was written to end.
 export const DATABASES = [
   {
     name: 'GEDmatch PRO',
-    size: 'roughly 1.5 million profiles, of which only those who opted in can be matched',
+    size: 'about 2.2 million profiles in GEDmatch, of which only those who opted in can be matched',
     allows: true,
     note: `Opt-in since May 2019, and the opt-in is for violent-crime kits. Unidentified remains are a
            separate setting that everybody is in by default.`,
   },
   {
     name: 'FamilyTreeDNA',
-    size: 'roughly 1 to 2 million profiles',
+    size: 'just under 1.8 million Family Finder profiles',
     allows: true,
     note: `Opt-OUT, not opt-in: accounts are matchable unless the account holder went and turned it off.
            In spring 2020 about 3% of users had.`,

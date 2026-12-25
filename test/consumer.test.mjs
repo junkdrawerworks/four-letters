@@ -95,8 +95,18 @@ test('the reach figures carry the chapter’s point: passed in total, not in pra
   // sentence, so if this drifts the two chapters start disagreeing about one paper.
   assert.equal(REACH.enough, 3_000_000, 'the 2018 projection is three million, not a rounder number');
   assert.ok(REACH.total > REACH.enough * 10, 'the 2018 threshold has been passed many times over');
-  assert.ok(REACH.police < REACH.total * 0.05, 'and the pool police can search is under a twentieth of it');
-  assert.ok(REACH.police < REACH.enough, 'which leaves it below what the model said was enough');
+  assert.ok(REACH.policeDbs < REACH.total * 0.1, 'the databases police may search hold a tenth of the kits');
+});
+
+test('the pool police may search is the open rows added up, not a number of its own', () => {
+  // It was a typed-in 2,000,000 called what police "can actually search", which no source supports: the
+  // searchable share is not published, and the public estimates for GEDmatch alone run 200,000 to 700,000.
+  // The site now states the ceiling, which is countable, so the ceiling has to be the count: both chapters
+  // print this one figure, and a kit count that moves has to move it.
+  const open = DATABASES.filter(d => d.police).reduce((s, d) => s + d.kits, 0);
+  assert.equal(REACH.policeDbs, open, 'REACH.policeDbs must be the searchable rows added up');
+  assert.ok(REACH.policeDbs > 0 && REACH.policeDbs < REACH.total, 'and some of the kits, not all of them');
+  assert.ok(!('police' in REACH), 'the unsourced “what police can actually search” figure is gone');
 });
 
 test('the survey numbers are shares, and the disruptive one is the small one', () => {
