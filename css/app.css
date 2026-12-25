@@ -593,6 +593,12 @@ button, select, input {
   position: absolute; top: -2px; left: 6px; white-space: nowrap;
   font-size: 12px; color: var(--ink-3); background: var(--card); padding: 0 3px;
 }
+/* The least and the most any recorded sibling pair shared: the ends of the real range, quieter than the
+   average and labelled below it so the three never sit on one line. `flip` hangs the right-hand one off
+   the left of its rule, which would otherwise run off the chart. */
+.hist .mark.edge { border-left-color: var(--rule); opacity: .85; }
+.hist .mark.edge > span { top: 16px; }
+.hist .mark.flip > span { left: auto; right: 6px; }
 .hist .axis {
   display: flex; justify-content: space-between; margin-top: 6px;
   font: 400 12px/1 'Plex Mono', ui-monospace, monospace; color: var(--ink-3);

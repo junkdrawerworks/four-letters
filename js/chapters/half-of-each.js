@@ -12,9 +12,10 @@ import { cite } from '../sources.js';
 const rand = rng(`half-of-each:${Math.random()}`);
 const sum = segs => segs.reduce((t, s) => t + (s.to - s.from), 0);
 
-// The one row the last paragraph of the chapter quotes by hand, so that the two figures it names come out
-// of the report's table rather than being typed in beside it.
+// The two rows the chapter quotes outside the table, so that the figures come out of the report's own rows
+// rather than being typed in beside them.
 const FIRST_COUSIN = SCP.find(r => r.rel === 'First cousin');
+const SIB = SCP.find(r => r.rel === 'Full sibling');
 
 // A chromosome drawn as a bar: a CSS gradient with hard stops, so it stays crisp at any size and costs nothing.
 // Gradient stops have to run in order or the browser clamps them, so the gaps between segments are filled in here
@@ -50,12 +51,21 @@ export function mount(root) {
 
   // ---- B. two children ---------------------------------------------------------------------------------
   let pair = siblings(rand);
-  const BIN0 = 1900, BINW = 50, NBINS = 24;        // 1,900 to 3,100 cM, as a testing company would report them
+  // 1,600 to 3,520 cM, as a testing company would report them: wide enough for the whole range the Shared
+  // cM Project records for full siblings, 1,613 to 3,488, which the chart invites a comparison with. The
+  // axis used to stop at 1,900 and 3,100, so a real sibling pair at either end of the recorded range had
+  // nowhere to be drawn.
+  const BIN0 = 1600, BINW = 80, NBINS = 24;
   const bins = new Array(NBINS).fill(0);
-  let runCount = 0, runTotal = 0;
+  let runCount = 0, runTotal = 0, offAxis = 0;
   const record = cm => {
-    const i = Math.min(NBINS - 1, Math.max(0, Math.floor((reportedCm(cm) - BIN0) / BINW)));
-    bins[i]++;
+    // A pair outside the axis is dropped and counted, not filed into an end bin: the clamp that used to be
+    // here put it in the first or last bar and the tooltip then reported it as "1,900–1,950 cM". It never
+    // fired in 4,000 runs on the old axis and is further from firing on this one, but a figure the chart
+    // cannot draw should say so rather than be drawn somewhere else.
+    const i = Math.floor((reportedCm(cm) - BIN0) / BINW);
+    if (i < 0 || i >= NBINS) offAxis++;
+    else bins[i]++;
     runCount++;
     runTotal += cm;
   };
@@ -217,19 +227,25 @@ export function mount(root) {
 
   function renderHist() {
     const top = Math.max(...bins, 1);
+    const at = cm => ((cm - BIN0) / (NBINS * BINW)) * 100;
     $('hist').innerHTML = `
       <div class="bars">${bins.map((n, i) => `
         <span class="hbar" style="--h:${(n / top) * 100}%"
               title="${BIN0 + i * BINW}–${BIN0 + (i + 1) * BINW} cM: ${n} pair${n === 1 ? '' : 's'}"></span>`).join('')}</div>
-      <span class="mark" style="--x:${((2613 - BIN0) / (NBINS * BINW)) * 100}%"><span>real siblings: 2,613</span></span>
+      <span class="mark edge" style="--x:${at(SIB.min)}%"><span>${SIB.min.toLocaleString()}</span></span>
+      <span class="mark" style="--x:${at(SIB.avg)}%"><span>real siblings: ${SIB.avg.toLocaleString()}</span></span>
+      <span class="mark edge flip" style="--x:${at(SIB.max)}%"><span>${SIB.max.toLocaleString()}</span></span>
       <div class="axis"><span>${BIN0.toLocaleString()} cM</span><span>${(BIN0 + NBINS * BINW).toLocaleString()} cM</span></div>`;
     $('read-hist').innerHTML = runCount < 3
       ? 'Run a few more pairs and the shape appears.'
       : `<strong>${runCount}</strong> pairs so far, averaging
-         <strong>${Math.round(reportedCm(runTotal / runCount))} cM</strong>. The 2,465 real sibling pairs in the
-         Shared cM Project average 2,613 cM. Three quarters of the genome is what the model is aiming at: at any
-         one spot two siblings match on their father’s side half the time and on their mother’s side half the
-         time, so one side or the other matches three times in four.`;
+         <strong>${Math.round(reportedCm(runTotal / runCount))} cM</strong>.
+         ${offAxis ? `${offAxis} of them landed off the ends of this axis and are not drawn. ` : ''}The
+         ${SIB.n.toLocaleString()} real sibling pairs in the Shared cM Project average
+         ${SIB.avg.toLocaleString()} cM, and the dashed marks at the ends are the least and the most any of
+         them shared. Real siblings spread wider than this model does, at both ends. Three quarters of the genome is what the model is aiming at: at any one spot two siblings match on
+         their father’s side half the time and on their mother’s side half the time, so one side or the
+         other matches three times in four.`;
   }
 
   function renderC() {
