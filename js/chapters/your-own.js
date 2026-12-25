@@ -224,8 +224,7 @@ export function mount(el) {
       <p class="read">Chapter 6’s arithmetic lands here. The 2018 projection was that about
         ${(REACH.enough / 1000000).toFixed(0)} million people of one ancestry would be enough to put a third
         cousin within reach of almost anybody in that group. There are now
-        ${(REACH.total / 1000000).toFixed(0)} million kits —
-        ${Math.round(REACH.total / REACH.enough)} times over. But they
+        ${(REACH.total / 1000000).toFixed(0)} million kits. But they
         are not one pool: the three largest are closed to law enforcement, and genealogists working with
         police are left with under ${(REACH.police / 1000000).toFixed(0)} million profiles, about
         ${Math.round((REACH.police / REACH.total) * 100)} per cent of the kits that exist. That gap is a
