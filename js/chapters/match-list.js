@@ -39,7 +39,8 @@ const up = s => s[0].toUpperCase() + s.slice(1);
 // still cannot be read: exactly three names, at three different distances through a family — three steps
 // to an aunt, two in a direct line to a grandparent, two through one shared ancestor to a half sibling —
 // all expected to share the same amount, so no amount of DNA separates them. Nothing on the page used to
-// take a reader there; they had to find it with the slider.
+// take a reader there; they had to find it with the slider. These six are also the only figures that this
+// chapter will put in the address, so adding a seventh adds a seventh shareable link (see setCm).
 const PRESETS = [
   { cm: 2613, why: 'a full sibling' },
   { cm: 1500, why: 'a grandparent, an aunt or a half sibling' },
@@ -118,8 +119,10 @@ function sayRange(typed) {
   note.hidden = say === '';
 }
 
-// `from` is the control the number came from: that one is left exactly as the reader left it, and the other
-// is set to match. A box half way through a number is not rewritten under the caret.
+// `from` is where the number came from: 'box' or 'range' is the control the reader moved, which is left
+// exactly as they left it while the other is set to match — a box half way through a number is not
+// rewritten under the caret — and 'example' is a press on one of the six example figures, which is the
+// only route a figure may take into the address (see the write below).
 function setCm(v, from) {
   // A number that has not moved redraws nothing. The box fires `change` when it loses focus if anything
   // was typed into it, so every press on a control inside the answer arrived at an element the blur had
@@ -134,10 +137,14 @@ function setCm(v, from) {
     b.setAttribute('aria-pressed', String(Number(b.dataset.cm) === v));
   }
   if (moved) drawLookup();
-  // The figure on screen is the one setting in this chapter worth sending to somebody, so it goes in the
-  // address after the chapter name (see js/address.js). Only a reader's own move reaches here — mount()
-  // does not — so opening the chapter plainly leaves its address plain.
-  if (moved) writeSetting(String(cm));
+  // Only one of the six example figures goes in the address after the chapter name (see js/address.js).
+  // They are the pictures this chapter is making, and a link to one of them is worth sending. A figure a
+  // reader typed or dragged to is their own: the box is the one place on the site where anybody might put
+  // a number of theirs in, and the line under the answer says it went nowhere. The address bar is not
+  // nowhere — a browser remembers the addresses a page has been at, for Back, for reopening a closed tab
+  // and for the bar's own suggestions — so a figure that did not come off an example button never reaches
+  // it, and takes any example figure that was still there off with it.
+  writeSetting(from === 'example' ? String(cm) : '');
   sayRange(root.querySelector('#cmin').value);
 }
 
@@ -150,7 +157,7 @@ function bindLookup() {
   box.addEventListener('change', () => { const v = clampCm(box.value); box.value = String(v); setCm(v, null); });
   range.addEventListener('input', () => setCm(Number(range.value), 'range'));
   for (const b of root.querySelectorAll('#lookup [data-cm]')) {
-    b.addEventListener('click', () => setCm(Number(b.dataset.cm), null));
+    b.addEventListener('click', () => setCm(Number(b.dataset.cm), 'example'));
   }
 }
 
@@ -580,12 +587,14 @@ function drawCase({ moved = false } = {}) {
 
 export function mount(el) {
   root = el;
-  // The figure the address was opened with, if it carried one that is a figure at all. Anything else —
-  // mistyped, or kept from an older version — opens the chapter's own 218 cM and is tidied out of the bar
-  // rather than left there to be re-shared still wrong, and so is a figure off the ends of the scale.
+  // The figure the address was opened with, if it names one of the six examples. Those are the only
+  // figures this chapter ever puts there, so anything else — junk, a figure kept from an older version, a
+  // figure somebody typed into the bar by hand — opens the chapter's own 218 cM and is tidied out of the
+  // bar rather than left there to be re-shared, the same way chapter 7 drops a thing it does not know.
   const asked = readSetting();
-  cm = /^[0-9]+$/.test(asked) ? clampCm(asked) : DEFAULT_CM;
-  if (asked && asked !== String(cm)) writeSetting(/^[0-9]+$/.test(asked) ? String(cm) : '');
+  const example = PRESETS.some(p => String(p.cm) === asked);
+  cm = example ? Number(asked) : DEFAULT_CM;
+  if (asked && !example) writeSetting('');
   showAll = false;
   step = 0;
   picked = new Set();

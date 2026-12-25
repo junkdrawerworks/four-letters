@@ -603,6 +603,12 @@ const CAPTION = new Map(SCP.map(r => [r.rel, stepsApart(r)]));
   assert.match(said, /keeps nothing and sends nothing anywhere/, 'the page does not say where the number went');
   assert.deepEqual(await page.evaluate(() => [Object.keys(localStorage), Object.keys(sessionStorage)]), [[], []],
     'the number a reader typed was written down');
+  // Nowhere includes the address bar, which is the one part of a page a browser does remember: Back, the
+  // reopening of a closed tab and the bar's own suggestions all run on the addresses a page has been at.
+  // The press on 218 above put that example figure there; typing takes it off and puts nothing back.
+  await page.waitForTimeout(500);   // a write to the bar is coalesced to the end of a gesture: 300 ms
+  assert.equal(await page.evaluate(() => location.hash), '#match-list',
+    'the number a reader typed went into the address bar, where the browser remembers it');
   await page.click('a[href="#thread"]');
   await page.waitForFunction(() => document.getElementById('stage').dataset.chapter === 'thread');
   await page.click('a[href="#match-list"]');
@@ -802,39 +808,76 @@ assert.equal(await page.evaluate(() => location.hash), '#thread',
     'a capitalised chapter name lost the setting after it');
   await until(async () => await hash() === '#a-hair/femur', 5000, 'the capitalised address was not read through');
 
-  // Chapter 6, the same way, with a figure.
+  // Chapter 6, the same way, but for its six example figures only. The box there is the one place on the
+  // site where anybody might put a number of their own in, and the line under the answer says the number
+  // went nowhere. The address bar is not nowhere: a browser remembers the addresses a page has been at,
+  // for Back, for reopening a closed tab and for the bar's own suggestions. So an example figure may go
+  // there, because that is a picture worth sending, and a figure a reader typed or dragged to may not.
   await open('#match-list/1500', '#cmin');
-  assert.equal(await page.inputValue('#cmin'), '1500', 'a link naming a figure did not open chapter 6 on it');
+  assert.equal(await page.inputValue('#cmin'), '1500', 'a link naming an example figure did not open chapter 6 on it');
   assert.equal(await page.inputValue('#cmrange'), '1500', 'the slider did not open on the figure the link named');
   assert.equal((await page.$$('.relrow')).length, 3, 'the answer is not the one the link asked for');
+  assert.equal(await hash(), '#match-list/1500', 'the address lost the example figure it named');
 
-  // A figure off the ends of the scale is brought back to them, in the box and in the bar.
-  await open('#match-list/99999', '#cmin');
-  await until(async () => await hash() === '#match-list/3720', 5000,
-    'a figure past the top of the scale stayed in the address');
-  assert.equal(await page.inputValue('#cmin'), '3720', 'a figure past the top of the scale was not clamped');
-  await open('#match-list/nonsense', '#cmin');
-  await until(async () => await hash() === '#match-list', 5000, 'junk after the chapter name stayed in the bar');
-  assert.equal(await page.inputValue('#cmin'), '218', 'junk in the address did not open the chapter\u2019s own figure');
+  // A figure that is not one of the six — off the ends of the scale, typed into the bar by hand, or kept
+  // from an older version — opens the chapter's own 218 cM and comes out of the bar, and so does junk.
+  for (const at of ['#match-list/99999', '#match-list/911', '#match-list/nonsense']) {
+    await open(at, '#cmin');
+    await until(async () => await hash() === '#match-list', 5000,
+      `${at} left something after the chapter name that is not one of the six examples`);
+    assert.equal(await page.inputValue('#cmin'), '218',
+      `${at} did not open the chapter\u2019s own figure`);
+  }
 
-  // Forty moves of the slider leave the bar on the last of them and the history where it was.
+  // Pressing the examples puts them in the bar, without a history entry per press.
   {
+    const h0 = await page.evaluate(() => history.length);
+    await page.click('#lookup [data-cm="866"]');
+    await until(async () => await hash() === '#match-list/866', 5000,
+      'pressing an example figure did not reach the address');
+    await page.click('#lookup [data-cm="73"]');
+    await until(async () => await hash() === '#match-list/73', 5000,
+      'pressing a second example figure did not reach the address');
+    assert.equal(await page.evaluate(() => history.length), h0,
+      'pressing the example figures left history entries behind');
+  }
+
+  // A figure typed into the box does not, and it takes the example that was in the bar off on its way.
+  await page.fill('#cmin', '1234');
+  await until(async () => await hash() === '#match-list', 5000,
+    'typing a figure did not take the example figure out of the address');
+  await page.waitForTimeout(500);   // the writes are coalesced to the end of a gesture: 300 ms
+  assert.equal(await hash(), '#match-list', 'a figure typed into the box reached the address');
+  assert.equal(await page.inputValue('#cmin'), '1234', 'the box lost the figure that was typed into it');
+
+  // Nor does a drag of the slider, however far it is dragged, and the history stays where it was.
+  {
+    await page.click('#lookup [data-cm="400"]');
+    await until(async () => await hash() === '#match-list/400', 5000,
+      'pressing an example figure did not reach the address');
     const h0 = await page.evaluate(() => history.length);
     for (let v = 100; v < 900; v += 20) {
       await page.$eval('#cmrange', (el, x) => {
         el.value = String(x); el.dispatchEvent(new Event('input', { bubbles: true }));
       }, v);
     }
-    await until(async () => await hash() === '#match-list/880', 5000, 'the slider did not reach the address');
+    await until(async () => await hash() === '#match-list', 5000,
+      'dragging the slider did not take the example figure out of the address');
+    await page.waitForTimeout(500);
+    assert.equal(await hash(), '#match-list', 'a figure the slider was dragged to reached the address');
+    assert.equal(await page.inputValue('#cmin'), '880', 'the box did not follow the slider');
     assert.equal(await page.evaluate(() => history.length), h0,
       'dragging the slider filled the history with entries');
   }
 
   // The skip link puts a fragment that names no chapter in the bar. Putting the chapter's address back
   // must put the setting back with it, or jumping to the content throws away what you were looking at.
+  await page.click('#lookup [data-cm="2613"]');
+  await until(async () => await hash() === '#match-list/2613', 5000,
+    'pressing an example figure did not reach the address');
   await page.evaluate(() => { location.hash = '#main'; });
-  await until(async () => await hash() === '#match-list/880', 5000, 'the skip link wiped the setting');
-  assert.equal(await page.inputValue('#cmin'), '880', 'the skip link moved the instrument');
+  await until(async () => await hash() === '#match-list/2613', 5000, 'the skip link wiped the setting');
+  assert.equal(await page.inputValue('#cmin'), '2613', 'the skip link moved the instrument');
 
   // A link into the chapter already on screen, set to something else, is a request to see that setting.
   await page.evaluate(() => { location.hash = '#match-list/73'; });

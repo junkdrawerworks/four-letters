@@ -6,6 +6,10 @@
 // and chapter 6's shared-DNA box; the other seven chapters have no setting and their addresses are
 // unchanged. The chapter name belongs to js/app.js and the part after it belongs to the chapter.
 //
+// What a chapter puts here is the chapter's own business, and chapter 6's business is narrow: only its six
+// example figures, never a figure the reader typed or dragged to, because the address bar is the one place
+// on the site where a number of somebody's own could end up being remembered. See js/chapters/match-list.js.
+//
 // Nothing here is stored and nothing is sent: the setting lives in the address bar for as long as the page
 // is open and nowhere else, which is the same promise the rest of the site makes.
 //
