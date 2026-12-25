@@ -595,6 +595,12 @@ const CAPTION = new Map(SCP.map(r => [r.rel, stepsApart(r)]));
 // strangers. The closing paragraph now says what the answer means for their own number, and that the
 // number went nowhere, so the claim has to hold: type 1,750, leave the chapter, come back.
 {
+  // The press on 218 that closes the block above is a press on an example, so the bar is carrying a figure
+  // before anything is typed. Waiting for it here is what makes the check below a check: the write is
+  // coalesced to the end of a gesture, so without this the typing cancels the press's write before it
+  // lands and an empty bar would prove nothing about what typing takes off.
+  await until(async () => await page.evaluate(() => location.hash) === '#match-list/218', 5000,
+    'pressing an example figure did not reach the address');
   await page.fill('#cmin', '');
   await page.type('#cmin', '1750');
   const said = (await page.textContent('#lookup-out')).replace(/\s+/g, ' ');
@@ -605,7 +611,8 @@ const CAPTION = new Map(SCP.map(r => [r.rel, stepsApart(r)]));
     'the number a reader typed was written down');
   // Nowhere includes the address bar, which is the one part of a page a browser does remember: Back, the
   // reopening of a closed tab and the bar's own suggestions all run on the addresses a page has been at.
-  // The press on 218 above put that example figure there; typing takes it off and puts nothing back.
+  // The press on 218 above put that example figure there, and it was there a moment ago (see the wait at
+  // the top of this block); typing takes it off and puts nothing back.
   await page.waitForTimeout(500);   // a write to the bar is coalesced to the end of a gesture: 300 ms
   assert.equal(await page.evaluate(() => location.hash), '#match-list',
     'the number a reader typed went into the address bar, where the browser remembers it');
