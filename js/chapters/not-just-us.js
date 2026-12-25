@@ -104,12 +104,13 @@ export function mount(root) {
       <h3>Where “sixty per cent banana” came from</h3>
       <p>It is not a paper. In 2013 a geneticist at the US National Institutes of Health ran a one-off
         comparison for a Smithsonian Museum of Natural History exhibit, lining up predicted banana gene
-        products against human ones. It returned about 7,000 matches: about 60 per cent of the genes in
-        one species having a <em>recognisable counterpart</em> in the other. The geneticist who ran it is
-        quoted on what those matches were worth — “the average similarity between proteins”, he said, was
-        “about 40 percent” — but the 60 is nobody’s quotation; it is what the 7,000 hits were turned into
-        afterwards. A video made from the same work said the human genome was “41 per cent similar” to a
-        banana’s. Neither number was ever published, and neither was ever a claim about DNA.</p>
+        products against human ones. It returned about 7,000 matches, and the article that traced the
+        figure calls those hits the equivalent of about 60 per cent of the genes in one species having a
+        <em>recognisable counterpart</em> in the other. That step is the article’s, not his: the
+        geneticist who ran the comparison is quoted only on what the matches were worth — “the average
+        similarity between proteins”, he said, was “about 40 percent”. A video made from the same work
+        said the human genome was “41 per cent similar” to a banana’s. Neither number was ever published,
+        and neither was ever a claim about DNA.</p>
       <div class="three">
         <div><b>60%</b><span>human genes with some recognisable banana counterpart, by a deliberately loose
           match — the number that escaped into the world</span></div>
