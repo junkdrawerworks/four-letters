@@ -3,6 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { TESTS, DATABASES, REACH, relatives, FOUND, PANEL, DELETION, GENOME_BP } from '../js/consumer.js';
 import { SCP } from '../js/shared-cm.js';
 
@@ -170,4 +171,25 @@ test('the same squares light every visit', () => {
   for (const n of [2, 875, 4321]) {
     assert.deepEqual([...litCells(n)], [...litCells(n)]);
   }
+});
+
+test('the closing paragraph’s two metres is the whole set, not one strand', async () => {
+  // The last factual sentence of the nine chapters used to read "The strand in one of your cells is two
+  // metres long and two nanometres wide", which attaches the figure to a single molecule. Two metres is
+  // the 46 of them laid end to end: 3.2 billion letters, two copies of each, at the 0.34 nm per letter
+  // chapter 1's helix is drawn to. The longest single one, chromosome 1 at 248 million letters, is 8.4 cm.
+  const metres = bp => bp * 0.34e-9;
+  assert.ok(Math.abs(metres(GENOME_BP * 2) - 2) < 0.2, 'a diploid genome end to end is about two metres');
+  assert.ok(metres(248e6) < 0.1, 'the longest single molecule is under ten centimetres');
+  const ch9 = (await readFile(new URL('../js/chapters/your-own.js', import.meta.url), 'utf8'))
+    .replace(/\s+/g, ' ');
+  const ch1 = (await readFile(new URL('../js/chapters/thread.js', import.meta.url), 'utf8'))
+    .replace(/\s+/g, ' ');
+  assert.ok(ch1.includes('two metres of DNA folded'),
+    'chapter 1 no longer states the figure chapter 9 calls back to');
+  const says = ch9.match(/[^.]*two metres[^.]*\./g) ?? [];
+  assert.equal(says.length, 1, 'chapter 9 should state the two-metre figure exactly once');
+  assert.doesNotMatch(says[0], /\bstrand\b|\bmolecule\b|\bchromosome\b|\bhelix\b/,
+    `two metres is the whole set, not one of them: ${says[0]}`);
+  assert.match(says[0], /end to end/, 'and it is two metres only laid end to end');
 });

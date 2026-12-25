@@ -265,10 +265,10 @@ export function mount(el) {
       <p>Everything in these nine chapters is one molecule doing one thing: a sequence of four letters,
         copied, with the copying imperfect. The imperfections are what make a species, what make a face,
         what make an illness, what make you findable through a cousin you have never met.</p>
-      <p>The strand in one of your cells is two metres long and two nanometres wide. The same four letters
-        spell out a banana, a bacterium and the person who left a hair at a crime scene in 1977. The parts
-        that look like magic on television are, every one of them, arithmetic — and the arithmetic has
-        edges, which is the most useful thing to know about it.</p>
+      <p>The DNA in one of your cells is two metres long end to end and two nanometres wide. The same
+        four letters spell out a banana, a bacterium and the person who left a hair at a crime scene in
+        1977. The parts that look like magic on television are, every one of them, arithmetic — and the
+        arithmetic has edges, which is the most useful thing to know about it.</p>
       <p class="read">Nothing you did on this page was recorded. There is nowhere here to enter a real
         genotype, and no result that belongs to anybody. That was deliberate: the point was never to tell
         you about you. It was to show you what the machinery can and cannot do, so that the next time
