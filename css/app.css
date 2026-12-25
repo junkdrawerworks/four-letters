@@ -236,7 +236,10 @@ button, select, input {
   cursor: pointer;
   font-size: 16px;
 }
-.btn:hover { border-color: var(--ink-3); }
+.btn:hover:not(:disabled) { border-color: var(--ink-3); }
+/* A disabled button looked exactly like a live one: same background, same colour, same pointer cursor,
+   and on a phone there is no hover to hint otherwise. (.opt and .filt have their own, deliberate, rules.) */
+.btn:disabled { opacity: .45; cursor: default; }
 .btn[aria-pressed='true'], .btn.on {
   background: var(--ink);
   border-color: var(--ink);
