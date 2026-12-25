@@ -666,6 +666,11 @@ table.rel td { font-family: 'Plex Mono', ui-monospace, monospace; font-variant-n
   width: 100%; padding: 4px 2px; border: 0; border-radius: 6px;
   background: none; cursor: pointer; color: inherit; text-align: left; font: inherit;
 }
+/* The axis is read against the dots above it, so the two have to be the same box. The rows are buttons and
+   carry 2px of side padding; the axis carried none, so its track started 2px left of theirs and ran 4px
+   wider — measured at 390px, rows 40.0 to 357.0 and the axis 38.0 to 359.0, and the same 2px at every
+   width. The dot for "one in ten million" sat left of its own label and "everyone" right of its own. */
+.scale-axis { padding-inline: 2px; }
 .vrow:hover { background: color-mix(in srgb, currentColor 5%, transparent); }
 .vrow[aria-pressed='true'] { background: color-mix(in srgb, currentColor 9%, transparent); }
 .vrow[aria-pressed='true'] .vname { font-weight: 600; }
@@ -709,6 +714,7 @@ table.rel td { font-family: 'Plex Mono', ui-monospace, monospace; font-variant-n
      is outside: the track starts 7px in so that it stays inside the row it belongs to. */
   .vtrack { grid-area: track; margin-inline-start: 7px; }
   .vrow { padding: 7px 2px; min-height: 44px; }
+  .scale-axis { padding-inline: 2px; }
 }
 
 /* How many of the five tick labels fit is a question about the track, not the window. Measured in Chromium at

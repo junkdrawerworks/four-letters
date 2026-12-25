@@ -216,9 +216,12 @@ await page.click('a[href="#one-letter"]');
 await page.waitForSelector('.vrow');
 for (const width of [320, 390, 768, 1280]) {
   await page.setViewportSize({ width, height: 844 });
-  const { track, row, over } = await page.evaluate(() => {
+  const { track, row, over, drift } = await page.evaluate(() => {
     const r = document.querySelector('.vrow').getBoundingClientRect();
     const t = document.querySelector('.vrow .vtrack').getBoundingClientRect();
+    // The printed scale and the dots read against it have to be the same box, to the pixel.
+    const a = document.querySelector('.scale-axis .vtrack').getBoundingClientRect();
+    const drift = { left: +(a.left - t.left).toFixed(2), width: +(a.width - t.width).toFixed(2) };
     const ticks = [...document.querySelectorAll('.scale-axis i')]
       .filter(i => getComputedStyle(i).display !== 'none')
       .map(i => ({ text: i.textContent, box: i.getBoundingClientRect() }));
@@ -228,10 +231,15 @@ for (const width of [320, 390, 768, 1280]) {
       const y = Math.min(ticks[a].box.bottom, ticks[b].box.bottom) - Math.max(ticks[a].box.top, ticks[b].box.top);
       if (x > 0 && y > 0) over = `${ticks[a].text} over ${ticks[b].text} by ${Math.round(x)}px`;
     }
-    return { track: t.width, row: r.width, over };
+    return { track: t.width, row: r.width, over, drift };
   });
   assert.ok(track > row / 2, `at ${width}px the variant track is ${Math.round(track)}px of a ${Math.round(row)}px row`);
   assert.equal(over, null, `at ${width}px two frequency labels overlap: ${over}`);
+  // The rows are buttons and carry 2px of side padding; the axis under them carried none, so its track
+  // started 2px to the left of theirs and ran 4px wider — at every width, in the one chapter whose whole
+  // instrument is reading a dot's position against a printed scale.
+  assert.deepEqual(drift, { left: 0, width: 0 },
+    `at ${width}px the frequency axis is ${drift.left}px off the dots it labels and ${drift.width}px wider`);
 }
 // And the five labels on that axis are one shape. They were written by hand in three — "one in ten
 // million", "1 in 100,000", "1 in 1,000", "1 in 10", "everyone" — and the stylesheet hides the second and
