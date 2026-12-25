@@ -1021,9 +1021,22 @@ table.rel td { font-family: 'Plex Mono', ui-monospace, monospace; font-variant-n
 .halfnum b { display: block; font: 400 clamp(26px, 6vw, 36px)/1 'Plex Mono', ui-monospace, monospace;
   letter-spacing: -0.02em; }
 .halfnum small { display: block; margin-top: 6px; font-size: 13.5px; color: var(--ink-2); }
-.halfbar { height: 12px; border-radius: 3px; background: var(--grid); overflow: hidden; }
-.halfbar b { display: block; height: 100%; width: var(--w); min-width: 3px; background: var(--side-b);
-  transition: width .3s ease; }
+/* The decay scale: one year to ten million, ruled by decade and labelled, because an unruled logarithmic
+   bar reads as a linear one and says the opposite of the paragraph beside it. `i` are the decade rules,
+   drawn over the fill; `u` is where nothing readable is left. The bar has a hard end so that "nearly
+   full" means something, and no minimum width: at this scale there is nothing a floor would rescue. */
+.halfbar { position: relative; height: 14px; border-radius: 3px; background: var(--grid); overflow: hidden; }
+.halfbar b { display: block; height: 100%; width: var(--w); background: var(--side-b);
+  border-right: 2px solid var(--ink); transition: width .3s ease; }
+.halfbar i { position: absolute; top: 0; bottom: 0; left: var(--at); width: 1px;
+  background: var(--card); opacity: .75; }
+.halfbar u { position: absolute; top: 0; bottom: 0; left: var(--at); width: 2px; background: var(--ink-2); }
+.halfticks { position: relative; height: 1.35em; margin-top: 5px; }
+.halfticks span { position: absolute; left: var(--at); white-space: nowrap;
+  font: 400 11px/1.35 'Plex Mono', ui-monospace, monospace; color: var(--ink-3); }
+.halfgone { margin-top: 1px; }
+.halfgone span { font-family: inherit; font-size: 11.5px; color: var(--ink-2); }
+.halfgone i { position: absolute; left: var(--at); top: -6px; height: 6px; border-left: 2px solid var(--ink-2); }
 @media (prefers-reduced-motion: reduce) { .halfbar b { transition: none; } }
 
 .ladder { display: grid; gap: 0; margin: 14px 0 12px; }

@@ -57,15 +57,28 @@ function drawTable() {
     </div>`;
 }
 
+// The scale the decay bar is drawn on: one year to ten million, by decade. Logarithmic, because the
+// half-lives in the table run from 30 years to 158,000 and the ceilings to 6.8 million — a linear scale
+// would be a dot and a stripe. It is the same scale at every setting, which is the point: the bar for
+// thirty years in a warm grave and the bar for 9,500 in a frozen one have to be comparable, because the
+// paragraph under them compares exactly those two. Against an unruled bar with no end, scaled to a
+// hard-coded 200,000, that range of 5,267 to one moved the bar by a factor of 3.5.
+const DECADES = [1, 10, 100, 1e3, 1e4, 1e5, 1e6, 1e7];
+const DECADE_NAME = ['1 y', '10', '100', '1k', '10k', '100k', '1M', '10M'];
+const SPAN = Math.log10(DECADES[DECADES.length - 1]);
+const along = y => `${(Math.log10(y) / SPAN * 100).toFixed(2)}%`;
+// A label sitting over its own mark, pulled in at the two ends so it cannot hang off the track.
+const anchor = y => {
+  const p = Math.log10(y) / SPAN * 100;
+  return p > 86 ? 'translateX(-100%)' : p < 14 ? 'none' : 'translateX(-50%)';
+};
+
 function drawDecay() {
   const el = root.querySelector('#decay');
   const t = HALF_LIFE.temps[temp];
   const L = HALF_LIFE.lengths[len];
   const half = HALF_LIFE.years[temp][len];
   const gone = HALF_LIFE.gone[temp];
-  // The bar is logarithmic because the range is five orders of magnitude; a linear one would be a dot
-  // and a stripe.
-  const w = Math.max(2, (Math.log10(half) / Math.log10(200000)) * 100);
 
   for (const b of root.querySelectorAll('[data-t]')) b.setAttribute('aria-pressed', String(Number(b.dataset.t) === temp));
   for (const b of root.querySelectorAll('[data-l]')) b.setAttribute('aria-pressed', String(Number(b.dataset.l) === len));
@@ -73,8 +86,20 @@ function drawDecay() {
   el.innerHTML = `
     <div class="halfbox">
       <p class="halfnum"><b>${years(half)}</b><small>until half of the ${L}-letter stretches are gone</small></p>
-      <div class="halfbar"><b style="--w:${w.toFixed(1)}%"></b></div>
-      <p class="read small">At ${String(t).replace('-', '\u2212')}\u00a0°C, nothing readable is left after about ${years(gone)}.</p>
+      <div class="halfbar">
+        <b style="--w:${along(half)}"></b>
+        ${DECADES.slice(1, -1).map(d => `<i style="--at:${along(d)}"></i>`).join('')}
+        <u style="--at:${along(gone)}"></u>
+      </div>
+      <div class="halfticks">
+        ${DECADES.map((d, i) => `<span style="--at:${along(d)};transform:${anchor(d)}">${DECADE_NAME[i]}</span>`).join('')}
+      </div>
+      <div class="halfticks halfgone">
+        <i style="--at:${along(gone)}"></i>
+        <span style="--at:${along(gone)};transform:${anchor(gone)}">nothing readable left</span>
+      </div>
+      <p class="read small">Each step along the scale is ten times longer than the last. At
+        ${String(t).replace('-', '\u2212')}\u00a0°C, nothing readable is left after about ${years(gone)}.</p>
     </div>
 
     <p class="read">Thirty degrees of temperature is worth a factor of three hundred. A 500-letter stretch

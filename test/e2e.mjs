@@ -667,6 +667,60 @@ const named = await page.evaluate(() => {
 assert.equal(named.slider, named.box,
   `chapter 6 calls the same number "${named.box}" and "${named.slider}"`);
 
+// Chapter 7's decay bar was drawn as log10(years) / log10(200000), against no axis, no tick and no end
+// label. Measured on the 294px track, 30 years filled 82px and 9,500 years 220px: a range of 5,267 to one
+// moved the bar by a factor of 3.5, directly under a paragraph saying thirty degrees of temperature is
+// worth a factor of three hundred. The scale is the same at every setting now, it runs from one year to
+// ten million, and the bar's share of the track is where its number falls on that scale.
+const { HALF_LIFE } = await import('../js/evidence.js');
+const TOP = 1e7;
+await page.goto(base + '#a-hair');
+await page.waitForSelector('.halfbar');
+const ticks = await page.evaluate(() => [...document.querySelectorAll('.halfticks span')].map(s => s.textContent.trim()));
+assert.deepEqual(ticks.slice(0, 8), ['1 y', '10', '100', '1k', '10k', '100k', '1M', '10M'],
+  'the decay scale is not ruled by decade');
+for (let t = 0; t < HALF_LIFE.temps.length; t++) {
+  for (let l = 0; l < HALF_LIFE.lengths.length; l++) {
+    await page.evaluate(([tt, ll]) => {
+      document.querySelector(`[data-t="${tt}"]`).click();
+      document.querySelector(`[data-l="${ll}"]`).click();
+    }, [t, l]);
+    await page.waitForTimeout(400);   // the width transition
+    const seen = await page.evaluate(() => {
+      const bar = document.querySelector('.halfbar');
+      const track = bar.getBoundingClientRect().width;
+      return {
+        fill: bar.querySelector('b').getBoundingClientRect().width / track,
+        gone: (bar.querySelector('u').getBoundingClientRect().left - bar.getBoundingClientRect().left) / track,
+      };
+    });
+    const half = HALF_LIFE.years[t][l], gone = HALF_LIFE.gone[t];
+    const want = Math.log10(half) / Math.log10(TOP);
+    assert.ok(Math.abs(seen.fill - want) < 0.015,
+      `at ${HALF_LIFE.temps[t]} °C and ${HALF_LIFE.lengths[l]} letters the bar fills `
+      + `${(seen.fill * 100).toFixed(1)}% of the track, where ${half.toLocaleString()} years on a `
+      + `one-year-to-ten-million scale is ${(want * 100).toFixed(1)}%`);
+    const wantGone = Math.log10(gone) / Math.log10(TOP);
+    assert.ok(Math.abs(seen.gone - wantGone) < 0.015,
+      `the "nothing readable left" mark is at ${(seen.gone * 100).toFixed(1)}%, not ${(wantGone * 100).toFixed(1)}%`);
+  }
+}
+// And the two the paragraph compares are two and a half decades apart on the screen, not a third wider.
+const bars = {};
+for (const [name, t] of [['warm', 0], ['cold', 3]]) {
+  await page.evaluate(tt => {
+    document.querySelector(`[data-t="${tt}"]`).click();
+    document.querySelector('[data-l="2"]').click();
+  }, t);
+  await page.waitForTimeout(400);
+  bars[name] = await page.evaluate(() => {
+    const bar = document.querySelector('.halfbar');
+    return bar.querySelector('b').getBoundingClientRect().width / bar.getBoundingClientRect().width;
+  });
+}
+assert.ok(bars.cold - bars.warm > 0.3,
+  `thirty years and 9,500 years are drawn ${((bars.cold - bars.warm) * 100).toFixed(1)}% of the track apart`);
+
 // Chapter 4's quiz put "You" on the left in every question of every run: all seven pairs in the data have
 // humans as `a` and the quiz drew ['a', 'b'] every time. Five of the seven answers are the other species,
 // so pressing the right-hand button straight through scored 5 out of 7, in a quiz whose whole lesson is
