@@ -534,6 +534,32 @@ for (const id of ['match-list', 'your-own']) {
     `tapping the current chapter in the bar did not put focus on the chapter`);
 }
 
+// And a held modifier still belongs to the browser. The handler above answers every click on the entry for
+// the chapter on screen, so a ctrl- or cmd-click on it stopped opening a new tab: the one entry in the bar
+// that could not be opened in a tab of its own was the chapter you were reading. Every other entry could.
+{
+  // Clicks the current chapter's entry, says whether the browser opened a tab for it, and closes any it did.
+  const newTab = async (how, expect) => {
+    await page.click('#rail a[data-id="match-list"]', how);
+    // Wait for a tab if one is expected, and give one that should not come a moment to turn up anyway.
+    if (expect) { try { await ctx.waitForEvent('page', { timeout: 8000 }); } catch { /* none came */ } }
+    else { await page.waitForTimeout(800); }
+    const extra = ctx.pages().filter(p => p !== page);
+    for (const p of extra) await p.close();
+    return extra.length > 0;
+  };
+  await page.goto(base + '#match-list');
+  await page.waitForFunction(() => document.getElementById('stage').dataset.chapter === 'match-list'
+    && document.querySelector('#stage h2'));
+  assert.equal(await newTab({ modifiers: ['Control'] }, true), true,
+    'ctrl-clicking the chapter you are on in the bar no longer opens it in a tab of its own');
+  await page.evaluate(() => scrollTo({ top: 3000, behavior: 'instant' }));
+  await until(async () => (await page.evaluate(() => scrollY)) > 2000, 5000, 'chapter 6 is not tall enough');
+  assert.equal(await newTab({}, false), false, 'a plain click on the current chapter opened a tab of its own');
+  await until(async () => (await page.evaluate(() => scrollY)) === 0, 8000,
+    'a plain click on the current chapter stopped taking the reader back to the top of it');
+}
+
 // An address that names no chapter opens chapter 1, which is the right thing to show — but the bar kept the
 // junk, so a mistyped link was re-shared still broken. A capital letter or a trailing slash is read through.
 await page.goto(base + '#A-Face');

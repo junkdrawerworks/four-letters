@@ -86,6 +86,10 @@ async function show(chapter, { focus = false } = {}) {
 // the tap that every phone tab bar answers by going back to the top of the section answered with nothing.
 // It lands where a chapter opened from the rail lands, which is the top of it, with the focus on <main>.
 rail.addEventListener('click', e => {
+  // A held modifier means the reader is asking the browser for something else — a new tab, a new window, a
+  // download — and the rail entry is still an ordinary link. Swallowing those would make the chapter you are
+  // on the one entry in the bar that cannot be opened in a tab of its own.
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
   const a = e.target.closest('a[data-id]');
   if (!a || a.dataset.id !== current) return;
   e.preventDefault();
