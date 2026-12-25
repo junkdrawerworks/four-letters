@@ -73,6 +73,40 @@ test('an in-frame change says how many codons went, and which way', () => {
   }
 });
 
+test('compare() never points at a position that is not in either protein', () => {
+  // When the new protein is the old one cut short, nothing in it differs, and findIndex answers -1 — which
+  // chapter 2 printed as position 0 and read as after[-1]. Deleting letter 57 of the bench's gene does it
+  // (a frameshift past the last whole codon), and so does deleting the last three (an in-frame loss).
+  const tail = compare(GENE, del(56, 1));
+  assert.equal(tail.kind, 'frameshift');
+  assert.equal(tail.at, tail.after.length, 'the first position that is gone, not -1');
+
+  const last = compare(GENE, del(GENE.length - 3, 3));
+  assert.equal(last.kind, 'inframe');
+  assert.equal(last.at, last.after.length);
+
+  // Every edit the bench can make: `at` is an index into one of the two chains, never negative.
+  for (let i = 0; i < GENE.length; i++) {
+    for (let k = 1; k <= 12; k++) {
+      const seqs = [ins(i, k)];
+      if (i + k <= GENE.length) seqs.push(del(i, k));
+      for (const seq of seqs) {
+        if (seq.length < 3) continue;
+        const { at, before, after } = compare(GENE, seq);
+        if (at === null) continue;                          // silent has no position, and says so
+        assert.ok(at >= 0, `${seq.length} bases: at ${at}`);
+        assert.ok(at <= Math.max(before.length, after.length), `${seq.length} bases: at ${at}`);
+      }
+    }
+  }
+  // And a letter swapped still points inside the new protein, which is what the bench reads for the name.
+  for (const b of ['A', 'C', 'G', 'T']) {
+    const r = compare(GENE, GENE.slice(0, 19) + b + GENE.slice(20));
+    if (r.at === null) continue;
+    assert.ok(r.at >= 0 && r.at < r.after.length, `swap to ${b}: at ${r.at}`);
+  }
+});
+
 test('the shares add up at every figure a reader can reach', () => {
   // 0 to the top of the input, one at a time: a non-empty answer is always a share of one, always sorted,
   // and never contains a relationship whose own recorded range does not reach the figure.

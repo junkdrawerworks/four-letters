@@ -221,7 +221,9 @@ export function mount(root) {
                it has to do there.`,
       nonsense: `A stop codon arrived at position ${at + 1}, so the ribosome lets go there. What comes off is a
                  fragment, and the cell usually destroys it rather than using it.`,
-      frameshift: at < 0
+      // Nothing in the new protein differs from the old one: it is the old one cut short. compare() says so
+      // by handing back the first position that is gone, which is past the end of the new chain.
+      frameshift: at >= after.length
         ? `What went was at the end, past the last whole codon the ribosome could read, so nothing in the
            protein above it changed — there is simply less of it. The frame is broken from there on.`
         : `From position ${at + 1} on, every codon is read three letters out of step. The rest is a

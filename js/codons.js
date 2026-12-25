@@ -77,22 +77,28 @@ export function compare(beforeDna, afterDna) {
   if (firstDiff === -1 && before.length === after.length) {
     return { kind: 'silent', at: null, before, after };
   }
+  // A new protein that is simply the old one cut short has no differing position at all, so findIndex says
+  // -1 and every caller that reached for after[at] or printed at + 1 got nonsense. Point at the first
+  // position that is gone instead: `at` is then always an index into one of the two chains, and a caller
+  // can still tell this case apart, because it is the only one where at is past the end of `after`.
+  const at = firstDiff === -1 ? Math.min(before.length, after.length) : firstDiff;
+
   if (!sameLength) {
     const shift = (afterDna.length - beforeDna.length) % 3 !== 0;
-    if (shift) return { kind: 'frameshift', at: firstDiff, before, after };
+    if (shift) return { kind: 'frameshift', at, before, after };
     // The frame survived — but a whole number of codons can still read a stop into the join, and then the
     // protein ends there whatever the frame is doing. Putting three letters in at letter 29 of the bench's
     // gene does exactly that: twenty-one codons, ten amino acids and a stop.
     const expected = before.length + (afterDna.length - beforeDna.length) / 3;
     if (after.length < expected && after[after.length - 1] === '*') {
-      return { kind: 'nonsense', at: firstDiff, before, after };
+      return { kind: 'nonsense', at, before, after };
     }
     // Signed, in codons: negative for letters taken out, positive for letters put in. The verdict used to
     // assert three letters and one amino acid whatever the reader had actually done.
-    return { kind: 'inframe', at: firstDiff, codons: (afterDna.length - beforeDna.length) / 3, before, after };
+    return { kind: 'inframe', at, codons: (afterDna.length - beforeDna.length) / 3, before, after };
   }
-  if (after[firstDiff] === '*') return { kind: 'nonsense', at: firstDiff, before, after };
-  if (before[firstDiff] === '*') return { kind: 'stop-lost', at: firstDiff, before, after };
-  if (firstDiff === 0) return { kind: 'start-lost', at: 0, before, after };
-  return { kind: 'missense', at: firstDiff, before, after };
+  if (after[at] === '*') return { kind: 'nonsense', at, before, after };
+  if (before[at] === '*') return { kind: 'stop-lost', at, before, after };
+  if (at === 0) return { kind: 'start-lost', at: 0, before, after };
+  return { kind: 'missense', at, before, after };
 }
