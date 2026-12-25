@@ -76,7 +76,17 @@ const page = await ctx.newPage();
 const problems = [];
 page.on('pageerror', e => problems.push(e.message));
 page.on('console', m => { if (m.type() === 'error') problems.push(m.text()); });
-page.on('requestfailed', r => problems.push('failed: ' + r.url()));
+// The checks at the bottom cut the connection on purpose, so failures there are the point; everywhere
+// else a request that fails, or an answer of 400 or more, is a problem. Collecting failed requests and
+// then filtering every one of them back out of the assertion, which is what this did, meant a request
+// that genuinely failed could never fail the run — and nothing watched the status code at all.
+let networkTroubleOnPurpose = false;
+page.on('requestfailed', r => {
+  if (!networkTroubleOnPurpose) problems.push(`failed: ${r.url()} (${r.failure()?.errorText})`);
+});
+page.on('response', r => {
+  if (!networkTroubleOnPurpose && r.status() >= 400) problems.push(`HTTP ${r.status()}: ${r.url()}`);
+});
 page.on('request', r => { if (!r.url().startsWith(base)) problems.push('left the site: ' + r.url()); });
 
 await page.goto(base);
@@ -493,6 +503,7 @@ assert.deepEqual(await page.evaluate(async () => (await indexedDB.databases?.() 
 // Works offline once it has been opened. The server goes down as well as the browser: in some Chromium builds the
 // browser's offline switch alone doesn't stop the service worker's own requests, and this passed with no copy at all.
 await page.waitForFunction(() => navigator.serviceWorker?.controller, null, { timeout: 10000 });
+networkTroubleOnPurpose = true;   // from here down the connection is cut and stalled deliberately
 const title = await page.title();
 // The page opened from a link with a query string (a shared link's ?fbclid=…) is kept in the copy under its plain
 // address: see the release below.
@@ -560,7 +571,7 @@ await ctx.setOffline(false);
 net = 'up';
 release = false;
 
-assert.deepEqual(problems.filter(p => !p.startsWith('failed:')), [], 'problems while using it');
+assert.deepEqual(problems, [], 'problems while using it');
 await browser.close();
 server.close();
 
