@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { SPECIES, PAIRS, GENE_COUNTS } from '../js/species.js';
+import { _test as quiz } from '../js/chapters/not-just-us.js';
 import { SOURCES } from '../js/sources.js';
 
 const nums = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
@@ -79,4 +80,26 @@ test('the codebook card and its citation agree on how many genetic codes there a
   assert.ok(chapter.includes(phrase), `chapter 4 should say “${phrase}”`);
   assert.ok(SOURCES['ncbi-codes'].what.includes(phrase), `the citation line should say “${phrase}” too`);
   assert.ok(!/three dozen/.test(chapter), 'chapter 4 still says three dozen');
+});
+
+test('the quiz calls nothing at or below chance better than chance', () => {
+  // Seven two-way questions, so guessing averages three and a half. The middle band started at 3 and
+  // told a reader who had scored below a coin "Better than chance, which means you had already heard
+  // one or two of these." Every score at or under chance gets the guessing line now.
+  assert.equal(quiz.CHANCE, PAIRS.length / 2, 'chance is half the questions');
+  assert.equal(quiz.CHANCE, 3.5, 'seven two-way questions');
+  assert.equal(quiz.CHANCE_SAID, 'three and a half', 'and the copy has to spell the same figure');
+  for (let right = 0; right <= PAIRS.length; right++) {
+    const said = quiz.verdict(right);
+    if (right <= quiz.CHANCE) {
+      assert.match(said, /what guessing gets you/, `${right} of ${PAIRS.length} is not above chance`);
+      assert.doesNotMatch(said, /Better than chance/, `${right} of ${PAIRS.length} is not better than chance`);
+    } else {
+      assert.doesNotMatch(said, /what guessing gets you/, `${right} of ${PAIRS.length} beats guessing`);
+    }
+    if (/chance/.test(said)) {
+      assert.ok(said.includes(quiz.CHANCE_SAID), `${right} of ${PAIRS.length}: chance is named but not said`);
+    }
+  }
+  assert.match(quiz.verdict(PAIRS.length), /onion/, 'a full score still gets the onion');
 });

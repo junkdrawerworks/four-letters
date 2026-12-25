@@ -35,6 +35,20 @@ const shuffled = () => {
 const size = g => (g >= 1 ? `${g % 1 === 0 ? g : g.toFixed(g < 10 ? 2 : 1)} billion letters`
   : `${Math.round(g * 1000)} million letters`);
 
+// What the score says back. Seven two-way questions, so guessing averages three and a half — and the
+// middle band used to start at 3 and tell a reader who had scored below a coin that they were "better
+// than chance". It starts above chance now, and the figure is said out loud instead of being implied,
+// because the whole point of the game is that knowing a few of these is worth almost nothing.
+// CHANCE_SAID spells CHANCE: test/species.test.mjs fails if a question is added and the words are not.
+const CHANCE = PAIRS.length / 2;
+const CHANCE_SAID = 'three and a half';
+const verdict = right => (right <= CHANCE
+  ? `Which is about what guessing gets you — chance here is ${CHANCE_SAID} — and roughly the point.`
+  : right >= PAIRS.length - 1 ? 'You have met the onion before.'
+    : `Better than chance, which is ${CHANCE_SAID} here, so you had already heard one or two of these.`);
+
+export const _test = { CHANCE, CHANCE_SAID, verdict };
+
 export function mount(root) {
   order = shuffled();
   at = 0;
@@ -176,10 +190,7 @@ export function mount(root) {
   const drawQuiz = (keep = null) => {
     if (at >= order.length) {
       quiz.innerHTML = `
-        <p class="qsay"><b>${right} out of ${order.length}.</b>
-          ${right <= 2 ? 'Which is roughly what guessing gets you, and roughly the point.'
-    : right >= 6 ? 'You have met the onion before.'
-      : 'Better than chance, which means you had already heard one or two of these.'}</p>
+        <p class="qsay"><b>${right} out of ${order.length}.</b> ${verdict(right)}</p>
         <p>The span of genome sizes across living things is about a million-fold, from a bacterium with
           112,000 letters to a fork fern with 160 billion. The span of apparent complexity is not remotely
           that wide, and the two do not line up. Most of the difference is repeated sequence, copied and
