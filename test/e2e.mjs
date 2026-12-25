@@ -282,8 +282,32 @@ await page.click('[data-cm="73"]');
 assert.equal(await page.inputValue('#cmin'), '73', 'a preset did not set the box');
 assert.equal(await page.inputValue('#cmrange'), '73', 'a preset did not set the slider');
 await page.fill('#cmin', '99999');
+// The clamp waits for the box to be finished with, so a figure above the top of the scale can be typed
+// through on the way to a smaller one. Until then the box and the answer are about two different numbers:
+// 99999 in the box, "1 recorded relationship shared 3,720 cM" under it, and nothing saying why. A quiet
+// line says so, and goes as soon as the figure is back on the scale — by typing, by a preset or by the
+// slider. It sits above the answer rather than under the box: a line appearing between a press going down
+// and coming up would move the slider and the presets out from under the finger reaching for them.
+{
+  const note = () => page.evaluate(() => {
+    const n = document.getElementById('cmnote');
+    return n.hidden ? null : n.textContent.replace(/\s+/g, ' ').trim();
+  });
+  assert.match(await note() ?? '', /3,720 cM/, 'nothing says why the answer stopped following the box');
+  assert.match(await page.textContent('#lookup-out'), /3,720 cM/, 'the answer is not about the top of the scale');
+  await page.click('[data-cm="866"]');
+  assert.equal(await page.inputValue('#cmin'), '866', 'a preset could not be pressed while the box was out of range');
+  assert.equal(await note(), null, 'the out-of-range line stayed up after the figure came back on the scale');
+  await page.fill('#cmin', '3720');
+  assert.equal(await note(), null, 'the top of the scale itself is read as off it');
+  await page.fill('#cmin', '');
+  assert.equal(await note(), null, 'an empty box is read as a figure off the scale');
+  await page.fill('#cmin', '99999');
+}
 await page.press('#cmin', 'Tab');
 assert.equal(await page.inputValue('#cmin'), '3720', 'a number past the top of the scale was not brought back to it');
+assert.equal(await page.evaluate(() => document.getElementById('cmnote').hidden), true,
+  'the out-of-range line stayed up after the box was brought back to the scale');
 
 // The card promises "every relationship that has actually been recorded at that figure" and the list shows
 // eight. At the chapter's own default of 218 cM the eight visible rows held three of the four distances the

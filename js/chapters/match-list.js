@@ -53,10 +53,32 @@ function lookupControls() {
       ${PRESETS.map(p => `<button class="btn small" type="button" data-cm="${p.cm}"
         aria-pressed="${cm === p.cm}">${fmt(p.cm)} — ${p.why}</button>`).join('')}
     </div>
+    <!-- Above the answer it explains, and below every control: a line that appears and goes between a
+         press going down and coming up would move the slider and the presets out from under the finger
+         that was reaching for them, which is how the box's own blur used to eat a press. -->
+    <p class="read small" id="cmnote" hidden></p>
     <div id="lookup-out"></div>`;
 }
 
 const clampCm = v => Math.max(0, Math.min(MAX_CM, Math.round(Number(v) || 0)));
+
+// The clamp waits until the box is finished with (see bindLookup), so between a keystroke and the blur the
+// box and the answer can be about two different numbers with nothing on screen saying so: typing 99999 left
+// the box reading 99999 while the page answered "1 recorded relationship shared 3,720 cM", with the slider
+// pinned right, for as long as the box kept focus. This says why the answer stopped following what was
+// typed. It takes the box's own text, not the clamped figure, and goes the moment the figure is back on
+// the scale — including when a preset or the slider puts it back.
+function sayRange(typed) {
+  const note = root.querySelector('#cmnote');
+  const n = typed === '' ? NaN : Number(typed);
+  const say = !Number.isFinite(n) ? ''
+    : n > MAX_CM ? `The recorded scale stops at ${fmt(MAX_CM)} cM. Above that you are looking at the same
+       person twice, or identical twins.`
+      : n < 0 ? 'The scale starts at 0 cM: there is no such thing as less than none shared.'
+        : '';
+  note.textContent = say.replace(/\s+/g, ' ').trim();
+  note.hidden = say === '';
+}
 
 // `from` is the control the number came from: that one is left exactly as the reader left it, and the other
 // is set to match. A box half way through a number is not rewritten under the caret.
@@ -74,6 +96,7 @@ function setCm(v, from) {
     b.setAttribute('aria-pressed', String(Number(b.dataset.cm) === v));
   }
   if (moved) drawLookup();
+  sayRange(root.querySelector('#cmin').value);
 }
 
 function bindLookup() {
