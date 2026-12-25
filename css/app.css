@@ -620,6 +620,9 @@ button, select, input {
 table.rel { border-collapse: collapse; width: 100%; min-width: 300px; font-size: 15px; }
 table.rel th, table.rel td { text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--rule); }
 table.rel thead th { font-size: 13px; color: var(--ink-3); font-weight: 600; }
+/* Three numeric columns and a row heading is tight on a phone, so the unit goes under the heading once
+   rather than after every figure. */
+table.rel thead th small { display: block; font-weight: 400; }
 table.rel tbody th { text-align: left; font-weight: 600; }
 table.rel tbody th small { display: block; font-weight: 400; font-size: 13px; color: var(--ink-3); }
 table.rel td { font-family: 'Plex Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }

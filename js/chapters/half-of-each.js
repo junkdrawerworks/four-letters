@@ -5,12 +5,16 @@
 // the published figures they land on are printed beside them, so you can see whether they land.
 
 import { MAP, TOTAL_CM, MALE_TOTAL_CM, FEMALE_TOTAL_CM, reportedCm } from '../genetic-map.js';
-import { SCP_SUBMITTED, SCP_ANALYSED } from '../shared-cm.js';
+import { SCP, SCP_SUBMITTED, SCP_ANALYSED } from '../shared-cm.js';
 import { rng, gamete, siblings, ancestry, cousins } from '../meiosis.js';
 import { cite } from '../sources.js';
 
 const rand = rng(`half-of-each:${Math.random()}`);
 const sum = segs => segs.reduce((t, s) => t + (s.to - s.from), 0);
+
+// The one row the last paragraph of the chapter quotes by hand, so that the two figures it names come out
+// of the report's table rather than being typed in beside it.
+const FIRST_COUSIN = SCP.find(r => r.rel === 'First cousin');
 
 // A chromosome drawn as a bar: a CSS gradient with hard stops, so it stays crisp at any size and costs nothing.
 // Gradient stops have to run in order or the browser clamps them, so the gaps between segments are filled in here
@@ -143,15 +147,21 @@ export function mount(root) {
 
     <section class="card inst">
       <h3>What this means for a match list</h3>
-      <p>The next chapter is a match list. These are the numbers it rests on — counted from the same simulation
-        rather than copied off a chart, with what real relatives report beside them.</p>
+      <p>The next chapter is a match list. These are the numbers it rests on — counted from the same
+        simulation rather than copied off a chart, with what inheritance predicts and what real relatives
+        report beside them.</p>
       <div class="tablewrap"><table class="rel" id="rel"></table></div>
-      <p class="read small">The simulated column is what people would share if every relationship were exactly
-        what it says it is. The reported column is ${SCP_ANALYSED.toLocaleString()} comparisons between people
-        who already knew how they were related: the ones that fell in the 48 relationships the project
-        analyses, of ${SCP_SUBMITTED.toLocaleString()} sent in over four years. The two drift apart as the
-        relationship gets more distant, and the reason matters: those averages leave out everyone who matched
-        nothing at all, and by fourth cousins that is half of them.</p>
+      <p class="read small">The simulated column is counted here, from pairs run when this page opened. The
+        expected column is what the arithmetic of inheritance predicts, out of the same report. The reported
+        column is what people sent in: ${SCP_ANALYSED.toLocaleString()} comparisons between people who already
+        knew how they were related, the ones that fell in the 48 relationships the project analyses, of
+        ${SCP_SUBMITTED.toLocaleString()} sent in over four years.</p>
+      <p class="read small">The simulation lands on what is expected. What people report sits above both, and
+        the reason is different at each end of the table. Out at fourth cousins, those averages leave out
+        everyone who matched nothing at all, and each row says how many of its pairs that was: most of them.
+        At first cousins nobody matches nothing, so the missing zeros explain none of that gap: there the
+        report's own two columns simply disagree, by ${FIRST_COUSIN.avg - FIRST_COUSIN.exp} cM
+        in ${FIRST_COUSIN.avg}.</p>
       ${cite('shared-cm-v4', 'henn-2012')}
     </section>
   `;
@@ -241,6 +251,22 @@ export function mount(root) {
         : 'Every one of them is your ancestor. Only some of them are your genetic ancestors.'}`;
   }
 
+  // The Shared cM Project publishes two columns and this table used to print one of them. `exp` is what the
+  // arithmetic of inheritance predicts; `avg` is what people sent in, and for the rows with zeros in them it
+  // is the average among the pairs who matched at all. The simulation reproduces the first and was being
+  // printed beside the second, so the chapter blamed the whole gap on the missing zeros — which explains
+  // part of it at fourth cousins and none of it at first, where nobody matches nothing.
+  const REL = [
+    ['Full siblings', 'Full sibling', () => siblings(rand).totalCm],
+    ['First cousins', 'First cousin', () => cousins(1, 0, rand).totalCm],
+    ['Second cousins', 'Second cousin', () => cousins(2, 0, rand).totalCm],
+    ['Third cousins', 'Third cousin', () => cousins(3, 0, rand).totalCm],
+    ['Fourth cousins', 'Fourth cousin', () => cousins(4, 0, rand).totalCm],
+  ].map(([name, rel, run]) => {
+    const row = SCP.find(r => r.rel === rel);
+    return { name, run, exp: row.exp, avg: row.avg };
+  });
+
   function renderRel() {
     // Every row is simulated on the spot. Forty runs is enough to make the point and quick enough not to be felt.
     const over = (f, n = 40) => {
@@ -248,19 +274,17 @@ export function mount(root) {
       for (let i = 0; i < n; i++) { const cm = f(); total += cm; if (!cm) zero++; }
       return { avg: total / n, zero: zero / n };
     };
-    const rows = [
-      ['Full siblings', () => siblings(rand).totalCm, '2,613'],
-      ['First cousins', () => cousins(1, 0, rand).totalCm, '866'],
-      ['Second cousins', () => cousins(2, 0, rand).totalCm, '229'],
-      ['Third cousins', () => cousins(3, 0, rand).totalCm, '73'],
-      ['Fourth cousins', () => cousins(4, 0, rand).totalCm, '35'],
-    ].map(([name, f, reported]) => {
-      const { avg, zero } = over(f);
-      return `<tr><th>${name}</th><td>${Math.round(reportedCm(avg)).toLocaleString()} cM</td>
-        <td>${reported} cM</td><td>${zero === 0 ? 'none' : `${Math.round(zero * 100)}%`}</td></tr>`;
+    const rows = REL.map(({ name, run, exp, avg }) => {
+      const got = over(run);
+      // How many of them matched nothing belongs with the relationship, not in a fifth column: three
+      // numeric columns and a row heading already fill a 390px screen.
+      return `<tr><th>${name}<small>${Math.round(got.zero * 100)}% matched nothing</small></th>
+        <td>${Math.round(reportedCm(got.avg)).toLocaleString()}</td>
+        <td>${exp.toLocaleString()}</td><td>${avg.toLocaleString()}</td></tr>`;
     }).join('');
-    $('rel').innerHTML = `<thead><tr><th>Relationship</th><th>Simulated</th><th>Reported</th>
-      <th>Matched nothing</th></tr></thead><tbody>${rows}</tbody>`;
+    $('rel').innerHTML = `<thead><tr><th>Relationship</th><th>Simulated<small>cM</small></th>
+      <th>Expected<small>cM</small></th><th>Reported<small>cM</small></th></tr></thead>
+      <tbody>${rows}</tbody>`;
   }
 
   // ---- events ------------------------------------------------------------------------------------------

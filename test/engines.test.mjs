@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import { SCP, GROUPING, REPORTING_FLOOR, consistentWith, groupsIn } from '../js/shared-cm.js';
 import { compare } from '../js/codons.js';
 import { HBB } from '../js/genes.js';
-import { rng, ancestry } from '../js/meiosis.js';
+import { rng, ancestry, siblings, cousins } from '../js/meiosis.js';
+import { reportedCm } from '../js/genetic-map.js';
 
 // The bench in chapter 2: the reader can delete the letter under the cursor and insert an A before it, as
 // many times as they like, so these are the sequences compare() actually has to answer for.
@@ -160,4 +161,41 @@ test('a generation of ancestors is never more people than it has room for', () =
     assert.ok(Math.abs(whole - 1) < 1e-9, `${g} back: shares summed to ${whole}`);
     assert.ok(a.biggest > 0 && a.biggest <= 1, `${g} back: biggest share ${a.biggest}`);
   }
+});
+
+test('the simulation lands on the report\'s expected column, not its reported one', () => {
+  // Chapter 5 prints the simulation beside the Shared cM Project. The project publishes two columns: `exp`,
+  // what inheritance predicts, and `avg`, what people sent in — and for the rows that contain zeros, `avg`
+  // is the average among the pairs who matched at all. The engine reproduces `exp`. The chapter used to
+  // print it beside `avg` and blame the whole difference on the missing zeros, which at first cousins
+  // explains none of it: nobody matches nothing there.
+  //
+  // The gap to `avg` is held open on purpose below. It is the thing the chapter points at, and an engine
+  // "fixed" to close it would be wrong.
+  const rand = rng('expected-column');
+  const n = 400;
+  const avgOf = f => {
+    let total = 0, zero = 0;
+    for (let i = 0; i < n; i++) { const cm = f(); total += cm; if (!cm) zero++; }
+    return { cm: reportedCm(total / n), zero: zero / n };
+  };
+  const rows = [
+    ['Full sibling', () => siblings(rand).totalCm, 0.06],
+    ['First cousin', () => cousins(1, 0, rand).totalCm, 0.08],
+    ['Second cousin', () => cousins(2, 0, rand).totalCm, 0.12],
+    ['Third cousin', () => cousins(3, 0, rand).totalCm, 0.25],
+    ['Fourth cousin', () => cousins(4, 0, rand).totalCm, 0.40],
+  ];
+  for (const [rel, run, tol] of rows) {
+    const { exp, avg } = SCP.find(r => r.rel === rel);
+    const got = avgOf(run);
+    assert.ok(Math.abs(got.cm - exp) <= exp * tol,
+      `${rel}: simulated ${got.cm.toFixed(0)} cM against an expected ${exp}`);
+    // And the reported average really is the higher of the two, everywhere: that is the chapter's point.
+    assert.ok(avg > exp, `${rel}: reported ${avg} is not above expected ${exp}`);
+  }
+
+  // The zeros explain the distant end of the gap and not the close end, which is what the caption now says.
+  assert.equal(avgOf(() => cousins(1, 0, rand).totalCm).zero, 0, 'first cousins always match');
+  assert.ok(avgOf(() => cousins(4, 0, rand).totalCm).zero > 0.4, 'most simulated fourth cousins do not');
 });
