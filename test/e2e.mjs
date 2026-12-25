@@ -283,6 +283,16 @@ assert.equal(await page.inputValue('#cmin'), '3720', 'a number past the top of t
   await page.click('#showrest');
   await page.click('[data-cm="73"]');
   assert.equal((await names()).length, 8, 'a new figure opened with the list already expanded');
+  // And typing a figure must not disarm the button. The box fires `change` when it loses focus if
+  // anything was typed into it, so the press that took focus off the box redrew the answer first and
+  // landed on an element that was no longer there: after typing, the button did nothing at all.
+  await page.fill('#cmin', '');
+  await page.type('#cmin', '100');
+  await page.click('#showrest');
+  const opened = (await names()).length;
+  assert.ok(opened > 8, `after typing a figure, the button opened ${opened} rows`);
+  await page.click('.cmunit');
+  assert.equal((await names()).length, opened, 'clicking away from the number box folded the list up');
   await page.click('[data-cm="218"]');
 }
 

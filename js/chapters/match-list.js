@@ -58,14 +58,19 @@ const clampCm = v => Math.max(0, Math.min(MAX_CM, Math.round(Number(v) || 0)));
 // `from` is the control the number came from: that one is left exactly as the reader left it, and the other
 // is set to match. A box half way through a number is not rewritten under the caret.
 function setCm(v, from) {
+  // A number that has not moved redraws nothing. The box fires `change` when it loses focus if anything
+  // was typed into it, so every press on a control inside the answer arrived at an element the blur had
+  // already replaced: after typing a figure, the button that unfolds the rest of the list did nothing at
+  // all, and the list it had unfolded folded back up.
+  const moved = v !== cm;
   cm = v;
-  showAll = false;
+  if (moved) showAll = false;
   if (from !== 'box') root.querySelector('#cmin').value = String(v);
   if (from !== 'range') root.querySelector('#cmrange').value = String(v);
   for (const b of root.querySelectorAll('#lookup [data-cm]')) {
     b.setAttribute('aria-pressed', String(Number(b.dataset.cm) === v));
   }
-  drawLookup();
+  if (moved) drawLookup();
 }
 
 function bindLookup() {
