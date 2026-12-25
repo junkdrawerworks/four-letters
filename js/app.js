@@ -26,9 +26,18 @@ let leave = null;        // what it left behind to clean up (timers, listeners, 
 
 // The hash is the router's address space, so an address that names no chapter is not a chapter request:
 // the skip link's own target is one of those, and so is anything mistyped or re-shared wrong.
-const chapterFor = hash => CHAPTERS.find(c => c.id === hash.replace(/^#/, '')) ?? null;
+// A trailing slash and a capital letter are how a hash gets mistyped or retyped, and neither is worth a
+// dead link, so both are read through to the chapter they meant.
+const chapterFor = hash => {
+  const want = hash.replace(/^#/, '').replace(/\/$/, '').toLowerCase();
+  return CHAPTERS.find(c => c.id === want) ?? null;
+};
 
 async function show(chapter, { focus = false } = {}) {
+  // Keep the address in step with the chapter on screen: an address that named no chapter, or named one in
+  // another case, would otherwise stay in the bar and be re-shared still wrong. replaceState, not push, so
+  // Back goes where it went before.
+  if (location.hash && location.hash !== '#' + chapter.id) history.replaceState(null, '', '#' + chapter.id);
   if (current === chapter.id) return;
   if (typeof leave === 'function') { try { leave(); } catch { /* a chapter that won't let go shouldn't block the next */ } }
   leave = null;

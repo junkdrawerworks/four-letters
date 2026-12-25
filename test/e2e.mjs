@@ -223,6 +223,24 @@ assert.equal(await page.evaluate(() => document.activeElement.id), 'main',
 assert.equal(await page.evaluate(() => location.hash), '#a-hair',
   'the skip link left its own target in the address bar');
 
+// An address that names no chapter opens chapter 1, which is the right thing to show — but the bar kept the
+// junk, so a mistyped link was re-shared still broken. A capital letter or a trailing slash is read through.
+await page.goto(base + '#A-Face');
+await page.waitForFunction(() => document.getElementById('stage').dataset.chapter === 'a-face');
+assert.equal(await page.evaluate(() => location.hash), '#a-face', 'a capitalised address was not read through');
+await page.goto(base + '#nonsense');
+await page.waitForFunction(() => location.hash === '#a-face', null, { timeout: 5000 }).catch(() => {});
+assert.equal(await page.evaluate(() => document.getElementById('stage').dataset.chapter), 'a-face',
+  'an address naming no chapter took the reader out of the chapter they were in');
+assert.equal(await page.evaluate(() => location.hash), '#a-face', 'an unknown address stayed in the bar');
+// And opened cold on one: replaceState puts the junk in the bar without firing a hashchange, so the reload
+// is the first thing the router sees.
+await page.evaluate(() => history.replaceState(null, '', '#nonsense'));
+await page.reload();
+await page.waitForFunction(() => document.getElementById('stage').dataset.chapter === 'thread');
+assert.equal(await page.evaluate(() => location.hash), '#thread',
+  'opened cold on an unknown address, the bar still says something the page is not showing');
+
 // Chapter 5's ancestor card states a dice roll as a fact about the reader's own genome, and the roll comes
 // out differently every time the slider moves: "120 of them left something in your DNA … here the luckiest
 // one gave you 2.6%", then 124 and 3.3%, then 121 and 3.0%. The run is the run's; only what is true of
