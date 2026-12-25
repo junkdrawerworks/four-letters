@@ -544,6 +544,37 @@ const named = await page.evaluate(() => {
 assert.equal(named.slider, named.box,
   `chapter 6 calls the same number "${named.box}" and "${named.slider}"`);
 
+// Chapter 8's plot is 194 marks, one per person, and the 33 people with intermediate eyes are a subset of
+// the 39 called wrong, so with the highlight on they are drawn over 33 of them — leaving six grey squares
+// under a legend that still read "called wrong — 39". A reader who counts and a reader who reads got
+// different answers off the same picture. Every number in that legend has to be what is on the screen.
+await page.goto(base + '#a-face');
+await page.waitForSelector('.people .person');
+for (const highlight of [false, true]) {
+  if (highlight) { await page.click('#hl'); await settle(); }
+  const seen = await page.evaluate(() => {
+    const kind = el => [...el.classList].find(c => c !== 'person') ?? 'right';
+    const drawn = {};
+    for (const p of document.querySelectorAll('.people .person')) drawn[kind(p)] = (drawn[kind(p)] ?? 0) + 1;
+    return {
+      drawn,
+      legend: [...document.querySelectorAll('.plegend span')].map(s => ({
+        kind: kind(s.querySelector('.person')),
+        n: Number(s.textContent.match(/—\s*([\d,]+)/)[1].replace(/,/g, '')),
+      })),
+    };
+  });
+  const total = Object.values(seen.drawn).reduce((a, b) => a + b, 0);
+  assert.equal(total, 194, `the plot draws ${total} people, not 194`);
+  for (const { kind, n } of seen.legend) {
+    assert.equal(n, seen.drawn[kind] ?? 0,
+      `with the highlight ${highlight ? 'on' : 'off'}, the legend says ${n} ${kind} marks `
+      + `and ${seen.drawn[kind] ?? 0} are drawn`);
+  }
+  assert.equal(seen.legend.reduce((a, b) => a + b.n, 0), 194,
+    `with the highlight ${highlight ? 'on' : 'off'}, the legend's own numbers do not come to 194`);
+}
+
 // Chapter 5's ancestor card states a dice roll as a fact about the reader's own genome, and the roll comes
 // out differently every time the slider moves: "120 of them left something in your DNA … here the luckiest
 // one gave you 2.6%", then 124 and 3.3%, then 121 and 3.0%. The run is the run's; only what is true of

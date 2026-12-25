@@ -31,6 +31,12 @@ const contrast = (a, b) => {
   const [hi, lo] = [luminance(a), luminance(b)].sort((p, q) => q - p);
   return (hi + 0.05) / (lo + 0.05);
 };
+// What a half-transparent mark actually comes out as, once it is composited over what is behind it.
+const over = (fg, bg, alpha) => '#' + [16, 8, 0].map(s => {
+  const f = parseInt(fg.slice(1), 16) >> s & 255, b = parseInt(bg.slice(1), 16) >> s & 255;
+  return Math.round(f * alpha + b * (1 - alpha)).toString(16).padStart(2, '0');
+}).join('');
+
 test('both themes define the tokens the whole site is drawn from', () => {
   for (const theme of [light, dark]) {
     for (const t of ['--paper', '--card', '--ink', '--ink-2', '--ink-3']) {
@@ -55,5 +61,19 @@ test('the inks stay in order, so a sub-label still reads as quieter than the bod
   for (const theme of [light, dark]) {
     assert.ok(contrast(theme['--ink'], theme['--card']) > contrast(theme['--ink-2'], theme['--card']));
     assert.ok(contrast(theme['--ink-2'], theme['--card']) > contrast(theme['--ink-3'], theme['--card']));
+  }
+});
+
+test('the wrong-call marks in chapter 8 reach the 3:1 a graphical object needs', () => {
+  // The paragraph under that picture is "Now ask which twenty per cent", so these 39 marks out of 194 are
+  // a graphical object the reader has to make out: SC 1.4.11 Non-text Contrast, level AA. At 45% opacity
+  // they composited to 1.70:1 against the card.
+  const rule = css.match(/\.person\.wrong\s*\{([^}]*)\}/)[1];
+  assert.match(rule, /--ink-3/, 'the wrong mark is no longer drawn in --ink-3; check this by hand');
+  const faded = rule.match(/opacity:\s*([\d.]+)/);
+  for (const [name, theme] of [['light', light], ['dark', dark]]) {
+    const shown = faded ? over(theme['--ink-3'], theme['--card'], Number(faded[1])) : theme['--ink-3'];
+    const got = contrast(shown, theme['--card']);
+    assert.ok(got >= 3, `${name}: a wrong mark comes out ${shown}, ${got.toFixed(2)}:1 on the card, under 3:1`);
   }
 });

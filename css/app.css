@@ -1053,7 +1053,10 @@ h4.lim:first-of-type { margin-top: 14px; }
 
 .people { display: flex; flex-wrap: wrap; gap: 3px; margin: 14px 0 12px; }
 .person { display: block; width: 11px; height: 11px; border-radius: 2px; background: var(--match); }
-.person.wrong { background: var(--ink-3); opacity: .45; }
+/* Hollow, like the empty dots in chapters 3 and 6: these are the marks the paragraph under the picture
+   asks the reader to count, so they have to reach 3:1 against the card (WCAG 2.2 SC 1.4.11) and differ
+   from a correct call by shape as well as by colour. At 45% opacity they came out at 1.70:1. */
+.person.wrong { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink-3); }
 .person.inter { background: var(--T); }
 .plegend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 12px; }
 .plegend span { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); }

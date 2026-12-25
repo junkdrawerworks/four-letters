@@ -59,8 +59,12 @@ function drawPeople() {
     <div class="people">${marks.map(m => `<i class="person ${m}"></i>`).join('')}</div>
     <div class="plegend">
       <span><i class="person right"></i> called correctly — ${eye.right} of ${n}</span>
-      <span><i class="person wrong"></i> called wrong — ${wrong}</span>
-      ${showInter ? `<span><i class="person inter"></i> intermediate eyes — ${eye.inter.n}, none correct</span>` : ''}
+      ${showInter
+    // With the highlight on, 33 of the 39 wrong calls are drawn in the intermediate colour, so six grey
+    // marks are left: a legend that still said 39 beside six squares gave the reader two answers.
+    ? `<span><i class="person wrong"></i> the other wrong calls — ${wrong - eye.inter.n}</span>
+         <span><i class="person inter"></i> intermediate eyes, every one called wrong — ${eye.inter.n}</span>`
+    : `<span><i class="person wrong"></i> called wrong — ${wrong}</span>`}
     </div>`;
 
   const hl = root.querySelector('#hl');
