@@ -746,6 +746,59 @@ assert.ok(onLeft > 0 && onRight > 0,
 assert.ok(Math.min(onLeft, onRight) / (onLeft + onRight) > 0.25,
   `the sides are thrown ${onLeft} left to ${onRight} right, which is not a coin`);
 
+// Chapter 8's board hid its whole heading row below 560px and tacked " pairs" and " found" onto the two
+// numbers instead, so on a phone — the device this is read on — the chapter's main instrument read
+// "0.94 pairs / 92% found" with nothing to say what either column was. And an AUC track runs 0 to 1, so
+// half of it is below a coin toss: the intermediate-eye row, the row the card exists for, showed 0.74 as
+// three-quarters full while the note underneath had to say in words that it is no better than guessing.
+for (const width of [390, 1280]) {
+  await page.setViewportSize({ width, height: 844 });
+  await page.goto(base + '#a-face');
+  await page.waitForSelector('.pboard');
+  for (const trait of ['eye', 'hair', 'skin']) {
+    await page.click(`[data-tr="${trait}"]`);
+    await page.waitForFunction(t => document.querySelector(`[data-tr="${t}"]`).getAttribute('aria-pressed') === 'true', trait);
+    const board = await page.evaluate(() => [...document.querySelectorAll('.prow')].map(row => ({
+      cat: row.querySelector('.pcat').textContent.trim(),
+      bars: [...row.querySelectorAll('.pbar')].map(b => {
+        const track = b.querySelector('.ptrack').getBoundingClientRect();
+        const mid = b.querySelector('.pmid');
+        const name = b.querySelector('.pwhat');
+        return {
+          auc: b.classList.contains('pauc'),
+          named: name ? name.textContent.trim() : null,
+          shown: name ? name.getBoundingClientRect().height > 0 : false,
+          mid: mid ? (mid.getBoundingClientRect().left + mid.getBoundingClientRect().width / 2
+            - track.left) / track.width : null,
+        };
+      }),
+    })));
+    const headShown = await page.evaluate(() => {
+      const h = document.querySelector('.phead');
+      return h.getBoundingClientRect().height > 0 ? [...h.querySelectorAll('span')].map(s => s.textContent.trim()) : null;
+    });
+    assert.ok(board.length >= 2, `${trait} draws ${board.length} rows`);
+    for (const row of board) {
+      assert.equal(row.bars.length, 2, `${row.cat} has ${row.bars.length} bars`);
+      for (const bar of row.bars) {
+        const want = bar.auc ? 'Ranks pairs right' : 'Finds the people who have it';
+        assert.ok(bar.named?.startsWith(want),
+          `at ${width}px the ${bar.auc ? 'first' : 'second'} bar of ${row.cat} is named "${bar.named}"`);
+        // Named on the screen, either by the heading row above it or on the bar itself.
+        assert.ok(bar.shown || headShown?.some(h => h === want),
+          `at ${width}px nothing on the screen says the ${row.cat} ${bar.auc ? 'first' : 'second'} bar is "${want}"`);
+        if (bar.auc) {
+          assert.ok(bar.mid !== null && Math.abs(bar.mid - 0.5) < 0.02,
+            `the coin-toss mark on ${row.cat}'s AUC track is at ${bar.mid === null ? 'nowhere' : (bar.mid * 100).toFixed(1) + '%'}`);
+        } else {
+          assert.equal(bar.mid, null, `the sensitivity track for ${row.cat} has a halfway mark, which means nothing there`);
+        }
+      }
+    }
+  }
+}
+await page.setViewportSize({ width: 390, height: 844 });
+
 // Chapter 8's plot is 194 marks, one per person, and the 33 people with intermediate eyes are a subset of
 // the 39 called wrong, so with the highlight on they are drawn over 33 of them — leaving six grey squares
 // under a legend that still read "called wrong — 39". A reader who counts and a reader who reads got

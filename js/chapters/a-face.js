@@ -16,6 +16,13 @@ let root = null;
 
 const pct = v => `${Math.round(v * 100)}%`;
 
+// The two columns of the board. The AUC track runs 0 to 1, so half of it is below a coin toss and means
+// nothing: the halfway mark is drawn on it and named here, because the intermediate-eye row — the row the
+// whole card exists for — shows 0.74 as three-quarters full beside a sensitivity bar of nothing, and the
+// note underneath has to say in words that its balanced accuracy is 0.50.
+const COL = { auc: 'Ranks pairs right', sens: 'Finds the people who have it' };
+const COIN = '0.5 is a coin toss';
+
 // The buttons that drive these two blocks live outside the block they redraw, so pressing one leaves the
 // focus on it: redrawing the container a control sits in drops focus to the body, and a reader working by
 // keyboard then has to tab from the top of the page again.
@@ -23,17 +30,26 @@ function drawBoard() {
   const el = root.querySelector('#board');
   const t = TRAITS[trait];
   for (const b of root.querySelectorAll('[data-tr]')) b.setAttribute('aria-pressed', String(b.dataset.tr === trait));
+  // Each bar carries its own column name. On a phone the heading row cannot line up with anything — the
+  // row stacks — so the name is printed above the bar there; on a wider screen the heading row says it and
+  // the name is only read out, which is the one place it was missing before either way.
   el.innerHTML = `
     <div class="pboard">
-      <div class="phead"><span></span><span>Ranks pairs right</span><span>Finds the people who have it</span></div>
-      ${t.rows.map(r => `
+      <div class="phead" aria-hidden="true">
+        <span></span>
+        <span>${COL.auc}<small>${COIN}</small></span>
+        <span>${COL.sens}</span>
+      </div>
+      ${t.rows.map((r, i) => `
         <div class="prow pv-${r.verdict}">
           <span class="pcat">${r.cat}</span>
-          <span class="pbar">
-            <span class="ptrack"><b class="pfill auc" style="--w:${(r.auc * 100).toFixed(0)}%"></b></span>
+          <span class="pbar pauc">
+            <small class="pwhat">${COL.auc}${i === 0 ? ` — ${COIN}` : ''}</small>
+            <span class="ptrack"><b class="pfill auc" style="--w:${(r.auc * 100).toFixed(0)}%"></b><i class="pmid"></i></span>
             <em>${r.auc.toFixed(2)}</em>
           </span>
-          <span class="pbar">
+          <span class="pbar psens">
+            <small class="pwhat">${COL.sens}</small>
             <span class="ptrack"><b class="pfill sens" style="--w:${(r.sens * 100).toFixed(0)}%"></b></span>
             <em>${pct(r.sens)}</em>
           </span>

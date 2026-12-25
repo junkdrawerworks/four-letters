@@ -1064,14 +1064,26 @@ h4.lim:first-of-type { margin-top: 14px; }
   display: grid; grid-template-columns: minmax(0, 8.5em) minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px; align-items: center;
 }
-.phead { padding-bottom: 6px; border-bottom: 1px solid var(--rule); }
+.phead { padding-bottom: 6px; border-bottom: 1px solid var(--rule); align-items: end; }
 .phead span { font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;
   color: var(--ink-3); line-height: 1.3; }
+.phead small { display: block; margin-top: 3px; font-size: 11px; font-weight: 400; letter-spacing: 0;
+  text-transform: none; }
 .prow { padding: 10px 0; border-bottom: 1px solid var(--rule-2); }
 .pcat { font-size: 14.5px; }
 .pbar { display: grid; grid-template-columns: minmax(0, 1fr) 3.1em; gap: 8px; align-items: center; }
-.ptrack { display: block; height: 10px; border-radius: 2px; background: var(--grid); overflow: hidden; }
-.pfill { display: block; height: 100%; width: var(--w); min-width: 1px; }
+.ptrack { position: relative; display: block; height: 10px; border-radius: 2px; background: var(--grid); }
+.pfill { display: block; height: 100%; width: var(--w); min-width: 1px; border-radius: 2px; }
+/* Where a coin toss falls. An AUC track runs 0 to 1, so its bottom half says nothing at all, and the row
+   the card exists for reads 0.74 as three-quarters full. The tick stands a little proud of the track at
+   both ends, so that it is read against the card rather than lost in whichever bar is behind it. */
+.pmid { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--ink-3); }
+/* Each bar's column name. Off the screen on a wide one, where the heading row says it, but still read
+   out: the numbers sat beside their bars with nothing naming them. */
+.pwhat {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
 .pfill.auc { background: var(--side-a); }
 .pfill.sens { background: var(--side-b); }
 .pbar em { font: 400 13px/1 'Plex Mono', ui-monospace, monospace; font-style: normal; color: var(--ink-2);
@@ -1107,10 +1119,14 @@ h4.lim:first-of-type { margin-top: 14px; }
   .phead, .prow { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .phead { display: none; }
   .prow { padding: 12px 0; }
-  .pbar { grid-template-columns: minmax(0, 1fr) 5.6em; }
-  .pbar em::after { font-size: 11.5px; color: var(--ink-3); }
-  .pbar:nth-of-type(2) em::after { content: ' pairs'; }
-  .pbar:last-of-type em::after { content: ' found'; }
+  .pbar { grid-template-columns: minmax(0, 1fr) 3.4em; row-gap: 3px; }
+  /* The heading row cannot line up with a stacked row, so each bar says what it is for itself. It used to
+     be ' pairs' and ' found' tacked onto the number, which read "0.94 pairs / 92% found". */
+  .pwhat {
+    position: static; grid-column: 1 / -1; width: auto; height: auto; margin: 0;
+    clip-path: none; white-space: normal;
+    font-size: 11.5px; line-height: 1.3; color: var(--ink-3);
+  }
 }
 
 /* ---------------------------------------------------------------------------------------------------------
