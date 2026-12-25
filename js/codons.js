@@ -87,7 +87,9 @@ export function compare(beforeDna, afterDna) {
     if (after.length < expected && after[after.length - 1] === '*') {
       return { kind: 'nonsense', at: firstDiff, before, after };
     }
-    return { kind: 'inframe', at: firstDiff, before, after };
+    // Signed, in codons: negative for letters taken out, positive for letters put in. The verdict used to
+    // assert three letters and one amino acid whatever the reader had actually done.
+    return { kind: 'inframe', at: firstDiff, codons: (afterDna.length - beforeDna.length) / 3, before, after };
   }
   if (after[firstDiff] === '*') return { kind: 'nonsense', at: firstDiff, before, after };
   if (before[firstDiff] === '*') return { kind: 'stop-lost', at: firstDiff, before, after };

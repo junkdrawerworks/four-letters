@@ -45,6 +45,34 @@ test('nothing shared is not a match list', () => {
   assert.ok(consistentWith(REPORTING_FLOOR).length > 0, 'nothing should be lost at the floor itself');
 });
 
+test('an in-frame change says how many codons went, and which way', () => {
+  // Chapter 2 words its verdict off this count. Without it the bench asserted three letters and one amino
+  // acid missing for every in-frame edit, so three taps of "Put one in" read "Three letters went, so the
+  // reading frame survived and only one amino acid is missing" over a protein that had grown by one.
+  const three = compare(GENE, ins(5, 3));
+  assert.equal(three.codons, 1, 'three letters in is one codon added');
+  assert.equal(three.after.length, three.before.length + 1);
+
+  const six = compare(GENE, del(5, 6));
+  assert.equal(six.codons, -2, 'six letters out is two codons gone');
+  assert.equal(six.after.length, six.before.length - 2);
+
+  // Every in-frame edit the bench can reach, both directions: the count is the length change in codons and
+  // it agrees with what happened to the protein.
+  for (let i = 0; i < GENE.length; i++) {
+    for (let k = 3; k <= 12; k += 3) {
+      for (const [what, seq] of [['out', i + k <= GENE.length ? del(i, k) : null], ['in', ins(i, k)]]) {
+        if (seq === null) continue;
+        const r = compare(GENE, seq);
+        if (r.kind !== 'inframe') continue;                 // a stop in the join is its own verdict
+        const want = what === 'in' ? k / 3 : -k / 3;
+        assert.equal(r.codons, want, `${k} letters ${what} at ${i}`);
+        assert.equal(r.after.length - r.before.length, want, `${k} letters ${what} at ${i}: protein`);
+      }
+    }
+  }
+});
+
 test('the shares add up at every figure a reader can reach', () => {
   // 0 to the top of the input, one at a time: a non-empty answer is always a share of one, always sorted,
   // and never contains a relationship whose own recorded range does not reach the figure.

@@ -48,6 +48,13 @@ const PRESETS = [
 // already on it and "Put the gene back" returns there.
 const OPENS_AT = 19;
 
+// Small counts are spelled out, the way the rest of the chapter writes them; past twelve the numeral reads
+// better than the word. The reader can take out twenty codons or put in as many as they have patience for.
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
+  'eleven', 'twelve'];
+const count = n => WORDS[n] ?? String(n);
+const up = s => s[0].toUpperCase() + s.slice(1);
+
 export function mount(root) {
   const original = HBB.cds;
   let seq = original;
@@ -171,6 +178,21 @@ export function mount(root) {
       : seq === original && noteOverride === null ? 'unchanged' : result.kind;
     const was = before[at], now = after[at];
     const name = aa => (AMINO[aa] ? AMINO[aa].name : 'nothing');
+
+    // An in-frame change is worded from compare()'s signed codon count, because the bench can make any
+    // number of them: three taps of Put one in, six of Take it out. The two sentences below used to assert
+    // three letters and one amino acid missing whatever the reader had actually done, so putting three
+    // letters in was reported as three letters going out.
+    const codons = result.codons ?? 0;
+    const added = codons > 0;
+    const n = Math.abs(codons);
+    const aas = `${count(n)} amino acid${n === 1 ? '' : 's'}`;
+    const inframeHead = `${up(aas)} ${added ? 'added' : 'missing'}`;
+    const inframeBody = `${up(count(n * 3))} letters went${added ? ' in' : ''}, a whole number of codons, so
+        the reading frame survived: every other codon still reads the way it did, and the protein
+        ${added ? `carries ${aas} it should not have` : `is ${aas} short`}.${added ? '' : ` Proteins often live
+        through this, which is why in-frame deletions behave so differently from frameshifts.`}`;
+
     const head = {
       'nothing-left': 'Nothing left to read',
       unchanged: 'The gene as it is',
@@ -178,7 +200,7 @@ export function mount(root) {
       missense: 'One amino acid swapped',
       nonsense: 'The protein stops early',
       frameshift: 'Everything after it is read wrong',
-      inframe: 'One amino acid missing',
+      inframe: inframeHead,
       'start-lost': 'The start is gone',
       'stop-lost': 'The stop is gone',
     }[kind] ?? 'Changed';
@@ -204,8 +226,7 @@ export function mount(root) {
            protein above it changed — there is simply less of it. The frame is broken from there on.`
         : `From position ${at + 1} on, every codon is read three letters out of step. The rest is a
            different protein, and it almost always runs into a stop before long.`,
-      inframe: `Three letters went, so the reading frame survived and only one amino acid is missing. Proteins
-                often live through this, which is why in-frame deletions behave so differently from frameshifts.`,
+      inframe: inframeBody,
       'start-lost': `The first codon is no longer ATG, so there is nothing here to start at.`,
       'stop-lost': `The stop is gone, so the ribosome carries on into whatever comes next.`,
     }[kind] ?? '';
