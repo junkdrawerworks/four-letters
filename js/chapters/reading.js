@@ -44,10 +44,14 @@ const PRESETS = [
   },
 ];
 
+// The twentieth letter: the one the sickle-cell change lands on, so the chapter opens with the editor
+// already on it and "Put the gene back" returns there.
+const OPENS_AT = 19;
+
 export function mount(root) {
   const original = HBB.cds;
   let seq = original;
-  let selected = 19;
+  let selected = OPENS_AT;
   let noteOverride = null;
 
   root.innerHTML = `
@@ -76,10 +80,42 @@ export function mount(root) {
   `;
 
   const stripEl = root.querySelector('#strip');
+  const scroller = root.querySelector('.strip-scroll');
   const editorEl = root.querySelector('#editor');
   const verdictEl = root.querySelector('#verdict');
 
   const changedAt = i => seq.length === original.length && seq[i] !== original[i];
+
+  // The first place the strip stops matching the original, or −1 if it still does. A changed letter is
+  // marked on itself; letters taken out or put in leave nothing to mark, so the place they went gets a
+  // caret on the letter now standing there — otherwise there is nothing on the strip to scroll to.
+  const firstChange = () => {
+    if (seq === original || seq.length === 0) return -1;
+    let i = 0;
+    while (i < seq.length && seq[i] === original[i]) i++;
+    return Math.min(i, seq.length - 1);
+  };
+
+  // Sixty letters, twelve of which fit across a phone, and no visible scrollbar: whatever the reader has
+  // just changed has to be brought to where they are looking. scrollLeft is set directly — scrollIntoView
+  // would scroll the page with it — and only when the letter is not already in the box, so tapping a
+  // letter that is on screen doesn't jerk the strip sideways.
+  function keepInView() {
+    const target = stripEl.querySelector('.base.cut') ?? stripEl.querySelector('.base.changed')
+      ?? stripEl.querySelector('.base.sel');
+    if (!target) return;
+    const t = target.getBoundingClientRect(), box = scroller.getBoundingClientRect();
+    if (t.left >= box.left && t.right <= box.right) return;
+    scroller.scrollLeft += (t.left - box.left) - (box.width - t.width) / 2;
+  }
+
+  // The only scroller on the site with no visible scrollbar on a phone, so each edge with more strip
+  // beyond it fades out.
+  const fade = () => {
+    scroller.classList.toggle('more-left', scroller.scrollLeft > 1);
+    scroller.classList.toggle('more-right',
+      scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 1);
+  };
 
   function render() {
     const rna = transcribe(seq);
@@ -87,10 +123,11 @@ export function mount(root) {
     const chain = translate(rna);
     const result = compare(original, seq);
 
+    const cut = seq.length === original.length ? -1 : firstChange();
     stripEl.style.setProperty('--n', String(seq.length));
     stripEl.innerHTML = `
       ${[...seq].map((b, i) => `
-        <button class="base b-${b}${i === selected ? ' sel' : ''}${changedAt(i) ? ' changed' : ''}"
+        <button class="base b-${b}${i === selected ? ' sel' : ''}${changedAt(i) ? ' changed' : ''}${i === cut ? ' cut' : ''}"
                 data-i="${i}" type="button" style="--col:${i + 1}"
                 aria-label="Letter ${i + 1}, ${b}">${b}</button>`).join('')}
 
@@ -119,6 +156,9 @@ export function mount(root) {
     `;
 
     verdictEl.innerHTML = verdict(result);
+
+    keepInView();
+    fade();
   }
 
   function verdict(result) {
@@ -221,16 +261,24 @@ export function mount(root) {
     const preset = PRESETS.find(p => p.id === b.dataset.id);
     seq = preset.apply(original);
     noteOverride = preset.note.replace(/\s+/g, ' ').trim();
-    selected = null;
+    // Stay on the letter the preset changed, rather than closing the editor: the reader can carry on
+    // from there, and the strip has something to bring into view.
+    selected = firstChange();
     render();
   });
 
   root.querySelector('#reset').addEventListener('click', () => {
     seq = original;
     noteOverride = null;
-    selected = null;
+    selected = OPENS_AT;
     render();
   });
 
+  scroller.addEventListener('scroll', fade, { passive: true });
+  const ro = new ResizeObserver(fade);
+  ro.observe(scroller);
+
   render();
+
+  return () => ro.disconnect();
 }

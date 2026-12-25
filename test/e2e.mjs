@@ -123,10 +123,22 @@ const untouched = async where => {
 };
 await untouched('when it opens');
 
+// Twelve of the sixty letters fit across a phone, so the letter the reader is being told about has to be
+// in the strip's own window: on opening it is the selected one, and after a change it is the change.
+const inTheStrip = sel => page.evaluate(s => {
+  const b = document.querySelector(s), box = document.querySelector('.strip-scroll');
+  if (!b) return 'no ' + s;
+  const t = b.getBoundingClientRect(), r = box.getBoundingClientRect();
+  return t.left >= r.left - 0.5 && t.right <= r.right + 0.5 ? 'in'
+    : `${s} is at ${Math.round(t.left)}, outside ${Math.round(r.left)}–${Math.round(r.right)}`;
+}, sel);
+assert.equal(await inTheStrip('.base.sel'), 'in', 'chapter 2 opens with the letter in the editor off screen');
+
 // The sickle-cell change swaps the seventh amino acid, and nothing else.
 await page.click('[data-id="sickle"]');
 assert.equal(await protein(), 'MVHLTPVEKSAVTALWGKVN', 'the sickle-cell change did not land on the seventh codon');
 assert.match(await page.textContent('#verdict h3'), /One amino acid swapped/);
+assert.equal(await inTheStrip('.base.changed'), 'in', 'the letter the sickle-cell change swapped is off screen');
 
 // A change that lands on a spare spelling changes nothing.
 await page.click('[data-id="silent"]');
@@ -139,6 +151,9 @@ assert.match(await page.textContent('#verdict h3'), /read wrong/, 'a one-letter 
 await page.click('[data-id="inframe"]');
 assert.match(await page.textContent('#verdict h3'), /One amino acid missing/, 'a three-letter deletion was read as a frameshift');
 assert.equal((await protein()).length, 19, 'a three-letter deletion should leave one amino acid fewer');
+// Letters taken out leave nothing to mark, so the place they went is marked and brought into the window.
+assert.equal(await page.$$eval('.base.cut', els => els.length), 1, 'a deletion left nothing marked on the strip');
+assert.equal(await inTheStrip('.base.cut'), 'in', 'the place the letters went is off screen');
 
 // Editing by hand works too: put it back, then break the start codon.
 await page.click('#reset');

@@ -357,6 +357,20 @@ button, select, input {
 
 .bench { margin-top: clamp(16px, 2.5vw, 26px); padding: 16px; }
 .strip-scroll { overflow-x: auto; padding-bottom: 6px; }
+/* Twelve of the sixty letters fit across a phone and the scrollbar is invisible until it is touched, so
+   an edge with more strip beyond it fades out. */
+.strip-scroll.more-right {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent);
+}
+.strip-scroll.more-left {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 34px);
+  mask-image: linear-gradient(to right, transparent, #000 34px);
+}
+.strip-scroll.more-left.more-right {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 34px, #000 calc(100% - 34px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 34px, #000 calc(100% - 34px), transparent);
+}
 
 .strip {
   display: grid;
@@ -372,6 +386,7 @@ button, select, input {
 .strip .aa { grid-row: 3; grid-column: var(--col) / span 3; }
 
 .base {
+  position: relative;
   font: 600 17px/1 'Plex Mono', ui-monospace, monospace;
   background: transparent;
   border: 1px solid transparent;
@@ -383,6 +398,17 @@ button, select, input {
 .base:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
 .base.sel { border-color: currentColor; background: color-mix(in srgb, currentColor 14%, transparent); }
 .base.changed { outline: 2px solid currentColor; outline-offset: -2px; }
+/* Letters taken out or put in have nothing of their own to mark, so the place they went gets a caret. */
+.base.cut::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: 2px;
+  bottom: 2px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--ink);
+}
 
 .rna {
   font: 400 14px/1 'Plex Mono', ui-monospace, monospace;
