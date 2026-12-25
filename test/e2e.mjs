@@ -1437,6 +1437,31 @@ assert.deepEqual(await page.evaluate(async () => (await indexedDB.databases?.() 
 // The offline copy has to be the whole app, and it has to open: both checks below need the worker installed.
 await page.waitForFunction(() => navigator.serviceWorker?.controller, null, { timeout: 10000 });
 
+// "Works offline and installs to a phone's home screen" is the one promise in the README nothing checked.
+// Chromium reads the manifest the same way a phone does, and hands back what it got; what it needs to offer
+// an install is a manifest that resolves and parses, a name, a display mode that is not a browser tab, and an
+// icon of at least 144px that is really there. (Page.getInstallabilityErrors is not used: in this headless
+// build it answers [] for a page with no manifest and no worker at all, so it could never fail.)
+{
+  const cdp = await ctx.newCDPSession(page);
+  await cdp.send('Page.enable');
+  const got = await cdp.send('Page.getAppManifest');
+  await cdp.detach();
+  assert.deepEqual(got.errors, [], 'the manifest did not parse cleanly');
+  assert.match(got.url, /\/manifest\.webmanifest$/, `the page links no manifest: "${got.url}"`);
+  const m = JSON.parse(got.data || '{}');
+  assert.equal(m.name, 'Four Letters', 'the manifest does not name the app');
+  assert.ok(['fullscreen', 'standalone', 'minimal-ui'].includes(m.display),
+    `a manifest with display "${m.display}" installs as a browser tab, not an app`);
+  assert.ok(m.icons?.some(i => i.sizes === 'any' || i.sizes.split(' ').some(z => parseInt(z, 10) >= 144)),
+    'the manifest has no icon big enough to install with');
+  const icons = await page.evaluate(srcs => Promise.all(srcs.map(async src => {
+    const r = await fetch(src);
+    return `${src} ${r.status} ${r.headers.get('content-type')}`;
+  })), m.icons.map(i => i.src));
+  assert.deepEqual(icons.filter(i => !/ 200 image\//.test(i)), [], 'the manifest names an icon that is not an image');
+}
+
 // Every file the nine chapters load has to be in SHELL, or the copy is not the app. A file left out of SHELL
 // fails silently: offline() answers index.html for anything the copy hasn't got, so a missing chapter module
 // comes back 200 as the whole HTML page, the import throws, and the reader gets the "didn't load" card. The
@@ -1557,10 +1582,19 @@ await page.waitForFunction(() => document.readyState === 'complete');
 
 // A new release: every file in the new copy comes from the server, though the browser still has its own copies of
 // the old ones for ten minutes. (The next release changes index.html, and so FILES in sw.js, as a real one does.)
+// It also clears out this project's own older copies, and only those: the tools at junkdrawer.works/REPO/ share
+// one Cache Storage, so a looser match than the exact name would take a neighbour's copy with it. One of each
+// goes in before the release, and which of them survives it is the whole of that rule.
+await page.evaluate(async () => { await caches.open('four-letters-v0'); await caches.open('kerf-v1'); });
 release = true;
 await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
 await until(() => page.evaluate(async () => !!(await (await caches.match('index.html'))?.text())?.includes('<!-- the next release -->')),
   10000, "the new release's offline copy kept the old index.html");
+await until(() => page.evaluate(async () => !(await caches.keys()).includes('four-letters-v0')), 10000,
+  'a new release left an older copy of its own behind: four-letters-v0');
+assert.equal(await page.evaluate(async () => (await caches.keys()).includes('kerf-v1')), true,
+  "a new release deleted another project's copy: kerf-v1");
+await page.evaluate(() => caches.delete('kerf-v1'));   // the checks below expect this project's copy on its own
 // With the network down, the page opens from the new release's copy, not from an old page kept under ?x=1 (which
 // would run the old index.html with the new release's files).
 net = 'down';
