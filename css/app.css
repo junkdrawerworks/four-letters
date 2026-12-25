@@ -943,8 +943,20 @@ table.rel td { font-family: 'Plex Mono', ui-monospace, monospace; font-variant-n
   .relrow { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 7px 0; }
   .relrow .relnum { text-align: left; }
   .relnum small { display: inline; margin-left: 8px; }
-  .mrow { grid-template-columns: 1.4em minmax(0, 1fr) 4.4em; }
-  .mseg { display: none; }
+  /* The longest single stretch used to be hidden here, so on a phone the step's own point — that the
+     threshold at the foot of a match list is on that number and not on the total — had no number to be
+     about. It stays, in a narrower column; the aliases are short enough. */
+  .mrow { grid-template-columns: 1.3em minmax(0, 1fr) 3.6em 3.6em; gap: 4px 6px; }
+  .malias { font-size: 14.5px; }
+  .mcm { font-size: 13.5px; }
+  .mseg { font-size: 11.5px; }
+  .mcm small, .mseg small { letter-spacing: 0; }
+}
+/* The oldest 320px phones: the two figures and the longest alias on the list, "A. Harlowe-Pike", only
+   both fit if the columns give back a few more pixels. */
+@media (max-width: 374px) {
+  .mrow { grid-template-columns: 1.2em minmax(0, 1fr) 3.3em 3.3em; gap: 4px 5px; padding: 9px 2px; }
+  .malias { font-size: 14px; }
 }
 
 /* ---------------------------------------------------------------------------------------------------------

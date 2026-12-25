@@ -459,6 +459,21 @@ await page.waitForSelector('#read-c');
     'the second number on every row of the match list is never named');
   assert.match(said, /same total in quite different shapes/,
     'nothing says two people can share one total in different shapes');
+  // And the number itself has to be on the screen at phone width, where the stylesheet used to hide the
+  // whole column — so the step talked about a second number a reader on a phone could not see.
+  const seg = await page.$$eval('.mlist .mseg', es => es.map(e => {
+    const r = e.getBoundingClientRect();
+    return { w: Math.round(r.width), h: Math.round(r.height), text: e.textContent.replace(/\s+/g, ' ') };
+  }));
+  assert.equal(seg.length, 10, 'the match list lost its longest-stretch column');
+  for (const c of seg) assert.ok(c.w > 20 && c.h > 10, `the longest-stretch column is ${c.w}x${c.h}`);
+  assert.match(seg[0].text, /^48 cMlongest$|^48 cM ?longest$/, `the top match reads "${seg[0].text}"`);
+  // Nothing may be pushed out of its row to make space for it.
+  const spill = await page.$$eval('.mlist .mrow', rows => rows.filter(r => {
+    const rr = r.getBoundingClientRect();
+    return [...r.children].some(c => c.getBoundingClientRect().right > rr.right + 0.5);
+  }).length);
+  assert.equal(spill, 0, 'a match row overflows its own width');
 }
 
 // Chapter 6's narrowing step quotes Erlich et al. 2018 inside quotation marks, and four words went missing
