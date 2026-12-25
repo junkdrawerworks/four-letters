@@ -961,7 +961,10 @@ table.rel td { font-family: 'Plex Mono', ui-monospace, monospace; font-variant-n
 .tree.t-B { border-top: 3px solid var(--side-b); }
 .tree b { font-size: 15px; }
 .tree span { font-size: 13px; color: var(--ink-2); line-height: 1.45; }
-.tree i { font-style: normal; color: var(--ink-3); }
+/* The arrow between a cluster's names and the couple they meet at. :not(.clu) because this rule is one
+   step more specific than .clu and was taking the letter in the card's chip with it, painting it
+   --ink-3 on the dot's own colour: 1.20:1 on the blue one, which is no letter at all. */
+.tree i:not(.clu) { font-style: normal; color: var(--ink-3); }
 .tree .couple { font-weight: 600; color: var(--ink); }
 
 .poolbox { margin: 16px 0 12px; }

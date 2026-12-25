@@ -1299,6 +1299,29 @@ await page.waitForSelector('#read-c');
 // cluster's letter now, the card for that cluster's family carries the same letter, and the step that
 // introduces them says which letters they are.
 {
+  // What a letter on a dot actually comes out as, once the whole stylesheet has had its say. Measured in
+  // the browser rather than off the tokens: .tree i, which greys the arrow under each family card, is one
+  // step more specific than .clu and so took the letter in that card's chip with it — --ink-3 on the
+  // dot's own colour, 1.20:1 on the blue one, which is no letter at all. The token on its own passed.
+  const letters = () => page.$$eval('.clu', els => els.map(e => {
+    const s = getComputedStyle(e);
+    const rgb = t => t.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+    const lin = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+    const lum = ([r, g, b]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+    const [hi, lo] = [lum(rgb(s.color)), lum(rgb(s.backgroundColor))].sort((a, b) => b - a);
+    return { where: e.closest('.tree') ? 'a family card' : 'the match list', ink: s.color,
+      ratio: (hi + 0.05) / (lo + 0.05) };
+  }));
+  const reads = seen => {
+    assert.ok(seen.length, 'no cluster dots to measure');
+    assert.equal(new Set(seen.map(d => d.ink)).size, 1,
+      `the cluster letters are painted in more than one ink: ${JSON.stringify(seen)}`);
+    for (const d of seen) {
+      assert.ok(d.ratio >= 4.5,
+        `the letter on a cluster dot in ${d.where} is ${d.ink}, ${d.ratio.toFixed(2)}:1 on the dot, under 4.5:1`);
+    }
+  };
+
   await page.click('a[href="#match-list"]');
   await page.waitForSelector('.steps');
   await page.click('[data-s="4"]');
@@ -1308,6 +1331,9 @@ await page.waitForSelector('#read-c');
   for (const d of dots) {
     assert.equal(d.text, `cluster ${d.letter}`, `a cluster dot reads "${d.text}"`);
   }
+  const onList = await letters();
+  assert.equal(onList.length, 4);
+  reads(onList);
   await page.click('[data-s="5"]');
   const trees = await page.$$eval('.tree', els => els.map(e => ({
     letter: e.className.match(/t-([AB])/)?.[1], text: e.textContent.replace(/\s+/g, ' ').trim() })));
@@ -1315,6 +1341,11 @@ await page.waitForSelector('#read-c');
   for (const t of trees) {
     assert.ok(t.text.startsWith(t.letter), `the ${t.letter} cluster's card does not carry its letter: ${t.text}`);
   }
+  const onCards = await letters();
+  assert.equal(onCards.length, 2);
+  reads(onCards);
+  assert.equal(onCards[0].ink, onList[0].ink,
+    'the letter on a family card is not the ink the letter beside a name is');
   const said = (await page.textContent('.stepbody')).replace(/\s+/g, ' ');
   assert.match(said, /two clusters, A and B,/, 'nothing on the page says what the letters on the dots mean');
 }
