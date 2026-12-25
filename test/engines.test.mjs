@@ -16,7 +16,7 @@ import { SCP, GROUPING, REPORTING_FLOOR, consistentWith, groupsIn } from '../js/
 import { compare } from '../js/codons.js';
 import { HBB } from '../js/genes.js';
 import { rng, ancestry, siblings, cousins } from '../js/meiosis.js';
-import { reportedCm } from '../js/genetic-map.js';
+import { MAP, reportedCm } from '../js/genetic-map.js';
 
 // The bench in chapter 2: the reader can delete the letter under the cursor and insert an A before it, as
 // many times as they like, so these are the sequences compare() actually has to answer for.
@@ -234,4 +234,48 @@ test('the simulation lands on the report\'s expected column, not its reported on
   // The zeros explain the distant end of the gap and not the close end, which is what the caption now says.
   assert.equal(avgOf(() => cousins(1, 0, rand).totalCm).zero, 0, 'first cousins always match');
   assert.ok(avgOf(() => cousins(4, 0, rand).totalCm).zero > 0.4, 'most simulated fourth cousins do not');
+});
+
+test('the reporting floor is the whole of the gap between simulated and expected', () => {
+  // Chapter 5's caption says the simulated column sits a little under the expected one the further out
+  // you go, because it throws away every stretch under the reporting floor, and that without the floor it
+  // sits on the expected column. Both halves are claims about the engine, so both are held here.
+  //
+  // rawCm is the same pairs counted without the floor, so the two numbers in a row come off one run and
+  // the difference between them is the floor alone. The count is 2,000 at fourth cousins because that row
+  // is skewed: over six seeds at 600 pairs its unfloored mean ran from 13.0 to 15.3 cM, which is noise
+  // the size of the effect. At 2,000 the same six seeds ran 13.1 to 13.8.
+  const runs = d => (d === 4 ? 2000 : 800);
+  const shortfall = [];
+  for (const [degree, rel] of [[2, 'Second cousin'], [3, 'Third cousin'], [4, 'Fourth cousin']]) {
+    const { exp } = SCP.find(r => r.rel === rel);
+    const r = rng(`floor-${degree}`);
+    const n = runs(degree);
+    let floored = 0, whole = 0;
+    for (let i = 0; i < n; i++) { const x = cousins(degree, 0, r); floored += x.totalCm; whole += x.rawCm; }
+    const f = reportedCm(floored / n), w = reportedCm(whole / n);
+    assert.ok(Math.abs(w - exp) <= exp * 0.1,
+      `${rel}: without the floor the simulation is ${w.toFixed(1)} cM against an expected ${exp}`);
+    assert.ok(f < w, `${rel}: the floor took nothing off, so the caption's reason is not the reason`);
+    shortfall.push([rel, 1 - f / w]);
+  }
+  // And it bites harder the further out you go, which is the shape the caption describes.
+  for (let i = 1; i < shortfall.length; i++) {
+    assert.ok(shortfall[i][1] > shortfall[i - 1][1],
+      `${shortfall[i][0]} loses less to the floor than ${shortfall[i - 1][0]}`);
+  }
+});
+
+test('chapter 5 and chapter 6 throw away the same short stretches', () => {
+  // The caption in chapter 5 names REPORTING_FLOOR for a floor that lives in js/meiosis.js as a default
+  // argument. If one moves without the other the sentence is wrong, so pin them to each other: asking
+  // for the floor by name has to give the same answer as not asking at all.
+  for (const degree of [2, 3, 4]) {
+    const a = rng(`pin-${degree}`), b = rng(`pin-${degree}`);
+    for (let i = 0; i < 40; i++) {
+      assert.equal(cousins(degree, 0, a).totalCm,
+        cousins(degree, 0, b, MAP, { minCm: REPORTING_FLOOR }).totalCm,
+        `the meiosis floor is not ${REPORTING_FLOOR} cM, so chapter 5's caption names the wrong number`);
+    }
+  }
 });

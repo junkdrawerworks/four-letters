@@ -5,7 +5,7 @@
 // the published figures they land on are printed beside them, so you can see whether they land.
 
 import { MAP, TOTAL_CM, MALE_TOTAL_CM, FEMALE_TOTAL_CM, reportedCm } from '../genetic-map.js';
-import { SCP, SCP_SUBMITTED, SCP_ANALYSED } from '../shared-cm.js';
+import { SCP, SCP_SUBMITTED, SCP_ANALYSED, REPORTING_FLOOR } from '../shared-cm.js';
 import { rng, gamete, siblings, ancestry, cousins } from '../meiosis.js';
 import { cite } from '../sources.js';
 
@@ -169,7 +169,10 @@ export function mount(root) {
         column is what people sent in: ${SCP_ANALYSED.toLocaleString()} comparisons between people who already
         knew how they were related, the ones that fell in the 48 relationships the project analyses, of
         ${SCP_SUBMITTED.toLocaleString()} sent in over four years.</p>
-      <p class="read small">The simulation lands on what is expected. What people report sits above both, and
+      <p class="read small">The simulation lands on what is expected, and a little under it the further out
+        you go, because it throws away every shared stretch below ${REPORTING_FLOOR} cM, the way the next
+        chapter does: without that floor the simulated column sits on the expected one, and with it these
+        are the figures a test would actually report. What people report sits above both, and
         the reason is different at each end of the table. Out at fourth cousins, those averages leave out
         everyone who matched nothing at all, and each row says how many of its pairs that was: most of them.
         At first cousins nobody matches nothing, so the missing zeros explain none of that gap: there the
