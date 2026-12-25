@@ -62,6 +62,26 @@ const STOPS = [
 
 const HELIX = STOPS.findIndex(s => s.id === 'helix');
 
+// The first line of the chapter promises every stop is drawn at the size it really is, and that binds the
+// drawings as tightly as the numbers: where a scene shows something another stop names, the two have to be
+// in the ratio those two sizes give. These are worked out from the sizes above rather than typed in, so a
+// drawing cannot drift away from the figure printed under it. test/thread-scale.test.mjs drives the scenes
+// and measures what they draw.
+const sizeOf = id => STOPS.find(s => s.id === id).size;
+const SCALE = {
+  // The cheek-cell outline in the cell scene measures 80.5 units across the frame's hundred, so a nucleus
+  // of six micrometres in a cell of fifty comes to a radius of 4.8 — it was drawn at 13, a third of the
+  // cell's width, where the next stop down says a little under an eighth.
+  cellWidth: 80.5,
+  nucleusRadius: (80.5 / 2) * sizeOf('nucleus') / sizeOf('cell'),
+  // The tangle's frame holds the thirty nanometres the stop names, so an eleven-nanometre spool is 36.7
+  // units across and three of them cross it. The drawing used to string twenty-three, each a little over
+  // three nanometres, which made the spool at the next stop down three times bigger than the zoom allows.
+  spoolRadius: (100 / 2) * sizeOf('nucleosome') / sizeOf('chromatin'),
+  // The DNA running between the spools is the helix itself, two nanometres across.
+  strandWidth: 100 * sizeOf('helix') / sizeOf('chromatin'),
+};
+
 export function mount(root) {
   root.innerHTML = `
     <h2>The thread</h2>
@@ -349,18 +369,19 @@ const SCENES = {
     ctx.strokeStyle = c.ink2;
     ctx.lineWidth = 1.6;
     ctx.stroke();
-    // Bits and pieces, so it doesn't read as an egg.
+    // Bits and pieces, so it doesn't read as an egg. They are a micrometre or so of mitochondria and
+    // vesicles, which at this scale is smaller than the nucleus — the way round a cell really is.
     ctx.fillStyle = withAlpha(c.ink3, .5);
-    for (const [x, y, r] of [[-24, 12, 3], [20, -20, 2.4], [26, 16, 2], [-14, -24, 2.2], [8, 24, 2.6]]) {
+    for (const [x, y, r] of [[-24, 12, 1.2], [20, -20, 1], [26, 16, .8], [-14, -24, .9], [8, 24, 1.1]]) {
       ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
     }
-    // The nucleus.
+    // The nucleus, at the six micrometres the next stop down gives it.
     ctx.beginPath();
-    ctx.arc(0, -2, 13, 0, Math.PI * 2);
+    ctx.arc(0, -2, SCALE.nucleusRadius, 0, Math.PI * 2);
     ctx.fillStyle = withAlpha(c.ink, .18);
     ctx.fill();
     ctx.strokeStyle = c.ink;
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = 1.1;
     ctx.stroke();
     ctx.restore();
   },
@@ -434,22 +455,27 @@ const SCENES = {
     ctx.save();
     ctx.scale(u, u);
     ctx.rotate(0.3);
-    // A length of fibre: spools threaded on a strand, wandering across the frame.
-    const beads = 22;
-    ctx.strokeStyle = withAlpha(c.ink2, .8);
-    ctx.lineWidth = 1.6;
+    // A length of fibre: spools threaded on a strand, each one the eleven nanometres the next stop down
+    // gives it, so three of them cross the thirty-nanometre frame and the strand between them is the
+    // helix's two. The fibre runs out of the frame at both ends, because this is a window on it.
+    const spools = 3;
+    const rx = SCALE.spoolRadius, ry = rx * 0.78;
+    const at = t => [(t - .5) * 76, Math.sin(t * 2.4 + view.rot * 0.15) * 9 + Math.sin(t * 2.3) * 4];
+    ctx.strokeStyle = withAlpha(c.ink2, .85);
+    ctx.lineWidth = SCALE.strandWidth;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    const at = j => {
-      const t = j / beads;
-      return [(t - .5) * 86, Math.sin(t * 7 + view.rot * 0.15) * 20 + Math.sin(t * 2.3) * 8];
-    };
-    ctx.moveTo(...at(0));
-    for (let j = 1; j <= beads; j++) ctx.lineTo(...at(j));
+    ctx.moveTo(...at(-0.35));
+    for (let t = -0.3; t <= 1.351; t += 0.05) ctx.lineTo(...at(t));
     ctx.stroke();
-    for (let j = 0; j <= beads; j++) {
-      const [x, y] = at(j);
+    for (let j = 0; j < spools; j++) {
+      const [x, y] = at(j / (spools - 1));
       ctx.beginPath();
-      ctx.ellipse(x, y, 5.2, 4.2, Math.sin(j) * .6, 0, Math.PI * 2);
+      ctx.ellipse(x, y, rx, ry, Math.sin(j * 1.6) * .5, 0, Math.PI * 2);
+      // Over the card first, so the strand runs behind the spool instead of showing through it: the
+      // colour that lands is the same translucent one, and the DNA is wound round the spool, not past it.
+      ctx.fillStyle = c.card;
+      ctx.fill();
       ctx.fillStyle = withAlpha([c.A, c.C, c.G, c.T][j % 4], .85);
       ctx.fill();
     }
@@ -739,4 +765,4 @@ function withAlpha(colour, alpha) {
   return hex;
 }
 
-export const _test = { STOPS, SCENES, BASES, FULL_NAME, PURINE };
+export const _test = { STOPS, SCALE, SCENES, BASES, FULL_NAME, PURINE };

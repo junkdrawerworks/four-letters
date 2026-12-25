@@ -1,0 +1,104 @@
+// Chapter 1 opens by promising that every stop is drawn at the size it really is. Two of the drawings
+// were not. The cheek cell carried a nucleus a third of its width where the next stop down says six
+// micrometres in fifty, and the tangle strung twenty-three spools across a frame labelled thirty
+// nanometres, which makes a spool a little over three where the next stop down says eleven. Nothing
+// checked a drawing against the numbers printed under it, so this drives the scenes through a recording
+// context and measures what they put on the canvas.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { _test as thread } from '../js/chapters/thread.js';
+
+const { STOPS, SCENES, SCALE } = thread;
+const sizeOf = id => STOPS.find(s => s.id === id).size;
+
+// withAlpha keeps a canvas to normalise colours; in node it only ever has to hand back what it was given.
+globalThis.document ??= { createElement: () => ({ getContext: () => ({ fillStyle: '#888888' }) }) };
+
+const COLOURS = {
+  A: '#2e7d32', C: '#1565c0', G: '#c62828', T: '#ef6c00',
+  ink: '#111111', ink2: '#555555', ink3: '#888888', paper: '#ffffff', card: '#ffffff', rule: '#dddddd',
+};
+
+// Enough of a 2D context to let a scene draw, remembering the shapes and where they went. The scenes are
+// handed s = 100, so one canvas unit is one of the units the scenes are written in.
+function recorder() {
+  const paths = [];
+  const arcs = [];
+  const ellipses = [];
+  const strokes = [];
+  let path = null;
+  const state = { lineWidth: 1 };
+  const bez = (p0, p1, p2, p3) => {
+    const out = [];
+    for (let i = 1; i <= 24; i++) {
+      const t = i / 24, m = 1 - t;
+      out.push([m ** 3 * p0[0] + 3 * m * m * t * p1[0] + 3 * m * t * t * p2[0] + t ** 3 * p3[0],
+                m ** 3 * p0[1] + 3 * m * m * t * p1[1] + 3 * m * t * t * p2[1] + t ** 3 * p3[1]]);
+    }
+    return out;
+  };
+  const ctx = {
+    save() {}, restore() {}, scale() {}, rotate() {}, translate() {}, clip() {}, setLineDash() {},
+    closePath() {},
+    beginPath() { path = { points: [], arcs: [], ellipses: [] }; paths.push(path); },
+    moveTo(x, y) { path.points.push([x, y]); },
+    lineTo(x, y) { path.points.push([x, y]); },
+    bezierCurveTo(x1, y1, x2, y2, x, y) {
+      const from = path.points.at(-1) ?? [0, 0];
+      path.points.push(...bez(from, [x1, y1], [x2, y2], [x, y]));
+    },
+    arc(x, y, r) { const a = { x, y, r }; arcs.push(a); path.arcs.push(a); path.points.push([x - r, y - r], [x + r, y + r]); },
+    ellipse(x, y, rx, ry) { const e = { x, y, rx, ry }; ellipses.push(e); path.ellipses.push(e); },
+    fill() {}, fillRect() {}, measureText: () => ({ width: 10 }), fillText() {},
+    stroke() { strokes.push({ width: state.lineWidth, points: path?.points.slice() ?? [] }); },
+  };
+  for (const k of ['fillStyle', 'strokeStyle', 'font', 'lineCap', 'lineJoin', 'globalAlpha', 'globalCompositeOperation']) {
+    Object.defineProperty(ctx, k, { get: () => state[k], set: v => { state[k] = v; } });
+  }
+  Object.defineProperty(ctx, 'lineWidth', { get: () => state.lineWidth, set: v => { state.lineWidth = v; } });
+  return { ctx, paths, arcs, ellipses, strokes };
+}
+
+const run = id => {
+  const r = recorder();
+  SCENES[id](r.ctx, COLOURS, 100, { rot: 0.6, unzip: 0, labels: false, dragging: false }, 'ACGTACGTACGT'.repeat(4));
+  return r;
+};
+
+const width = points => Math.max(...points.map(p => p[0])) - Math.min(...points.map(p => p[0]));
+
+test('the cheek cell holds a nucleus the size the next stop down gives it', () => {
+  const { paths, arcs } = run('cell');
+  // The first path the scene draws is the cell's own outline.
+  const cell = width(paths[0].points);
+  assert.ok(Math.abs(cell - SCALE.cellWidth) < 1,
+    `the cell outline measures ${cell.toFixed(1)} units, not the ${SCALE.cellWidth} the scale is worked out from`);
+  const nucleus = Math.max(...arcs.map(a => a.r)) * 2;
+  const want = sizeOf('nucleus') / sizeOf('cell');
+  assert.ok(Math.abs(nucleus / cell - want) / want < 0.02,
+    `the nucleus is ${(nucleus / cell * 100).toFixed(0)}% of the cell's width, where ${STOPS.find(s => s.id === 'nucleus').name}`
+    + ` and ${STOPS.find(s => s.id === 'cell').name} make it ${(want * 100).toFixed(0)}%`);
+  // And nothing else inside the cell may be drawn bigger than the nucleus.
+  const specks = arcs.filter(a => a.r * 2 < nucleus).length;
+  assert.equal(specks, arcs.length - 1, 'something in the cell is drawn as large as the nucleus');
+});
+
+test('the tangle holds three spools, each the size the next stop down gives it', () => {
+  const { ellipses, strokes } = run('chromatin');
+  assert.equal(ellipses.length, 3, 'the tangle should string three spools across its frame');
+  const spool = ellipses[0].rx * 2;
+  assert.ok(ellipses.every(e => e.rx === ellipses[0].rx), 'the spools are not all one size');
+  // The frame is the thirty nanometres the stop names, a hundred units across.
+  const want = sizeOf('nucleosome') / sizeOf('chromatin');
+  assert.ok(Math.abs(spool / 100 - want) / want < 0.02,
+    `a spool is ${(spool / 100 * 100).toFixed(0)}% of the tangle's frame, where eleven nanometres in thirty`
+    + ` make it ${(want * 100).toFixed(0)}%`);
+  // Fewer than three spools fit across the frame at the real size, which is the point of the redraw.
+  assert.ok(100 / spool < 3 && 100 / spool > 2, `${(100 / spool).toFixed(1)} spools fit across the frame`);
+  // The DNA running between them is the helix, two nanometres across.
+  const strand = strokes.at(-1).width;
+  const wantStrand = 100 * sizeOf('helix') / sizeOf('chromatin');
+  assert.ok(Math.abs(strand - wantStrand) < 0.01,
+    `the strand between the spools is ${strand.toFixed(1)} units wide, not the helix's ${wantStrand.toFixed(1)}`);
+});
