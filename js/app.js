@@ -24,7 +24,9 @@ const links = new Map([...rail.querySelectorAll('a')].map(a => [a.dataset.id, a]
 let current = null;      // the chapter on screen
 let leave = null;        // what it left behind to clean up (timers, listeners, observers)
 
-const chapterFor = hash => CHAPTERS.find(c => c.id === hash.replace(/^#/, '')) || CHAPTERS[0];
+// The hash is the router's address space, so an address that names no chapter is not a chapter request:
+// the skip link's own target is one of those, and so is anything mistyped or re-shared wrong.
+const chapterFor = hash => CHAPTERS.find(c => c.id === hash.replace(/^#/, '')) ?? null;
 
 async function show(chapter, { focus = false } = {}) {
   if (current === chapter.id) return;
@@ -48,11 +50,17 @@ async function show(chapter, { focus = false } = {}) {
   }
   if (current !== chapter.id) return;  // someone moved on while it was loading
   leave = mod.mount(stage) || null;
-  if (focus) document.getElementById('chapter').focus({ preventScroll: true });
+  if (focus) document.getElementById('main').focus({ preventScroll: true });
 }
 
-addEventListener('hashchange', () => show(chapterFor(location.hash), { focus: true }));
-show(chapterFor(location.hash));
+addEventListener('hashchange', () => {
+  const chapter = chapterFor(location.hash);
+  // A fragment that names no chapter — the skip link jumping to <main>, or a mistyped address — leaves the
+  // chapter where it is. Put its own address back in the bar, without a history entry, so Back still works.
+  if (!chapter) { history.replaceState(null, '', '#' + current); return; }
+  show(chapter, { focus: true });
+});
+show(chapterFor(location.hash) ?? CHAPTERS[0]);
 
 // localhost counts as secure too, which is how the offline checks in test/e2e.mjs can run.
 if ('serviceWorker' in navigator && isSecureContext) {

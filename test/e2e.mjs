@@ -208,6 +208,21 @@ for (const id of ['reading', 'one-letter', 'not-just-us', 'half-of-each', 'match
   assert.ok(gap >= 8, `the rail parks chapter ${id} ${Math.round(gap)}px from its right edge`);
 }
 
+// The skip link is the one control on the page built for keyboard users, and its target is a fragment like
+// every other: while it pointed at an id the router did not know, pressing it threw the reader back to
+// chapter 1 and left that id in the address bar.
+await page.click('a[href="#a-hair"]');
+await page.waitForFunction(() => document.getElementById('stage').dataset.chapter === 'a-hair');
+await page.evaluate(() => document.querySelector('.skip').focus());
+await page.keyboard.press('Enter');
+await page.waitForFunction(() => location.hash === '#a-hair', null, { timeout: 5000 }).catch(() => {});
+assert.equal(await page.evaluate(() => document.getElementById('stage').dataset.chapter), 'a-hair',
+  'the skip link threw the reader out of the chapter they were in');
+assert.equal(await page.evaluate(() => document.activeElement.id), 'main',
+  'the skip link did not put focus on the chapter');
+assert.equal(await page.evaluate(() => location.hash), '#a-hair',
+  'the skip link left its own target in the address bar');
+
 // Chapter 5's ancestor card states a dice roll as a fact about the reader's own genome, and the roll comes
 // out differently every time the slider moves: "120 of them left something in your DNA … here the luckiest
 // one gave you 2.6%", then 124 and 3.3%, then 121 and 3.0%. The run is the run's; only what is true of
