@@ -338,6 +338,22 @@ for (const id of ['reading', 'one-letter', 'not-just-us', 'half-of-each', 'match
   assert.ok(gap >= 8, `the rail parks chapter ${id} ${Math.round(gap)}px from its right edge`);
 }
 
+// All nine chapters shared one page title, "Four Letters": nine identical tabs, nine identical entries in
+// the history, and a chapter saved to a reading list under the name of the whole site. A reader being read
+// to heard nothing at all when the chapter changed. (WCAG 2.2 SC 2.4.2 Page Titled, level A — in a
+// hash-routed app the chapter on screen is the page.)
+const titles = new Set();
+for (const [id, name] of [['thread', 'The thread'], ['reading', 'Reading it'], ['one-letter', 'One letter'],
+  ['not-just-us', 'Not just us'], ['half-of-each', 'Half of each'], ['match-list', 'The match list'],
+  ['a-hair', 'What a hair can say'], ['a-face', 'The face it won\u2019t give you'], ['your-own', 'Your own']]) {
+  await page.click(`a[href="#${id}"]`);
+  await page.waitForFunction(i => document.getElementById('stage').dataset.chapter === i, id);
+  const got = await page.title();
+  assert.equal(got, `${name} — Four Letters`, `the page title while chapter ${id} is on screen`);
+  titles.add(got);
+}
+assert.equal(titles.size, 9, 'two chapters answer to the same page title');
+
 // The skip link is the one control on the page built for keyboard users, and its target is a fragment like
 // every other: while it pointed at an id the router did not know, pressing it threw the reader back to
 // chapter 1 and left that id in the address bar.

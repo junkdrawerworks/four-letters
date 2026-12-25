@@ -42,6 +42,10 @@ async function show(chapter, { focus = false } = {}) {
   if (typeof leave === 'function') { try { leave(); } catch { /* a chapter that won't let go shouldn't block the next */ } }
   leave = null;
   current = chapter.id;
+  // The chapter on screen is the page here, so it is what the title has to name: otherwise nine tabs, nine
+  // history entries and nine bookmarks all read "Four Letters", and a reader being read to is told nothing
+  // when the chapter changes. index.html keeps the bare name, which is what a reader sees before this runs.
+  document.title = `${chapter.title} — Four Letters`;
 
   for (const [id, a] of links) a.setAttribute('aria-current', String(id === chapter.id));
   links.get(chapter.id)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
