@@ -456,6 +456,35 @@ for (const [id, sel] of [
     `pressing ${sel} in chapter ${id} dropped focus to ${where.tag}`);
 }
 
+// A reader who has asked their machine for no motion must not be given an animated scroll. The CSS block
+// for that setting zeroes animation and transition durations only; a JavaScript scrollIntoView is governed
+// by its own `behavior` argument, so chapter 3's jump to the variant card ran its full animated scroll
+// whatever the setting said. Chapter 1 already reads the query for its spin and its unzip.
+await page.addInitScript(() => {
+  window.__scrollBehaviours = [];
+  const real = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = function (opts) {
+    window.__scrollBehaviours.push(typeof opts === 'object' ? opts?.behavior ?? 'auto' : 'auto');
+    return real.call(this, opts);
+  };
+});
+for (const [setting, banned] of [['reduce', 'smooth'], ['no-preference', null]]) {
+  await page.emulateMedia({ reducedMotion: setting });
+  await page.goto(base + '#one-letter');
+  await page.reload();     // a goto that only changes the fragment keeps the document, and the stub with it
+  await page.waitForSelector('.vrow');
+  await page.evaluate(() => { window.__scrollBehaviours = []; });
+  await page.click('.vrow[data-rs="rs334"]');
+  await settle();
+  const used = await page.evaluate(() => window.__scrollBehaviours);
+  assert.ok(used.length, 'chapter 3 did not bring the card it had just filled into view');
+  if (banned) assert.ok(!used.includes(banned),
+    `with motion turned off, chapter 3 still scrolled with behavior '${banned}'`);
+  else assert.ok(used.includes('smooth'),
+    'with motion allowed, chapter 3 stopped scrolling smoothly to the card');
+}
+await page.emulateMedia({ reducedMotion: 'no-preference' });
+
 // Chapter 5's ancestor card states a dice roll as a fact about the reader's own genome, and the roll comes
 // out differently every time the slider moves: "120 of them left something in your DNA … here the luckiest
 // one gave you 2.6%", then 124 and 3.3%, then 121 and 3.0%. The run is the run's; only what is true of

@@ -114,6 +114,10 @@ export function mount(root) {
   `;
 
   const cardEl = root.querySelector('#card');
+  // The CSS block for prefers-reduced-motion zeroes animation and transition durations; a scroll asked for
+  // in JavaScript is governed by its own argument instead, so it has to be asked here. Read at the moment
+  // of the scroll, not at mount, so turning the setting on mid-chapter takes effect, as chapter 1's does.
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
 
   function renderCard() {
     const v = picked;
@@ -182,7 +186,7 @@ export function mount(root) {
     if (!b) return;
     picked = VARIANTS.find(v => v.rs === b.dataset.rs);
     renderCard();
-    cardEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    cardEl.scrollIntoView({ block: 'nearest', behavior: still.matches ? 'auto' : 'smooth' });
   });
 
   renderCard();
