@@ -132,7 +132,8 @@ function drawLookup() {
       ${moreLine ? `<p class="read small">${moreLine}</p>` : ''}
       ${hits.length > TOP_N ? `<button class="btn small" type="button" id="showrest"
         aria-expanded="${showAll}" aria-controls="relrows">${showAll
-    ? `Show the first ${TOP_N} only` : `Show the other ${hits.length - TOP_N}`}</button>` : ''}`}
+    ? `Show the first ${TOP_N} only`
+    : `Show the other ${hidden.length === 1 ? 'one' : hidden.length}`}</button>` : ''}`}
 
     ${hits.length === 0 ? '' : `
       <p class="read">The bar combines two things: how typical ${fmt(cm)} cM is for that relationship, and
