@@ -83,10 +83,21 @@ export const PAIRS = [
   },
 ];
 
+// Protein-coding genes, each from the count its own genome paper or annotation gives:
+//   You            Nurk et al. 2022, the T2T-CHM13 annotation: "19,969 genes ... predicted to be protein
+//                  coding".
+//   A banana       D'Hont et al. 2012: 36,542 protein-coding gene models in Musa acuminata.
+//   A bladderwort  Ibarra-Laclette et al. 2013: Utricularia gibba "accommodates about 28,500 genes".
+//   A fruit fly    NCBI RefSeq for GCF_000001215.4 (FlyBase Release 6.54): 13,962 protein coding. It said
+//                  13,968, which is no release's figure that I could find.
+//   E. coli        NCBI RefSeq for GCF_000005845.2 (K-12 MG1655): 4,290 protein coding. Blattner et al.
+//                  1997 counted 4,288 in the same sequence; the annotation has moved twice since.
+// The two RefSeq figures were read on 25 December 2026 and are the ones that can move, which is why the
+// source says so. The other three are fixed in their papers.
 export const GENE_COUNTS = [
   { name: 'You', genes: 19969, note: 'T2T-CHM13 annotation' },
   { name: 'A banana', genes: 36542, note: 'nearly twice your count' },
   { name: 'A bladderwort', genes: 28500, note: 'in one thirty-seventh of your DNA' },
-  { name: 'A fruit fly', genes: 13968, note: '' },
+  { name: 'A fruit fly', genes: 13962, note: '' },
   { name: 'E. coli', genes: 4290, note: '' },
 ];

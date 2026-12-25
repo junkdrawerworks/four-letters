@@ -67,6 +67,24 @@ test('a banana has more protein-coding genes than a human', () => {
   assert.ok(by['E. coli'] < by.You);
 });
 
+test('the gene counts are the ones their own sources give, and the card credits them', async () => {
+  // The card carried five counts and no source at all. Each is now the figure its own genome paper or
+  // RefSeq annotation states, and the fruit fly's was 13,968, which is no release's number.
+  const by = Object.fromEntries(GENE_COUNTS.map(g => [g.name, g.genes]));
+  assert.deepEqual(by, {
+    You: 19969,                 // Nurk et al. 2022, T2T-CHM13 annotation
+    'A banana': 36542,          // D'Hont et al. 2012
+    'A bladderwort': 28500,     // Ibarra-Laclette et al. 2013
+    'A fruit fly': 13962,       // NCBI RefSeq GCF_000001215.4, FlyBase Release 6.54
+    'E. coli': 4290,            // NCBI RefSeq GCF_000005845.2
+  });
+  const chapter = (await readFile(new URL('../js/chapters/not-just-us.js', import.meta.url), 'utf8'));
+  const card = chapter.slice(chapter.indexOf('not the gene count either'));
+  for (const key of ['t2t-2022', 'dhont-2012', 'ibarra-laclette-2013', 'ncbi-refseq-counts']) {
+    assert.ok(card.slice(0, card.indexOf('</section>')).includes(`'${key}'`), `the card drops ${key}`);
+  }
+});
+
 test('the codebook card and its citation agree on how many genetic codes there are', async () => {
   // NCBI's The Genetic Codes lists tables 1–6, 9–16 and 21–33: the standard code and 26 variants. The card
   // and the citation line printed under it both said "about three dozen", which is 36, and no table 34 to

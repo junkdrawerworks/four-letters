@@ -107,6 +107,22 @@ export const SOURCES = {
     what: 'Herrero et al., “Ensembl comparative genomics resources”, Database 2016, baw053 — the pairwise whole-genome alignments read here',
     url: 'https://doi.org/10.1093/database/baw053',
   },
+  'iflscience-banana': {
+    what: 'Katie Spalding, “Do We Really Share 60 Percent Of Our DNA With A Banana?”, IFLScience, 28 May 2025 — the trace back to the unpublished 2013 comparison, quoting the geneticist who ran it: about 7,000 matches, and “the average similarity between proteins” “about 40 percent”. There is no paper to cite, which is the point of the card',
+    url: 'https://www.iflscience.com/do-we-really-share-60-percent-of-our-dna-with-a-banana-79391',
+  },
+  'dhont-2012': {
+    what: 'D’Hont et al., “The banana (Musa acuminata) genome and the evolution of monocotyledonous plants”, Nature 488, 213–217 (2012) — 36,542 protein-coding gene models',
+    url: 'https://doi.org/10.1038/nature11241',
+  },
+  'ibarra-laclette-2013': {
+    what: 'Ibarra-Laclette et al., “Architecture and evolution of a minute plant genome”, Nature 498, 94–98 (2013) — the bladderwort genome “accommodates about 28,500 genes”',
+    url: 'https://doi.org/10.1038/nature12132',
+  },
+  'ncbi-refseq-counts': {
+    what: 'NCBI RefSeq annotations, read 25 December 2026: Drosophila melanogaster GCF_000001215.4 (FlyBase Release 6.54), 13,962 protein-coding genes, and Escherichia coli K-12 MG1655 GCF_000005845.2, 4,290',
+    url: 'https://www.ncbi.nlm.nih.gov/datasets/genome/GCF_000001215.4/',
+  },
   'oma-2021': {
     what: 'Altenhoff et al., “OMA orthology in 2021”, Nucleic Acids Research 49, D373–D379 (2021)',
     url: 'https://doi.org/10.1093/nar/gkaa1007',

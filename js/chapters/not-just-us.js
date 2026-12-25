@@ -102,12 +102,13 @@ export function mount(root) {
 
     <section class="card inst">
       <h3>Where “sixty per cent banana” came from</h3>
-      <p>It is not a paper. In the early 2010s a researcher at the US National Human Genome Research
-        Institute ran a one-off comparison for a Smithsonian educational video, lining up predicted banana
-        proteins against human ones. His finding, in his words, was that about 60% of human genes have a
-        <em>recognisable counterpart</em> in a banana, and that for those genes the proteins are about 40%
-        identical. The video said the DNA was “41 per cent similar”. Neither number was ever published, and
-        neither was ever a claim about DNA.</p>
+      <p>It is not a paper. In 2013 a geneticist at the US National Institutes of Health ran a one-off
+        comparison for a Smithsonian Museum of Natural History exhibit, lining up predicted banana gene
+        products against human ones. It returned about 7,000 matches — the equivalent, as he put it, of
+        about 60 per cent of the genes in one species having a <em>recognisable counterpart</em> in the
+        other — and the proteins behind those matches were “about 40 percent” similar. A video made from
+        the same work said the human genome was “41 per cent similar” to a banana’s. Neither number was
+        ever published, and neither was ever a claim about DNA.</p>
       <div class="three">
         <div><b>60%</b><span>human genes with some recognisable banana counterpart, by a deliberately loose
           match — the number that escaped into the world</span></div>
@@ -120,6 +121,9 @@ export function mount(root) {
         roughly a fifth of your genes have a counterpart you can still recognise in a banana, and up to
         about 60% if you accept looser matches — but there is no 60% of your DNA that is banana DNA, and
         there is no way to line the two genomes up and find out.</p>
+      <p class="read small">This is the one number on the site whose trail stops short of a paper. It is
+        traced below as far as it goes: to the people who ran the comparison, and to a video.</p>
+      ${cite('iflscience-banana')}
     </section>
 
     <section class="card inst">
@@ -144,6 +148,7 @@ export function mount(root) {
         carnivorous bladderwort has more, in one thirty-seventh of the DNA. What differs between a plant and
         a person is less the parts list than the wiring: when each gene is switched on, in which cell, for
         how long, and how many different proteins the cell can cut and paste out of one gene’s message.</p>
+      ${cite('t2t-2022', 'dhont-2012', 'ibarra-laclette-2013', 'ncbi-refseq-counts')}
     </section>
 
     <section class="card inst">
