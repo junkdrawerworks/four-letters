@@ -31,19 +31,15 @@ const years = y => {
   return `${y} years`;
 };
 
+// Each of these two draws only the card its buttons change, never the buttons: redrawing the block a
+// control sits in drops focus to the body, and a reader working by keyboard then has to tab from the top
+// of the page again to press the next one.
 function drawTable() {
   const el = root.querySelector('#evidence');
   const it = ITEMS.find(i => i.id === item);
   const m = METHODS[it.method];
+  for (const b of root.querySelectorAll('[data-i]')) b.setAttribute('aria-pressed', String(b.dataset.i === item));
   el.innerHTML = `
-    <div class="things">
-      ${ITEMS.map(i => `<button class="thing" type="button" data-i="${i.id}"
-        aria-pressed="${i.id === item}">
-        <span class="thname">${i.name}</span>
-        <span class="thcond">${i.cond}</span>
-      </button>`).join('')}
-    </div>
-
     <div class="evcard">
       <h4>${it.name}</h4>
       <div class="evgrid">
@@ -59,9 +55,6 @@ function drawTable() {
       <p class="read">${it.note.replace(/\s+/g, ' ')}</p>
       ${it.cites ? cite(...it.cites) : ''}
     </div>`;
-  for (const b of el.querySelectorAll('[data-i]')) {
-    b.addEventListener('click', () => { item = b.dataset.i; drawTable(); });
-  }
 }
 
 function drawDecay() {
@@ -74,24 +67,10 @@ function drawDecay() {
   // and a stripe.
   const w = Math.max(2, (Math.log10(half) / Math.log10(200000)) * 100);
 
-  el.innerHTML = `
-    <div class="dials">
-      <div class="dial">
-        <label>Burial temperature</label>
-        <div class="preset-row">
-          ${HALF_LIFE.temps.map((v, i) => `<button class="btn small" type="button" data-t="${i}"
-            aria-pressed="${i === temp}">${String(v).replace('-', '\u2212')}\u00a0°C</button>`).join('')}
-        </div>
-      </div>
-      <div class="dial">
-        <label>Fragment you need</label>
-        <div class="preset-row">
-          ${HALF_LIFE.lengths.map((v, i) => `<button class="btn small" type="button" data-l="${i}"
-            aria-pressed="${i === len}">${v} letters</button>`).join('')}
-        </div>
-      </div>
-    </div>
+  for (const b of root.querySelectorAll('[data-t]')) b.setAttribute('aria-pressed', String(Number(b.dataset.t) === temp));
+  for (const b of root.querySelectorAll('[data-l]')) b.setAttribute('aria-pressed', String(Number(b.dataset.l) === len));
 
+  el.innerHTML = `
     <div class="halfbox">
       <p class="halfnum"><b>${years(half)}</b><small>until half of the ${L}-letter stretches are gone</small></p>
       <div class="halfbar"><b style="--w:${w.toFixed(1)}%"></b></div>
@@ -111,13 +90,6 @@ function drawDecay() {
       ${Math.round(HALF_LIFE.measured.explained * 100)}% of how well the DNA had survived. The rest is
       where it lay.</p>
     ${cite('allentoft-2012')}`;
-
-  for (const b of el.querySelectorAll('[data-t]')) {
-    b.addEventListener('click', () => { temp = Number(b.dataset.t); drawDecay(); });
-  }
-  for (const b of el.querySelectorAll('[data-l]')) {
-    b.addEventListener('click', () => { len = Number(b.dataset.l); drawDecay(); });
-  }
 }
 
 export function mount(el) {
@@ -136,6 +108,13 @@ export function mount(el) {
     <section class="card inst">
       <h3>What is on it, and what can read it</h3>
       <p>Pick something somebody left behind.</p>
+      <div class="things">
+        ${ITEMS.map(i => `<button class="thing" type="button" data-i="${i.id}"
+          aria-pressed="${i.id === item}">
+          <span class="thname">${i.name}</span>
+          <span class="thcond">${i.cond}</span>
+        </button>`).join('')}
+      </div>
       <div id="evidence"></div>
       ${cite('kapp-2026', 'grisedale-2018', 'doj-mtdna-2022')}
     </section>
@@ -170,6 +149,22 @@ export function mount(el) {
       <h3>How fast it goes</h3>
       <p>DNA breaks down by a chemical reaction, and chemical reactions go faster when warm. Set a burial
         temperature and the length of fragment your method needs.</p>
+      <div class="dials">
+        <div class="dial">
+          <label>Burial temperature</label>
+          <div class="preset-row">
+            ${HALF_LIFE.temps.map((v, i) => `<button class="btn small" type="button" data-t="${i}"
+              aria-pressed="${i === temp}">${String(v).replace('-', '\u2212')}\u00a0°C</button>`).join('')}
+          </div>
+        </div>
+        <div class="dial">
+          <label>Fragment you need</label>
+          <div class="preset-row">
+            ${HALF_LIFE.lengths.map((v, i) => `<button class="btn small" type="button" data-l="${i}"
+              aria-pressed="${i === len}">${v} letters</button>`).join('')}
+          </div>
+        </div>
+      </div>
       <div id="decay"></div>
     </section>
 
@@ -231,6 +226,16 @@ export function mount(el) {
       ${cite('nist-8351')}
     </section>
   `;
+
+  for (const b of root.querySelectorAll('[data-i]')) {
+    b.addEventListener('click', () => { item = b.dataset.i; drawTable(); });
+  }
+  for (const b of root.querySelectorAll('[data-t]')) {
+    b.addEventListener('click', () => { temp = Number(b.dataset.t); drawDecay(); });
+  }
+  for (const b of root.querySelectorAll('[data-l]')) {
+    b.addEventListener('click', () => { len = Number(b.dataset.l); drawDecay(); });
+  }
 
   drawTable();
   drawDecay();

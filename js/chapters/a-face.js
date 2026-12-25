@@ -16,15 +16,14 @@ let root = null;
 
 const pct = v => `${Math.round(v * 100)}%`;
 
+// The buttons that drive these two blocks live outside the block they redraw, so pressing one leaves the
+// focus on it: redrawing the container a control sits in drops focus to the body, and a reader working by
+// keyboard then has to tab from the top of the page again.
 function drawBoard() {
   const el = root.querySelector('#board');
   const t = TRAITS[trait];
+  for (const b of root.querySelectorAll('[data-tr]')) b.setAttribute('aria-pressed', String(b.dataset.tr === trait));
   el.innerHTML = `
-    <div class="preset-row">
-      ${Object.entries(TRAITS).map(([k, v]) => `<button class="btn" type="button" data-tr="${k}"
-        aria-pressed="${k === trait}">${v.name}</button>`).join('')}
-    </div>
-
     <div class="pboard">
       <div class="phead"><span></span><span>Ranks pairs right</span><span>Finds the people who have it</span></div>
       ${t.rows.map(r => `
@@ -42,10 +41,6 @@ function drawBoard() {
     </div>
     <p class="read">${t.note.replace(/\s+/g, ' ')}</p>
     <p class="read small">Built and measured on ${t.n.toLocaleString()} people.</p>`;
-
-  for (const b of el.querySelectorAll('[data-tr]')) {
-    b.addEventListener('click', () => { trait = b.dataset.tr; drawBoard(); });
-  }
 }
 
 function drawPeople() {
@@ -66,18 +61,18 @@ function drawPeople() {
       <span><i class="person right"></i> called correctly — ${eye.right} of ${n}</span>
       <span><i class="person wrong"></i> called wrong — ${wrong}</span>
       ${showInter ? `<span><i class="person inter"></i> intermediate eyes — ${eye.inter.n}, none correct</span>` : ''}
-    </div>
-    <div class="preset-row">
-      <button class="btn small" type="button" id="hl" aria-pressed="${showInter}">
-        ${showInter ? 'Hide' : 'Show'} the intermediate eyes</button>
-    </div>
-    <p class="read">${showInter
-      ? `Every one of the ${eye.inter.n} people with intermediate eyes was called wrong: ${eye.inter.blue}
-         were called blue and ${eye.inter.brown} brown. They are not spread through the errors — they are
-         almost all of them. Take them out and the same model is right 96% of the time.`
-      : `Eighty per cent correct. That is the number that gets quoted, and it is true. Now ask which
-         twenty per cent.`}</p>`;
-  el.querySelector('#hl').addEventListener('click', () => { showInter = !showInter; drawPeople(); });
+    </div>`;
+
+  const hl = root.querySelector('#hl');
+  hl.setAttribute('aria-pressed', String(showInter));
+  hl.textContent = `${showInter ? 'Hide' : 'Show'} the intermediate eyes`;
+
+  root.querySelector('#people-say').textContent = (showInter
+    ? `Every one of the ${eye.inter.n} people with intermediate eyes was called wrong: ${eye.inter.blue}
+       were called blue and ${eye.inter.brown} brown. They are not spread through the errors — they are
+       almost all of them. Take them out and the same model is right 96% of the time.`
+    : `Eighty per cent correct. That is the number that gets quoted, and it is true. Now ask which
+       twenty per cent.`).replace(/\s+/g, ' ');
 }
 
 export function mount(el) {
@@ -99,6 +94,10 @@ export function mount(el) {
         round? That is the number that gets published. The second asks: of the people who actually have
         this trait, how many does it find? That is the number that matters, and it is usually further
         down the page.</p>
+      <div class="preset-row">
+        ${Object.entries(TRAITS).map(([k, v]) => `<button class="btn" type="button" data-tr="${k}"
+          aria-pressed="${k === trait}">${v.name}</button>`).join('')}
+      </div>
       <div id="board"></div>
       ${cite('hirisplex-manual')}
     </section>
@@ -108,6 +107,10 @@ export function mount(el) {
       <p>The fairest test the authors ran: 194 people in the United States, used in no part of building
         or checking the model. Each mark is one person, and their eye colour.</p>
       <div id="people"></div>
+      <div class="preset-row">
+        <button class="btn small" type="button" id="hl" aria-pressed="false"></button>
+      </div>
+      <p class="read" id="people-say"></p>
       <p class="read">Hair came out at 77% and skin at 91% on a three-point scale — but only 80% on the
         five-point one, where 32 of the errors are pale shades confused with other pale shades. Averages
         hide which questions a model cannot answer at all.</p>
@@ -190,6 +193,11 @@ export function mount(el) {
         composite and apologised for it, far too broad a characterization.</p>
     </section>
   `;
+
+  for (const b of root.querySelectorAll('[data-tr]')) {
+    b.addEventListener('click', () => { trait = b.dataset.tr; drawBoard(); });
+  }
+  root.querySelector('#hl').addEventListener('click', () => { showInter = !showInter; drawPeople(); });
 
   drawBoard();
   drawPeople();

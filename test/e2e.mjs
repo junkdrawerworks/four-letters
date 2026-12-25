@@ -288,6 +288,29 @@ for (const [from, to] of [['match-list', 'a-face'], ['your-own', 'thread'], ['a-
     `opened from the foot of ${from}, chapter ${to} did not start at its top`);
 }
 
+// Pressing a control must not throw focus away. Four chapters redrew the block the pressed control sat
+// in, so focus landed on BODY and a reader working by keyboard had to tab from the top of the page again
+// after every step of a nine-step walkthrough.
+for (const [id, sel] of [
+  ['match-list', '#next'], ['match-list', '[data-s="3"]'],
+  ['a-face', '[data-tr="hair"]'], ['a-face', '#hl'],
+  ['a-hair', '[data-i="gum"]'], ['a-hair', '[data-t="0"]'], ['a-hair', '[data-l="0"]'],
+  ['your-own', '[data-t="wgs"]'], ['your-own', '[data-k="4"]'],
+]) {
+  await page.click(`a[href="#${id}"]`);
+  await page.waitForFunction(([i, s]) => document.getElementById('stage').dataset.chapter === i
+    && document.querySelector(s), [id, sel]);
+  await page.evaluate(s => document.querySelector(s).focus(), sel);
+  await page.keyboard.press('Enter');
+  await settle();
+  const where = await page.evaluate(() => {
+    const a = document.activeElement;
+    return { tag: a.tagName, inStage: document.getElementById('stage').contains(a) };
+  });
+  assert.equal(where.inStage, true,
+    `pressing ${sel} in chapter ${id} dropped focus to ${where.tag}`);
+}
+
 // Chapter 5's ancestor card states a dice roll as a fact about the reader's own genome, and the roll comes
 // out differently every time the slider moves: "120 of them left something in your DNA … here the luckiest
 // one gave you 2.6%", then 124 and 3.3%, then 121 and 3.0%. The run is the run's; only what is true of

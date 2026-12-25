@@ -44,16 +44,16 @@ function paint() {
   }
 }
 
+// Neither of these redraws the buttons that drive it, and the canvas stays where it is: redrawing the
+// block a control sits in drops focus to the body, and a reader working by keyboard then has to tab from
+// the top of the page again to press the next one.
 function drawTests() {
   const el = root.querySelector('#tests');
   const t = TESTS.find(x => x.id === test);
   const lit = Math.round((t.bp / GENOME_BP) * 10000);
+  for (const b of root.querySelectorAll('[data-t]')) b.setAttribute('aria-pressed', String(b.dataset.t === test));
+  paint();
   el.innerHTML = `
-    <div class="preset-row">
-      ${TESTS.map(x => `<button class="btn" type="button" data-t="${x.id}"
-        aria-pressed="${x.id === test}">${x.name}</button>`).join('')}
-    </div>
-    <div class="gridwrap"><canvas id="gcanvas" aria-hidden="true"></canvas></div>
     <p class="gcap">Ten thousand squares, one hundredth of one per cent of the genome each.
       <b>${lit === 0 ? 'Fewer than one' : commas(lit)}</b> ${lit === 1 ? 'is' : 'are'} lit:
       ${share(t.bp)} of your DNA.</p>
@@ -63,11 +63,6 @@ function drawTests() {
       <p>${t.how.replace(/\s+/g, ' ')}</p>
       <p class="read"><b>What it misses.</b> ${t.limit.replace(/\s+/g, ' ')}</p>
     </div>`;
-  canvas = el.querySelector('#gcanvas');
-  paint();
-  for (const b of el.querySelectorAll('[data-t]')) {
-    b.addEventListener('click', () => { test = b.dataset.t; drawTests(); });
-  }
 }
 
 function drawFamily() {
@@ -75,14 +70,8 @@ function drawFamily() {
   const rows = relatives(kids);
   const total = rows.reduce((s, r) => s + r.n, 0);
   const max = Math.max(...rows.map(r => r.n));
+  for (const b of root.querySelectorAll('[data-k]')) b.setAttribute('aria-pressed', String(Number(b.dataset.k) === kids));
   el.innerHTML = `
-    <div class="dial">
-      <label>Children per couple, through the whole tree</label>
-      <div class="preset-row">
-        ${[1, 2, 3, 4].map(k => `<button class="btn small" type="button" data-k="${k}"
-          aria-pressed="${k === kids}">${k}</button>`).join('')}
-      </div>
-    </div>
     <p class="bignum"><b>${total}</b><small>living blood relatives your one test would match, out to
       second cousins</small></p>
     <div class="fam">
@@ -99,9 +88,6 @@ function drawFamily() {
       never asked, including ones who would say no, and including everybody who comes after you.</p>
     <p class="read small">The counts are the arithmetic of a tree of that shape; the centimorgan figures
       are the Shared cM Project averages from chapter 6. Real families are messier in both directions.</p>`;
-  for (const b of el.querySelectorAll('[data-k]')) {
-    b.addEventListener('click', () => { kids = Number(b.dataset.k); drawFamily(); });
-  }
 }
 
 export function mount(el) {
@@ -119,6 +105,11 @@ export function mount(el) {
     <section class="card inst">
       <h3>How much of you it reads</h3>
       <p>The first thing worth knowing is the smallest and the least advertised.</p>
+      <div class="preset-row">
+        ${TESTS.map(x => `<button class="btn" type="button" data-t="${x.id}"
+          aria-pressed="${x.id === test}">${x.name}</button>`).join('')}
+      </div>
+      <div class="gridwrap"><canvas id="gcanvas" aria-hidden="true"></canvas></div>
       <div id="tests"></div>
       ${cite('ftdna-ngs', 'myheritage-360')}
     </section>
@@ -145,6 +136,13 @@ export function mount(el) {
     <section class="card inst">
       <h3>Who else you are testing</h3>
       <p>One person spits in a tube. How many people does that speak for?</p>
+      <div class="dial">
+        <label>Children per couple, through the whole tree</label>
+        <div class="preset-row">
+          ${[1, 2, 3, 4].map(k => `<button class="btn small" type="button" data-k="${k}"
+            aria-pressed="${k === kids}">${k}</button>`).join('')}
+        </div>
+      </div>
       <div id="family"></div>
     </section>
 
@@ -231,6 +229,14 @@ export function mount(el) {
         somebody on television says the DNA told them who it was, you know which part of that is true.</p>
     </section>
   `;
+
+  canvas = root.querySelector('#gcanvas');
+  for (const b of root.querySelectorAll('[data-t]')) {
+    b.addEventListener('click', () => { test = b.dataset.t; drawTests(); });
+  }
+  for (const b of root.querySelectorAll('[data-k]')) {
+    b.addEventListener('click', () => { kids = Number(b.dataset.k); drawFamily(); });
+  }
 
   drawTests();
   drawFamily();

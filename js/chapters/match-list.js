@@ -328,15 +328,30 @@ function body() {
     ${cite('kohberger-order-2025')}`;
 }
 
+// Which control in the case block had focus, written as a selector that will find it again after the
+// redraw. The step buttons, the databases, the mistakes and the filters all sit inside the block their
+// own press rewrites, so without this focus falls to the body and a reader working by keyboard has to tab
+// from the top of the page again at every step.
+function focusedControl(el) {
+  const a = document.activeElement;
+  if (!a || !el.contains(a)) return null;
+  if (a.id) return `#${a.id}`;
+  for (const k of ['s', 'db', 'm', 'f']) {
+    if (a.dataset[k] != null) return `[data-${k}="${CSS.escape(a.dataset[k])}"]`;
+  }
+  return null;
+}
+
 function drawCase() {
   const el = root.querySelector('#case');
+  const had = focusedControl(el);
   el.innerHTML = `
     <ol class="steps">
       ${STEPS.map((s, i) => `<li class="${i === step ? 'on' : i < step ? 'done' : ''}">
         <button type="button" data-s="${i}">${s.title}</button></li>`).join('')}
     </ol>
     <div class="stepbody">
-      <h4>${step + 1}. ${STEPS[step].title}</h4>
+      <h4 tabindex="-1">${step + 1}. ${STEPS[step].title}</h4>
       ${body()}
     </div>
     <div class="stepnav">
@@ -375,6 +390,14 @@ function drawCase() {
       }
       drawCase();
     });
+  }
+
+  if (had) {
+    // Next on the last step and Back on the first are disabled, and a disabled button cannot hold focus.
+    // The step's own heading takes it instead — not the other button, which would walk a reader pressing
+    // Enter back the way they came.
+    const again = el.querySelector(had);
+    (again && !again.disabled ? again : el.querySelector('.stepbody h4'))?.focus();
   }
 }
 
