@@ -473,8 +473,11 @@ button, select, input {
 }
 .bead.at { outline: 2px solid var(--ink); outline-offset: 1px; }
 
-.legend { margin: 12px 0 0; font-size: 13px; color: var(--ink-3); display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
-.key { width: 12px; height: 12px; border-radius: 3px; display: inline-block; vertical-align: -1px; margin-right: 2px; }
+.legend { margin: 12px 0 0; font-size: 13px; color: var(--ink-3); display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
+/* Each swatch and its word are one item, with less space inside the pair than between pairs: as separate
+   flex items they were evenly spaced, so the key read wrong as soon as it wrapped. */
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.key { width: 12px; height: 12px; border-radius: 3px; display: inline-block; vertical-align: -1px; flex: none; }
 
 .presets h3 { margin: 0 0 10px; font-size: 16px; }
 .preset-row { display: flex; flex-wrap: wrap; gap: 8px; }

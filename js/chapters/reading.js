@@ -182,11 +182,11 @@ export function mount(root) {
       ${after.length === 0 ? '' : `
         <div class="chain" aria-label="The protein the cell would build">${beads}</div>
         <p class="legend">
-          <span class="key c-oily"></span> oily
-          <span class="key c-watery"></span> water-loving
-          <span class="key c-negative"></span> negative
-          <span class="key c-positive"></span> positive
-          <span class="key c-stop"></span> stop
+          <span><b class="key c-oily"></b>oily</span>
+          <span><b class="key c-watery"></b>water-loving</span>
+          <span><b class="key c-negative"></b>negative</span>
+          <span><b class="key c-positive"></b>positive</span>
+          <span><b class="key c-stop"></b>stop</span>
         </p>`}
     `;
   }
