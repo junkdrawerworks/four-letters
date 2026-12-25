@@ -37,6 +37,7 @@ function bar(cm, segs, colourOf, width, gap = 'transparent') {
 
 export function mount(root) {
   let pending = null;                     // an animation frame, cancelled on the way out
+  let pendingRel = null;                  // the relationship table's own, so the two never cancel each other
 
   // ---- A. one gamete -----------------------------------------------------------------------------------
   let parent = 'mother';
@@ -151,7 +152,8 @@ export function mount(root) {
         simulation rather than copied off a chart, with what inheritance predicts and what real relatives
         report beside them.</p>
       <div class="tablewrap"><table class="rel" id="rel"></table></div>
-      <p class="read small">The simulated column is counted here, from pairs run when this page opened. The
+      <p class="read small">The simulated column is counted here, from <strong id="rel-n">0</strong> pairs of
+        each relationship, run when this page opened. The
         expected column is what the arithmetic of inheritance predicts, out of the same report. The reported
         column is what people sent in: ${SCP_ANALYSED.toLocaleString()} comparisons between people who already
         knew how they were related, the ones that fell in the 48 relationships the project analyses, of
@@ -264,27 +266,48 @@ export function mount(root) {
     ['Fourth cousins', 'Fourth cousin', () => cousins(4, 0, rand).totalCm],
   ].map(([name, rel, run]) => {
     const row = SCP.find(r => r.rel === rel);
-    return { name, run, exp: row.exp, avg: row.avg };
+    return { name, run, exp: row.exp, avg: row.avg, n: 0, total: 0, zero: 0 };
   });
 
-  function renderRel() {
-    // Every row is simulated on the spot. Forty runs is enough to make the point and quick enough not to be felt.
-    const over = (f, n = 40) => {
-      let total = 0, zero = 0;
-      for (let i = 0; i < n; i++) { const cm = f(); total += cm; if (!cm) zero++; }
-      return { avg: total / n, zero: zero / n };
+  // Forty pairs a row was quick but nowhere near steady: over 300 mounts the fourth-cousin figure ran from
+  // 5 to 21 cM and the third-cousin figure from 33 to 64, beside published numbers that never move and a
+  // caption asking the reader to compare them. Four hundred holds still. It is about a quarter of a second
+  // of arithmetic for the whole table, which is why it runs in animation-frame slices instead of all at
+  // once: the chapter is readable immediately and the figures land over the next few frames.
+  const REL_RUNS = 400;
+  const REL_CHUNK = 12;                   // a dozen pairs of all five relationships is about 5 ms
+
+  function runRel() {
+    let left = REL_RUNS;
+    const step = () => {
+      for (let i = 0; i < REL_CHUNK && left > 0; i++, left--) {
+        for (const r of REL) {
+          const cm = r.run();
+          r.n++;
+          r.total += cm;
+          if (!cm) r.zero++;
+        }
+      }
+      renderRel();
+      // Its own handle, not the histogram's: sharing one would leave "Run 200 pairs" inert for as long as
+      // the table was still filling. mount() cancels both on the way out.
+      pendingRel = left > 0 ? requestAnimationFrame(step) : null;
     };
-    const rows = REL.map(({ name, run, exp, avg }) => {
-      const got = over(run);
+    step();                               // the first slice now, so the table is never drawn empty
+  }
+
+  function renderRel() {
+    const rows = REL.map(({ name, n, total, zero, exp, avg }) => {
       // How many of them matched nothing belongs with the relationship, not in a fifth column: three
       // numeric columns and a row heading already fill a 390px screen.
-      return `<tr><th>${name}<small>${Math.round(got.zero * 100)}% matched nothing</small></th>
-        <td>${Math.round(reportedCm(got.avg)).toLocaleString()}</td>
+      return `<tr><th>${name}<small>${Math.round((zero / n) * 100)}% matched nothing</small></th>
+        <td>${Math.round(reportedCm(total / n)).toLocaleString()}</td>
         <td>${exp.toLocaleString()}</td><td>${avg.toLocaleString()}</td></tr>`;
     }).join('');
     $('rel').innerHTML = `<thead><tr><th>Relationship</th><th>Simulated<small>cM</small></th>
       <th>Expected<small>cM</small></th><th>Reported<small>cM</small></th></tr></thead>
       <tbody>${rows}</tbody>`;
+    $('rel-n').textContent = REL[0].n.toLocaleString();
   }
 
   // ---- events ------------------------------------------------------------------------------------------
@@ -319,7 +342,10 @@ export function mount(root) {
   renderA();
   renderB();
   renderC();
-  renderRel();
+  runRel();
 
-  return () => { if (pending) cancelAnimationFrame(pending); };
+  return () => {
+    if (pending) cancelAnimationFrame(pending);
+    if (pendingRel) cancelAnimationFrame(pendingRel);
+  };
 }
