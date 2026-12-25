@@ -829,6 +829,22 @@ table.rel td { font-family: 'Plex Mono', ui-monospace, monospace; font-variant-n
   .spname { font-size: 13px; }
 }
 
+/* Three columns on the narrowest phones leave the bars nothing to say it with: at 320px each .sptrack
+   measures 11.6px, so Chimpanzee's 91.4% is 10.6px of fill and Mouse's 32.5% is 3.8px, and the whole
+   comparison the chapter rests on is a seven-pixel difference. The row stacks here the way chapter 8's
+   does at 560px, with each bar naming its own measure since the heading row cannot line up with a stacked
+   row: the track goes to 78.8px at 320px and 118.8px at 360px. Held at 375px rather than 560px because at
+   390px, the common phone, the two columns read and stacking would add 846px to the card. */
+@media (max-width: 375px) {
+  .sphead { display: none; }
+  .sprow { grid-template-columns: minmax(0, 1fr); gap: 3px; padding: 9px 0; }
+  .sprow .spbar { grid-template-columns: 6.2em minmax(0, 1fr) 3.4em; gap: 8px; }
+  .sprow .spbar::before { font-size: 11.5px; color: var(--ink-3); }
+  .sprow .spbar:nth-child(2)::before { content: 'genome'; }
+  .sprow .spbar:nth-child(3)::before { content: 'genes'; }
+  .spbar em { font-size: 12px; }
+}
+
 /* ---------------------------------------------------------------------------------------------------------
    Chapter 6 — The match list. A number box with a ranked list under it, and the case as a stepper. */
 

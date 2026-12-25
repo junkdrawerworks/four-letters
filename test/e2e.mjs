@@ -1272,7 +1272,41 @@ for (const [width, most] of [[390, 70], [320, 95]]) {
   assert.ok(tall <= most,
     `at ${width}px chapter 4's two column headings are ${Math.round(tall)}px tall before a row of data`);
 }
+
+// And the bars have to be wide enough to carry the comparison the chapter is built on. Three columns at
+// 320px left each track 11.6px — Chimpanzee's 91.4% was 10.6px of fill against Mouse's 3.8px, the whole
+// story in seven pixels. Below 376px the row stacks and each bar names its own measure; at 390px, where
+// 46.6px of track still reads, the two columns stay.
+for (const [width, least] of [[320, 60], [360, 90]]) {
+  await page.setViewportSize({ width, height: 844 });
+  await page.waitForTimeout(100);
+  const seen = await page.evaluate(() => {
+    const row = [...document.querySelectorAll('.sprow')].find(r => /Chimpanzee/.test(r.textContent));
+    const bars = [...row.querySelectorAll('.spbar')];
+    return {
+      track: row.querySelector('.sptrack').getBoundingClientRect().width,
+      labels: bars.map(b => getComputedStyle(b, '::before').content),
+      stacked: new Set(bars.map(b => Math.round(b.getBoundingClientRect().top))).size === bars.length,
+      wide: document.documentElement.scrollWidth - innerWidth,
+    };
+  });
+  assert.ok(seen.track >= least,
+    `at ${width}px chapter 4's species bars are ${Math.round(seen.track)}px wide`);
+  assert.ok(seen.stacked, `at ${width}px chapter 4's two bars are still side by side`);
+  assert.deepEqual(seen.labels, ['"genome"', '"genes"'],
+    `at ${width}px chapter 4's stacked bars do not say which measure each one is`);
+  assert.equal(seen.wide, 0, `chapter 4's stacked table runs off the side at ${width}px`);
+}
 await page.setViewportSize({ width: 390, height: 844 });
+await page.waitForTimeout(100);
+{
+  const sideBySide = await page.evaluate(() => {
+    const row = [...document.querySelectorAll('.sprow')].find(r => /Chimpanzee/.test(r.textContent));
+    const tops = [...row.querySelectorAll('.spbar')].map(b => Math.round(b.getBoundingClientRect().top));
+    return new Set(tops).size === 1;
+  });
+  assert.ok(sideBySide, 'chapter 4 stacked its table at 390px, where the two columns still read');
+}
 
 // Chapter 3's scale is in copies of a letter. Two sentences on it are about people instead, and both said
 // "three people in ten" — the 28% copy frequency with the word changed. Under Hardy–Weinberg it is 49%.

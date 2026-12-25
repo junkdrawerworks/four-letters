@@ -81,13 +81,13 @@ export function mount(root) {
         <span class="spbar"><strong>How many of your genes have a counterpart</strong></span>
       </div>
       <div class="sptable">${bars}</div>
-      <p class="read">The left column asks whether the letters themselves still match: lay the two genomes
+      <p class="read">The first of the two asks whether the letters themselves still match: lay the two genomes
         side by side and see how much of yours can be aligned against theirs at all. It falls off a cliff.
         Ninety-one per cent of your genome lines up against a chimpanzee’s; a third of it against a mouse’s;
         two and a half per cent against a chicken’s; one per cent against a zebrafish’s. Past the fish there
         is nothing left to line up — no whole-genome alignment between a human and a fly exists, because
         there is no longer enough signal to build one from.</p>
-      <p class="read">The right column asks a different question: not whether the spelling survived, but
+      <p class="read">The second asks a different question: not whether the spelling survived, but
         whether the <em>gene</em> did. Does this human gene have a recognisable counterpart over there,
         doing a recognisable job? That number barely moves across the same distance. Ninety-one per cent for
         a gorilla, ninety for a mouse, sixty-eight for a chicken, sixty-two for a zebrafish — and still
@@ -95,8 +95,8 @@ export function mount(root) {
       <p class="read"><strong>The letters stop matching long before the parts list runs out.</strong> That is
         the single most useful fact in this chapter, and it is why two true-sounding numbers about you and a
         banana can be a hundredfold apart.</p>
-      <p class="read small">${ALIGN_NOTE} The gene column is deliberately strict — it counts only
-        counterparts a conservative method is confident about — so every figure in it is a floor, not a
+      <p class="read small">${ALIGN_NOTE} The gene figures are deliberately strict — they count only
+        counterparts a conservative method is confident about — so every one of them is a floor, not a
         ceiling.</p>
       ${cite('ensembl-compara', 'oma-2021')}
     </section>
