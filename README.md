@@ -20,8 +20,8 @@ and what a consumer test reads, which is less than a thousandth of you.
 
 1. **The thread.** Eight steps from a person to a base pair, each drawn at the size it really is.
 2. **Reading it.** The first twenty codons of real haemoglobin, translated letter by letter. Break them and see.
-3. **One letter.** Fifteen real single-letter changes, plotted against how common they are, with gnomAD v4.1
-   frequencies read on the date the page prints.
+3. **One letter.** Fifteen real variants, thirteen of them a single letter, plotted against how common they
+   are, with gnomAD v4.1 frequencies read on the date the page prints.
 4. **Not just us.** What we share with seventeen other species — and where the "60% banana" figure came from.
 5. **Half of each.** A working meiosis: crossovers from a published genetic map, chromosome by chromosome.
 6. **The match list.** What a number of shared centimorgans means, and an invented cold case worked end to end.
