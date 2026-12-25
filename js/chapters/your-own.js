@@ -208,6 +208,9 @@ export function mount(el) {
       </div>
       <p class="read">None of that is hidden. It is in the privacy statement, in order, in plain words.
         It is simply not what people picture when they click delete.</p>
+      <p class="read">What is still yours to decide, while the account exists: whether the laboratory keeps
+        the sample, whether research that has not been done yet may use your data, and whether you appear
+        on anybody’s match list. All three are settings. The time to read them is before, not after.</p>
       ${cite('23andme-privacy')}
     </section>
 
