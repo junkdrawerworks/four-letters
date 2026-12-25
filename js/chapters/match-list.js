@@ -335,7 +335,9 @@ function body() {
         ${MATCHES.map((m, i) => `
           <button class="mrow" type="button" data-m="${i}" aria-pressed="${read.has(i)}">
             <span class="mn">${i + 1}</span>
-            <span class="malias">${m.alias}${m.cluster ? `<i class="clu c-${m.cluster}"></i>` : ''}</span>
+            <span class="malias">${m.alias}${m.cluster
+              ? `<i class="clu c-${m.cluster}"><span class="visually-hidden">cluster </span>${m.cluster}</i>`
+              : ''}</span>
             <span class="mcm">${m.cm}<small>cM</small></span>
             <span class="mseg">${m.seg} cM<small>longest</small></span>
             ${read.has(i) ? `<span class="msays">${m.says.replace(/\s+/g, ' ')}</span>` : ''}
@@ -359,13 +361,14 @@ function body() {
 
   if (s.id === 'trees') {
     return `
-      <p>The named matches fall into two clusters that have no surnames in common. Each cluster is built
+      <p>The named matches fall into two clusters, A and B, that have no surnames in common — the letter
+        beside a name on the last step says which. Each cluster is built
         <em>upwards</em> from documents — births, marriages, deaths, censuses — until the people in it
         meet at one couple.</p>
       <div class="trees">
         ${Object.entries(CLUSTERS).map(([k, c]) => `
           <div class="tree t-${k}">
-            <b>${c.name}</b>
+            <b><i class="clu c-${k}" aria-hidden="true">${k}</i>${c.name}</b>
             <span>${MATCHES.filter(m => m.cluster === k).map(m => m.alias).join(' · ')}</span>
             <i>↓</i>
             <span class="couple">${c.couple}</span>

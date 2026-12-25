@@ -1262,6 +1262,58 @@ await page.waitForSelector('#read-c');
   }
 }
 
+// Which parent a stretch came from was told by a blue against an amber and nothing else. Measured, the
+// two are 1.75:1 apart in light and 1.31:1 in dark, and under the commonest kind of colour blindness the
+// dark pair comes out at 1.11:1 — the same shade. The father's stretches carry a fine diagonal hatch as
+// well now, and so does the swatch in the key that names them, while the bars that are all one colour
+// carry none. (WCAG 2.2 SC 1.4.1 Use of Colour, level A.)
+{
+  await page.click('a[href="#half-of-each"]');
+  await page.waitForSelector('#gam .chrbar');
+  const bars = await page.$$eval('#gam .chrbar', els => els.map(e => getComputedStyle(e).backgroundImage));
+  assert.equal(bars.length, 22, `chapter 5 drew ${bars.length} chromosome bars`);
+  for (const bg of bars) assert.match(bg, /repeating-linear-gradient/, 'a gamete bar has no hatch on it');
+  const shared = await page.$$eval('#sib .chrbar', els => els.map(e => getComputedStyle(e).backgroundImage));
+  assert.equal(shared.length, 22);
+  for (const bg of shared) {
+    assert.doesNotMatch(bg, /repeating-linear-gradient/,
+      'the shared-with-a-sibling bars are one colour and have nothing to tell apart');
+  }
+  const key = await page.evaluate(() => ({
+    mother: getComputedStyle(document.querySelector('.key.s-a')).backgroundImage,
+    father: getComputedStyle(document.querySelector('.key.s-b')).backgroundImage,
+    words: document.querySelector('.legend').textContent.replace(/\s+/g, ' ').trim(),
+  }));
+  assert.match(key.father, /repeating-linear-gradient/, "the key's father swatch is not hatched like the bars");
+  assert.doesNotMatch(key.mother, /repeating-linear-gradient/, "the key's mother swatch is hatched");
+  assert.match(key.words, /from their father, hatched/, 'the key does not say the father’s side is hatched');
+}
+
+// A match's cluster was a seven-pixel dot, blue or amber, with no text in it and no key anywhere on the
+// page: two colours a third of a per cent apart in lightness, and nothing else. Each dot carries its
+// cluster's letter now, the card for that cluster's family carries the same letter, and the step that
+// introduces them says which letters they are.
+{
+  await page.click('a[href="#match-list"]');
+  await page.waitForSelector('.steps');
+  await page.click('[data-s="4"]');
+  const dots = await page.$$eval('.mlist .clu', els => els.map(e => ({
+    letter: e.className.match(/c-([AB])/)?.[1], text: e.textContent.replace(/\s+/g, ' ').trim() })));
+  assert.equal(dots.length, 4, `the match list marks ${dots.length} matches with a cluster`);
+  for (const d of dots) {
+    assert.equal(d.text, `cluster ${d.letter}`, `a cluster dot reads "${d.text}"`);
+  }
+  await page.click('[data-s="5"]');
+  const trees = await page.$$eval('.tree', els => els.map(e => ({
+    letter: e.className.match(/t-([AB])/)?.[1], text: e.textContent.replace(/\s+/g, ' ').trim() })));
+  assert.equal(trees.length, 2);
+  for (const t of trees) {
+    assert.ok(t.text.startsWith(t.letter), `the ${t.letter} cluster's card does not carry its letter: ${t.text}`);
+  }
+  const said = (await page.textContent('.stepbody')).replace(/\s+/g, ' ');
+  assert.match(said, /two clusters, A and B,/, 'nothing on the page says what the letters on the dots mean');
+}
+
 // Chapter 6 says "Nothing below is real" once, at the top of the case, and the stepper then redraws in
 // place without ever scrolling — so four presses of Next left a reader on a phone looking at ten invented
 // names in a chapter about a murder with the heading and the flag both above the top of the screen.

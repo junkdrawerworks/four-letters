@@ -77,3 +77,16 @@ test('the wrong-call marks in chapter 8 reach the 3:1 a graphical object needs',
     assert.ok(got >= 3, `${name}: a wrong mark comes out ${shown}, ${got.toFixed(2)}:1 on the card, under 3:1`);
   }
 });
+
+test('the letter in chapter 6\u2019s cluster dot reads on both dots, in both themes', () => {
+  // The dot is one of the two side colours, which are light in both themes, so the letter is a fixed dark
+  // ink rather than --ink. Under 4.5:1 it would be a smudge, which is the thing the dot was before.
+  const letter = css.match(/\.clu\s*\{[^}]*?color:\s*(#[0-9a-f]{6})/i)?.[1];
+  assert.ok(letter, 'the cluster dot no longer sets its own colour; check this by hand');
+  const sides = [...css.matchAll(/--side-[ab]:\s*(#[0-9a-f]{6})/gi)].map(m => m[1].toLowerCase());
+  assert.equal(sides.length, 4, 'both themes should set both side colours');
+  for (const dot of sides) {
+    const got = contrast(letter, dot);
+    assert.ok(got >= 4.5, `the cluster letter ${letter} on a ${dot} dot is ${got.toFixed(2)}:1, under 4.5:1`);
+  }
+});

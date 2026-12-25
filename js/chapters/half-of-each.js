@@ -21,20 +21,38 @@ const SIB = SCP.find(r => r.rel === 'Full sibling');
 // A chromosome drawn as a bar: a CSS gradient with hard stops, so it stays crisp at any size and costs nothing.
 // Gradient stops have to run in order or the browser clamps them, so the gaps between segments are filled in here
 // rather than left to the bar's own background.
-function bar(cm, segs, colourOf, width, gap = 'transparent') {
+// A chromosome as a bar of hard-stop gradient. hatchOf marks the stretches that carry the diagonal hatch
+// as well as their colour: the father's side, which was told from the mother's by a blue against an amber
+// and nothing else — 1.75:1 apart in light, 1.31:1 in dark, and 1.11:1 under the commonest kind of colour
+// blindness. The hatch is laid on in three background layers, because a background layer cannot be
+// clipped to part of another: the full bar at the bottom, the hatch over the whole width above it, and on
+// top a copy of the bar with the hatched stretches cut out, which lets the hatch through only there.
+// (Background layers paint first-on-top.)
+function bar(cm, segs, colourOf, width, gap = 'transparent', hatchOf = null) {
   const pct = x => `${((x / cm) * 100).toFixed(3)}%`;
   const stops = [];
+  const over = [];          // the same bar with the hatched stretches left out
   let at = 0;
   for (const s of [...segs].sort((a, b) => a.from - b.from)) {
     if (s.to <= at) continue;
-    if (s.from > at) stops.push(`${gap} ${pct(at)}`, `${gap} ${pct(s.from)}`);
+    if (s.from > at) {
+      stops.push(`${gap} ${pct(at)}`, `${gap} ${pct(s.from)}`);
+      over.push(`${gap} ${pct(at)}`, `${gap} ${pct(s.from)}`);
+    }
     const c = colourOf(s);
+    const o = hatchOf?.(s) ? 'transparent' : c;
     stops.push(`${c} ${pct(Math.max(at, s.from))}`, `${c} ${pct(s.to)}`);
+    over.push(`${o} ${pct(Math.max(at, s.from))}`, `${o} ${pct(s.to)}`);
     at = s.to;
   }
-  if (at < cm) stops.push(`${gap} ${pct(at)}`, `${gap} 100%`);
+  if (at < cm) {
+    stops.push(`${gap} ${pct(at)}`, `${gap} 100%`);
+    over.push(`${gap} ${pct(at)}`, `${gap} 100%`);
+  }
+  const layers = [`linear-gradient(90deg, ${stops.join(', ')})`];
+  if (hatchOf) layers.unshift(`linear-gradient(90deg, ${over.join(', ')})`, 'var(--hatch-lines)');
   return `<span class="chrbar" style="--w:${((cm / width) * 100).toFixed(3)}%;
-    background-image: linear-gradient(90deg, ${stops.join(', ')})"></span>`;
+    background-image: ${layers.join(', ')}"></span>`;
 }
 
 export function mount(root) {
@@ -88,7 +106,7 @@ export function mount(root) {
       <p>A single egg or sperm: all 22 numbered chromosomes, each one a patchwork of the pair this parent
         carries.</p>
       <p class="legend"><span><b class="key s-a"></b>from their mother</span>
-        <span><b class="key s-b"></b>from their father</span></p>
+        <span><b class="key s-b"></b>from their father, hatched</span></p>
       <div id="gam"></div>
       <div class="runrow">
         <button class="btn" type="button" id="again-a">Make another</button>
@@ -196,7 +214,8 @@ export function mount(root) {
     const colourOf = s => (s.copy === 0 ? 'var(--side-a)' : 'var(--side-b)');
     const width = egg.map[0].cm;
     $('gam').innerHTML = `<div class="karyo">${egg.cells.map(c => `
-      <div class="chrow"><span class="chrn">${c.chr}</span>${bar(c.cm, c.segments, colourOf, width)}</div>`).join('')}</div>`;
+      <div class="chrow"><span class="chrn">${c.chr}</span>
+        ${bar(c.cm, c.segments, colourOf, width, 'transparent', s => s.copy === 1)}</div>`).join('')}</div>`;
 
     const cuts = egg.cells.reduce((n, c) => n + c.segments.length - 1, 0);
     const held = egg.cells.reduce((t, c) => t + c.cm, 0);

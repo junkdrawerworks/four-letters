@@ -550,6 +550,14 @@ button, select, input {
   --side-b: #d99a3c;
   --match: #1f8f52;
   --grid: #e3e3dc;
+  /* The second signal on the father's side. The two sides' colours are 1.75:1 apart in light and 1.31:1
+     in dark, and under the commonest kind of colour blindness the dark pair comes out at 1.11:1 — the
+     same shade — so nothing but colour told them apart. Darkening the amber makes it worse: enough to
+     stand out against the track behind it brings it to within a hair of the blue's lightness. This is
+     laid over the father's stretches instead, and over the swatch in the key that names them. Both the
+     side colours are light in both themes, so one dark line serves both. */
+  --hatch: rgb(16 20 26 / .42);
+  --hatch-lines: repeating-linear-gradient(45deg, var(--hatch) 0 1px, transparent 1px 3.6px);
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -566,7 +574,7 @@ button, select, input {
 
 /* The legend is chapter 2's, reused; these only give its swatch the two sides' colours. */
 .key.s-a { background: var(--side-a); }
-.key.s-b { background: var(--side-b); }
+.key.s-b { background: var(--side-b); background-image: var(--hatch-lines); }
 .key.s-match { background: var(--match); }
 
 .karyo {
@@ -919,9 +927,20 @@ table.rel td { font-family: 'Plex Mono', ui-monospace, monospace; font-variant-n
 .mrow[aria-pressed='true'] { background: color-mix(in srgb, currentColor 8%, transparent); }
 .mn { font: 400 12px/1.4 'Plex Mono', ui-monospace, monospace; color: var(--ink-3); }
 .malias { font-size: 15px; }
-.clu { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-left: 7px; vertical-align: 1px; }
+/* Which cluster a match falls in was a seven-pixel dot and nothing else: a blue one and an amber one,
+   1.75:1 apart, which the commonest kind of colour blindness brings to within a hair of each other. The
+   dot carries its cluster's letter now, so it can be read without the colour. Both side colours are
+   light in both themes, so the letter is a fixed dark ink rather than --ink, which flips. */
+.clu {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 16px; height: 16px; border-radius: 50%; margin-left: 7px; vertical-align: -3px;
+  font: 700 11px/1 'Plex Mono', ui-monospace, monospace; font-style: normal; color: #0b0e12;
+}
 .clu.c-A { background: var(--side-a); }
 .clu.c-B { background: var(--side-b); }
+/* The same chip on the cluster's own card, so the dot beside a name and the family it belongs to carry
+   one label between them. */
+.tree b .clu { margin: 0 6px 0 0; }
 .mcm, .mseg { text-align: right; font: 400 15px/1.2 'Plex Mono', ui-monospace, monospace; }
 .mseg { font-size: 12.5px; color: var(--ink-2); }
 .mcm small, .mseg small { display: block; font-size: 10px; color: var(--ink-3); letter-spacing: 0.04em; }
