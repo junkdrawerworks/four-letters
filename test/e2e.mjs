@@ -823,6 +823,27 @@ for (const [id, want] of [['array', 2], ['targeted', 875], ['wgs', 10000]]) {
   }
 }
 
+// The headline over chapter 9's family table says how far the test reaches, and it said "out to second
+// cousins" at every setting of the dial. At one child per couple the table is parents, one child and four
+// grandparents — no cousins of any degree — so the headline named a reach the rows underneath did not
+// have. It is taken off the last row now, at all four settings.
+{
+  await page.goto(base + '#your-own');
+  await page.waitForSelector('#family');
+  for (const k of ['1', '2', '3', '4']) {
+    await page.click(`[data-k="${k}"]`);
+    const said = (await page.textContent('.bignum')).replace(/\s+/g, ' ').trim();
+    const rows = await page.$$eval('.fam .famrel', es => es.map(e => e.textContent.trim()));
+    const last = rows.at(-1).toLowerCase();
+    assert.match(said, new RegExp(`out to ${last}$`),
+      `${k} child per couple: the headline reads “${said}” over a table ending at ${rows.at(-1)}`);
+    if (k === '1') {
+      assert.doesNotMatch(said, /cousin/, 'an only-child tree has no cousins to reach out to');
+      assert.deepEqual(rows, ['Parents', 'Children', 'Grandparents']);
+    }
+  }
+}
+
 // Chapter 4's quiz put "You" on the left in every question of every run: all seven pairs in the data have
 // humans as `a` and the quiz drew ['a', 'b'] every time. Five of the seven answers are the other species,
 // so pressing the right-hand button straight through scored 5 out of 7, in a quiz whose whole lesson is

@@ -105,9 +105,13 @@ function drawFamily() {
   const total = rows.reduce((s, r) => s + r.n, 0);
   const max = Math.max(...rows.map(r => r.n));
   for (const b of root.querySelectorAll('[data-k]')) b.setAttribute('aria-pressed', String(Number(b.dataset.k) === kids));
+  // relatives() drops every row the tree has nobody for and comes back furthest-last, so the last row is
+  // how far the list really reaches. The caption said "out to second cousins" at every setting, and at
+  // one child per couple there are no cousins of any degree in it: the tree is parents, one child and
+  // four grandparents, and the headline described a reach the table underneath it did not have.
   el.innerHTML = `
     <p class="bignum"><b>${total}</b><small>living blood relatives your one test would match, out to
-      second cousins</small></p>
+      ${rows.at(-1).rel.toLowerCase()}</small></p>
     <div class="fam">
       ${rows.map(r => `<div class="famrow">
         <span class="famrel">${r.rel}</span>

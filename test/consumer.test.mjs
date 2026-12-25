@@ -193,3 +193,19 @@ test('the closing paragraph’s two metres is the whole set, not one strand', as
     `two metres is the whole set, not one of them: ${says[0]}`);
   assert.match(says[0], /end to end/, 'and it is two metres only laid end to end');
 });
+
+test('the family rows come back furthest-last, which is what the headline reads', () => {
+  // The headline over the table takes its reach off the last row — "out to second cousins", "out to
+  // grandparents" — so the order has to mean that. Every row carries its Shared cM Project average, and
+  // they have to fall from the top of the list to the bottom at every setting of the dial.
+  for (const k of [1, 2, 3, 4]) {
+    const rows = relatives(k);
+    for (let i = 1; i < rows.length; i++) {
+      assert.ok(rows[i].cm <= rows[i - 1].cm,
+        `${k} per couple: ${rows[i].rel} (${rows[i].cm} cM) is listed after ${rows[i - 1].rel} (${rows[i - 1].cm} cM)`);
+    }
+    assert.ok(rows.at(-1).n > 0, 'the last row has to be a relative the tree actually has');
+  }
+  assert.equal(relatives(1).at(-1).rel, 'Grandparents', 'an only-child tree reaches grandparents and stops');
+  assert.equal(relatives(2).at(-1).rel, 'Second cousins');
+});
