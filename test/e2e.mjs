@@ -418,6 +418,27 @@ for (const width of [360, 420, 390]) {
 assert.deepEqual(await page.evaluate(() => window.__detachedPaints), [],
   'a chapter that has been left is still drawing: its cleanup never ran');
 
+// A listener on a media query outlives the page, not the chapter: it is hung on an object the chapter
+// made, and nothing takes it off when the chapter goes. Chapter 1 keeps one, to notice a reader turning
+// motion off while it is open. Walk in and out of it twenty times and the count has to come back to
+// where it started, or every visit leaves another copy behind for the rest of the session.
+await page.evaluate(() => {
+  window.__mqListeners = 0;
+  const proto = Object.getPrototypeOf(matchMedia('(min-width: 1px)'));
+  const add = proto.addEventListener, drop = proto.removeEventListener;
+  proto.addEventListener = function (...a) { window.__mqListeners++; return add.apply(this, a); };
+  proto.removeEventListener = function (...a) { window.__mqListeners--; return drop.apply(this, a); };
+});
+for (let visit = 0; visit < 20; visit++) {
+  for (const id of ['thread', 'reading']) {
+    await page.click(`a[href="#${id}"]`);
+    await page.waitForFunction(i => document.getElementById('stage').dataset.chapter === i
+      && document.querySelector('#stage h2'), id);
+  }
+}
+assert.equal(await page.evaluate(() => window.__mqListeners), 0,
+  'twenty visits to chapter 1 left listeners on the reduced-motion query behind');
+
 // And a chapter opened from the rail starts at its own top: the rail is sticky, so reading one to the end
 // and tapping the next used to open it thousands of pixels in, with its heading and intro off the top.
 for (const [from, to] of [['match-list', 'a-face'], ['your-own', 'thread'], ['a-hair', 'not-just-us']]) {
