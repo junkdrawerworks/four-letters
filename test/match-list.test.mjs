@@ -240,3 +240,13 @@ test('the “What goes wrong” card credits the three things it rests on', asyn
     assert.ok(upToEnd.includes(`'${key}'`), `the card does not credit ${key}`);
   }
 });
+
+test('the database notes state policy, not uncited statistics', () => {
+  // The notes render inside the buttons of the case walkthrough, where no source line can follow them,
+  // so a figure there is a figure the reader cannot check. FamilyTreeDNA's said "in spring 2020 about 3%
+  // of users had" opted out, and no such figure exists that I could find: the published ones are both
+  // 2019. Dates and policy belong here; percentages and counts do not.
+  for (const d of DATABASES) {
+    assert.doesNotMatch(d.note, /\d+\s*(%|per cent)/i, `${d.name}'s note gives a statistic with no source`);
+  }
+});

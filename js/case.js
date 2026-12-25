@@ -35,8 +35,12 @@ export const DATABASES = [
     name: 'FamilyTreeDNA',
     size: 'just under 1.8 million Family Finder profiles',
     allows: true,
-    note: `Opt-OUT, not opt-in: accounts are matchable unless the account holder went and turned it off.
-           In spring 2020 about 3% of users had.`,
+    // "In spring 2020 about 3% of users had" went: one honest attempt found no such figure. The published
+    // ones are both 2019, when the policy changed — under 1% of US customers in the first week, and under
+    // 2% a few months later on the company's own president's account — and neither is spring 2020 and
+    // neither is 3%. The note keeps the structural point, which needs no number.
+    note: `Opt-OUT, not opt-in: accounts are matchable unless the account holder went and turned it off,
+           and a setting almost nobody changes is a setting almost nobody changes.`,
   },
   {
     name: 'Ancestry',
