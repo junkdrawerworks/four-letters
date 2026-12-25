@@ -109,8 +109,8 @@ export const GROUPING = {
 const density = (x, mean, sd) =>
   Math.exp(-((x - mean) ** 2) / (2 * sd * sd)) / (sd * Math.sqrt(2 * Math.PI));
 
-// The shortest stretch a testing company will call a match. It is the same figure js/meiosis.js works to,
-// so chapters 5 and 6 agree about what counts as shared at all.
+// The shortest stretch this site counts as shared: the same figure js/meiosis.js works to, so chapters 5
+// and 6 agree about what counts as shared at all. Nothing shorter can be told from coincidence.
 //
 // It has to be a floor here as well as there. Twenty-six rows of the table have min 0 — they record real
 // pairs who shared nothing detectable — so `cm >= r.min` alone answered 0 cM with twenty-seven

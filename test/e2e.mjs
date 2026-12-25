@@ -294,6 +294,14 @@ assert.equal(await page.inputValue('#cmin'), '3720', 'a number past the top of t
   await page.click('.cmunit');
   assert.equal((await names()).length, opened, 'clicking away from the number box folded the list up');
   await page.click('[data-cm="218"]');
+  // The left-hand end of the slider is one drag away, and twenty-six rows of the table record a pair who
+  // shared nothing: it used to answer 0 cM with twenty-seven relationships and a ranked bar chart.
+  await page.$eval('#cmrange', el => { el.value = '0'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+  assert.equal((await names()).length, 0, '0 cM still lists relationships');
+  const nil = (await page.textContent('#lookup-out')).replace(/\s+/g, ' ');
+  assert.match(nil, /There is nothing here to read/, '0 cM does not say why there is nothing to read');
+  assert.doesNotMatch(nil, /The bar combines two things/, 'the bars are explained under a result with no bars');
+  await page.click('[data-cm="218"]');
 }
 
 // The box is the one place on the site a reader puts a number of their own in — someone staring at an

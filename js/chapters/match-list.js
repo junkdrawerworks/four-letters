@@ -108,11 +108,11 @@ function drawLookup() {
 
   el.innerHTML = `
     ${hits.length === 0 ? (cm < REPORTING_FLOOR ? `
-      <p class="qsay"><b>There is nothing here to read.</b> Below about ${REPORTING_FLOOR} cM no testing
-        company reports a match at all, because a stretch that short is as likely to be coincidence as
-        inheritance. Plenty of real pairs in the project — third cousins and further out — shared nothing
-        detectable with each other, so this end of the scale is not a distant relationship. It is the
-        absence of one.</p>` : `
+      <p class="qsay"><b>There is nothing here to read.</b> Below ${REPORTING_FLOOR} cM nothing counts as
+        shared — here, and in chapter 5's meiosis — because a stretch that short cannot be told from
+        coincidence. And plenty of real pairs in the project, third cousins and further out, shared nothing
+        detectable with each other at all, so this end of the scale is not a distant relationship. It is
+        the absence of one.</p>` : `
       <p class="qsay"><b>No recorded relationship shares this much.</b> ${cm > MAX_CM - 1
     ? 'Above about 3,720 cM you are looking at the same person twice, or identical twins.'
     : 'The project collected nothing at this figure — which does not make it impossible, only unrecorded.'}</p>`)
