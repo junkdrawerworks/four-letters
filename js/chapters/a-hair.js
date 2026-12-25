@@ -4,6 +4,7 @@
 
 import { ITEMS, METHODS, HALF_LIFE, LADDER, CELL_PG } from '../evidence.js';
 import { cite } from '../sources.js';
+import { commas } from '../format.js';
 
 let item = 'hair-wgs';
 let temp = 2;   // index into HALF_LIFE.temps, default 5 °C
@@ -18,19 +19,19 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 const cells = pg => {
   const n = pg / CELL_PG;
   if (n < 1) return 'less than one cell’s worth';
-  if (n < 1000) return `about ${Math.round(n).toLocaleString()} cells’ worth`;
-  return `about ${Math.round(n / 1000).toLocaleString()},000 cells’ worth`;
+  if (n < 1000) return `about ${commas(Math.round(n))} cells’ worth`;
+  return `about ${commas(Math.round(n / 1000))},000 cells’ worth`;
 };
 
 const amount = ([lo, hi]) => {
-  const unit = v => (v >= 1000 ? `${(v / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 })} ng`
+  const unit = v => (v >= 1000 ? `${commas(v / 1000, { maximumFractionDigits: 1 })} ng`
     : `${v} pg`);
   return `${unit(lo)}–${unit(hi)}`;
 };
 
 const years = y => {
-  if (y >= 1e6) return `${(y / 1e6).toLocaleString(undefined, { maximumFractionDigits: 2 })} million years`;
-  if (y >= 1000) return `${Math.round(y).toLocaleString()} years`;
+  if (y >= 1e6) return `${commas(y / 1e6, { maximumFractionDigits: 2 })} million years`;
+  if (y >= 1000) return `${commas(Math.round(y))} years`;
   return `${y} years`;
 };
 

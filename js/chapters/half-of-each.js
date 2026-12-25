@@ -8,6 +8,7 @@ import { MAP, TOTAL_CM, MALE_TOTAL_CM, FEMALE_TOTAL_CM, reportedCm } from '../ge
 import { SCP, SCP_SUBMITTED, SCP_ANALYSED, REPORTING_FLOOR } from '../shared-cm.js';
 import { rng, gamete, siblings, ancestry, cousins } from '../meiosis.js';
 import { cite } from '../sources.js';
+import { commas } from '../format.js';
 
 const rand = rng(`half-of-each:${Math.random()}`);
 const sum = segs => segs.reduce((t, s) => t + (s.to - s.from), 0);
@@ -171,9 +172,9 @@ export function mount(root) {
       <p class="read small">The simulated column is counted here, from <strong id="rel-n">0</strong> pairs of
         each relationship, run when this page opened. The
         expected column is what the arithmetic of inheritance predicts, out of the same report. The reported
-        column is what people sent in: ${SCP_ANALYSED.toLocaleString()} comparisons between people who already
+        column is what people sent in: ${commas(SCP_ANALYSED)} comparisons between people who already
         knew how they were related, the ones that fell in the 48 relationships the project analyses, of
-        ${SCP_SUBMITTED.toLocaleString()} sent in over four years.</p>
+        ${commas(SCP_SUBMITTED)} sent in over four years.</p>
       <p class="read small">The simulation lands on what is expected, and a little under it the further out
         you go, because it throws away every shared stretch below ${REPORTING_FLOOR} cM, the way the next
         chapter does: without that floor the simulated column sits on the expected one, and with it these
@@ -226,8 +227,8 @@ export function mount(root) {
 
     const longest = Math.max(...pair.perChr.flatMap(c => c.shared.map(s => s.to - s.from)), 0);
     const both = pair.perChr.reduce((t, c) => t + sum(c.bothSides), 0);
-    $('read-b').innerHTML = `These two share <strong>${Math.round(reportedCm(pair.totalCm))} cM</strong> — the
-      number a testing company would print — in stretches up to ${Math.round(longest)} cM long. On
+    $('read-b').innerHTML = `These two share <strong>${commas(Math.round(reportedCm(pair.totalCm)))} cM</strong> — the
+      number a testing company would print — in stretches up to ${commas(Math.round(longest))} cM long. On
       <strong>${Math.round((both / TOTAL_CM) * 100)}%</strong> of it they match on both sides at once, having
       been handed the same stretch by both parents: that is the part of the genome where two siblings are as
       alike as identical twins.`;
@@ -240,18 +241,18 @@ export function mount(root) {
     $('hist').innerHTML = `
       <div class="bars">${bins.map((n, i) => `
         <span class="hbar" style="--h:${(n / top) * 100}%"
-              title="${BIN0 + i * BINW}–${BIN0 + (i + 1) * BINW} cM: ${n} pair${n === 1 ? '' : 's'}"></span>`).join('')}</div>
-      <span class="mark edge" style="--x:${at(SIB.min)}%"><span>${SIB.min.toLocaleString()}</span></span>
-      <span class="mark" style="--x:${at(SIB.avg)}%"><span>real siblings: ${SIB.avg.toLocaleString()}</span></span>
-      <span class="mark edge flip" style="--x:${at(SIB.max)}%"><span>${SIB.max.toLocaleString()}</span></span>
-      <div class="axis"><span>${BIN0.toLocaleString()} cM</span><span>${(BIN0 + NBINS * BINW).toLocaleString()} cM</span></div>`;
+              title="${commas(BIN0 + i * BINW)}–${commas(BIN0 + (i + 1) * BINW)} cM: ${n} pair${n === 1 ? '' : 's'}"></span>`).join('')}</div>
+      <span class="mark edge" style="--x:${at(SIB.min)}%"><span>${commas(SIB.min)}</span></span>
+      <span class="mark" style="--x:${at(SIB.avg)}%"><span>real siblings: ${commas(SIB.avg)}</span></span>
+      <span class="mark edge flip" style="--x:${at(SIB.max)}%"><span>${commas(SIB.max)}</span></span>
+      <div class="axis"><span>${commas(BIN0)} cM</span><span>${commas(BIN0 + NBINS * BINW)} cM</span></div>`;
     $('read-hist').innerHTML = runCount < 3
       ? 'Run a few more pairs and the shape appears.'
-      : `<strong>${runCount}</strong> pairs so far, averaging
-         <strong>${Math.round(reportedCm(runTotal / runCount))} cM</strong>.
-         ${offAxis ? `${offAxis} of them landed off the ends of this axis and are not drawn. ` : ''}The
-         ${SIB.n.toLocaleString()} real sibling pairs in the Shared cM Project average
-         ${SIB.avg.toLocaleString()} cM, and the dashed marks at the ends are the least and the most any of
+      : `<strong>${commas(runCount)}</strong> pairs so far, averaging
+         <strong>${commas(Math.round(reportedCm(runTotal / runCount)))} cM</strong>.
+         ${offAxis ? `${commas(offAxis)} of them landed off the ends of this axis and are not drawn. ` : ''}The
+         ${commas(SIB.n)} real sibling pairs in the Shared cM Project average
+         ${commas(SIB.avg)} cM, and the dashed marks at the ends are the least and the most any of
          them shared. Real siblings spread wider than this model does, at both ends. Three quarters of the genome is what the model is aiming at: at any one spot two siblings match on
          their father’s side half the time and on their mother’s side half the time, so one side or the
          other matches three times in four.`;
@@ -268,9 +269,9 @@ export function mount(root) {
     const dp = n > 500 ? 2 : 1;
     // The tree is true of everybody; the run is not. Everything the simulation decided is voiced as the
     // run's, and only the two sentences that hold for any reader are in the second person.
-    $('read-c').innerHTML = `${back} generations back you have <strong>${n.toLocaleString()}</strong> ancestors.
-      This run gave <strong>${tree.present.toLocaleString()}</strong> of them a piece of the genome and
-      <strong>${tree.silent.toLocaleString()}</strong> of them none at all
+    $('read-c').innerHTML = `${back} generations back you have <strong>${commas(n)}</strong> ancestors.
+      This run gave <strong>${commas(tree.present)}</strong> of them a piece of the genome and
+      <strong>${commas(tree.silent)}</strong> of them none at all
       (${Math.round((tree.silent / n) * 100)}%). An even split would be
       ${(100 / n).toFixed(dp)}% each; the largest share here is
       <strong>${(tree.biggest * 100).toFixed(dp)}%</strong>. ${back < 6
@@ -326,13 +327,13 @@ export function mount(root) {
       // How many of them matched nothing belongs with the relationship, not in a fifth column: three
       // numeric columns and a row heading already fill a 390px screen.
       return `<tr><th>${name}<small>${Math.round((zero / n) * 100)}% matched nothing</small></th>
-        <td>${Math.round(reportedCm(total / n)).toLocaleString()}</td>
-        <td>${exp.toLocaleString()}</td><td>${avg.toLocaleString()}</td></tr>`;
+        <td>${commas(Math.round(reportedCm(total / n)))}</td>
+        <td>${commas(exp)}</td><td>${commas(avg)}</td></tr>`;
     }).join('');
     $('rel').innerHTML = `<thead><tr><th>Relationship</th><th>Simulated<small>cM</small></th>
       <th>Expected<small>cM</small></th><th>Reported<small>cM</small></th></tr></thead>
       <tbody>${rows}</tbody>`;
-    $('rel-n').textContent = REL[0].n.toLocaleString();
+    $('rel-n').textContent = commas(REL[0].n);
   }
 
   // ---- events ------------------------------------------------------------------------------------------

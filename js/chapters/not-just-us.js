@@ -3,6 +3,7 @@
 
 import { SPECIES, ALIGN_NOTE, PAIRS, GENE_COUNTS } from '../species.js';
 import { cite } from '../sources.js';
+import { commas } from '../format.js';
 
 const GROUP = {
   ape: 'another ape', primate: 'another primate', mammal: 'another mammal',
@@ -133,7 +134,7 @@ export function mount(root) {
       <div class="counts">
         ${GENE_COUNTS.map(g => `
           <div class="count">
-            <b>${g.genes.toLocaleString()}</b>
+            <b>${commas(g.genes)}</b>
             <span>${g.name}</span>
             ${g.note ? `<small>${g.note}</small>` : ''}
           </div>`).join('')}

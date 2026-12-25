@@ -4,6 +4,7 @@
 import { SCP, SCP_ANALYSED, GROUPING, REPORTING_FLOOR, consistentWith, groupsIn } from '../shared-cm.js';
 import { SAMPLE, DATABASES, MATCHES, TAIL, CLUSTERS, FILTERS, START_POOL, SNAGS } from '../case.js';
 import { cite } from '../sources.js';
+import { commas } from '../format.js';
 
 // Instrument A's state: the number in the box. Instrument B's: which step, which databases were picked,
 // which matches have been read, and which filters are on.
@@ -19,7 +20,6 @@ const MAX_CM = 3720;
 // How many relationships the list shows before the rest are folded away. The list runs to thirty rows at
 // the low end, which is more than a phone should open on.
 const TOP_N = 8;
-const fmt = n => n.toLocaleString();
 // Small counts are spelled out, the way the rest of the chapter writes them.
 const SMALL = ['no', 'one', 'two', 'three', 'four', 'five'];
 const up = s => s[0].toUpperCase() + s.slice(1);
@@ -49,7 +49,7 @@ function lookupControls() {
       aria-label="Shared DNA">
     <div class="preset-row">
       ${PRESETS.map(p => `<button class="btn small" type="button" data-cm="${p.cm}"
-        aria-pressed="${cm === p.cm}">${fmt(p.cm)} — ${p.why}</button>`).join('')}
+        aria-pressed="${cm === p.cm}">${commas(p.cm)} — ${p.why}</button>`).join('')}
     </div>
     <!-- Above the answer it explains, and below every control: a line that appears and goes between a
          press going down and coming up would move the slider and the presets out from under the finger
@@ -70,7 +70,7 @@ function sayRange(typed) {
   const note = root.querySelector('#cmnote');
   const n = typed === '' ? NaN : Number(typed);
   const say = !Number.isFinite(n) ? ''
-    : n > MAX_CM ? `The recorded scale stops at ${fmt(MAX_CM)} cM. Above that you are looking at the same
+    : n > MAX_CM ? `The recorded scale stops at ${commas(MAX_CM)} cM. Above that you are looking at the same
        person twice, or identical twins.`
       : n < 0 ? 'The scale starts at 0 cM: there is no such thing as less than none shared.'
         : '';
@@ -156,7 +156,7 @@ function drawLookup() {
     : 'The project collected nothing at this figure — which does not make it impossible, only unrecorded.'}</p>`)
     : `
       <p class="qsay"><b>${hits.length} recorded relationship${hits.length === 1 ? '' : 's'}</b>
-        shared ${fmt(cm)} cM${hits.length > 1
+        shared ${commas(cm)} cM${hits.length > 1
     ? `, and they fall into <b>${grps.length} genuinely different distance${grps.length === 1 ? '' : 's'}</b> from you.`
     : '.'}</p>
       <div class="relrows" id="relrows">
@@ -174,7 +174,7 @@ function drawLookup() {
     : `Show the other ${hidden.length === 1 ? 'one' : hidden.length}`}</button>` : ''}`}
 
     ${hits.length === 0 ? '' : `
-      <p class="read">The bar combines two things: how typical ${fmt(cm)} cM is for that relationship, and
+      <p class="read">The bar combines two things: how typical ${commas(cm)} cM is for that relationship, and
         how many pairs of that kind were submitted in the first place — because the rarest relationships
         here also have the narrowest recorded ranges, having been submitted a few dozen times, and without
         the second term they float to the top of every list. It is a way of ordering the list, not a
@@ -257,11 +257,11 @@ function body() {
   if (s.id === 'snp') {
     return `
       <p>The sample is sent to a private laboratory and read again, differently. Instead of twenty markers,
-        about ${fmt(SAMPLE.snp)} single-letter positions scattered across the genome — the same kind of
+        about ${commas(SAMPLE.snp)} single-letter positions scattered across the genome — the same kind of
         reading a consumer ancestry test does.</p>
       <div class="two">
         <div><b>${SAMPLE.str}</b><span>markers in the police profile. Enough to recognise a sibling.</span></div>
-        <div><b>${fmt(SAMPLE.snp)}</b><span>positions in the genealogy profile. Enough to recognise a third
+        <div><b>${commas(SAMPLE.snp)}</b><span>positions in the genealogy profile. Enough to recognise a third
           cousin, eight steps away through the family.</span></div>
       </div>
       <p class="read">This is the whole technical leap, and it is not subtle: it is the difference between
@@ -535,7 +535,7 @@ export function mount(el) {
     <section class="card inst">
       <h3>What does a number mean?</h3>
       <p>Type in an amount of shared DNA and see every relationship that has actually been recorded at that
-        figure, from ${SCP_ANALYSED.toLocaleString()} comparisons between people who already knew how they
+        figure, from ${commas(SCP_ANALYSED)} comparisons between people who already knew how they
         were related.</p>
       <div id="lookup">${lookupControls()}</div>
     </section>
@@ -559,7 +559,7 @@ export function mount(el) {
             <span>${s.real.replace(/\s+/g, ' ')}</span>
           </div>`).join('')}
       </div>
-      <p class="read small">Roughly ${fmt(SCP.length)} relationship types have been catalogued by shared DNA
+      <p class="read small">Roughly ${commas(SCP.length)} relationship types have been catalogued by shared DNA
         and not one of them can be identified from the number alone. Everything above rests on that: the
         DNA narrows, and people do the rest.</p>
     </section>

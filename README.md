@@ -70,6 +70,8 @@ node tools/fetch-frequencies.mjs # re-reads the variant frequencies from gnomAD 
   behind — a listener, a timer, an observer — hands back a function that undoes it, either returned from
   `mount()` or exported as `leave()`; the router calls whichever it finds before mounting the next chapter.
 - `js/sources.js`: every citation on the site, in one registry. `cite('key')` throws on an unknown key.
+- `js/format.js`: how a number is written. Every figure on the page goes through `commas()`, so the page
+  is in one locale rather than the reader's.
 - `js/dna.js`, `js/codons.js`, `js/genes.js`: the molecule, the genetic code (keyed by RNA codons, as NCBI
   writes it) and the real haemoglobin coding sequence from `NM_000518.5`.
 - `js/variants.js`, `js/frequencies.js`: fifteen real variants, and their population frequencies fetched from

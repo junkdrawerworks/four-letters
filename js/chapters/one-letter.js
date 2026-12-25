@@ -8,6 +8,7 @@ import { CODE, AMINO, transcribe } from '../codons.js';
 import { VARIANTS, BIGGER, KINDS, carriers } from '../variants.js';
 import { FREQ, GROUPS, READ_ON, SOURCE } from '../frequencies.js';
 import { cite } from '../sources.js';
+import { commas } from '../format.js';
 
 const FLOOR = 1e-7;      // the left-hand end of the scale: one in ten million
 const OFF = 0.07;        // everything left of this is off the scale entirely: never seen by anybody
@@ -20,7 +21,7 @@ const pct = (af) => {
   const one = 1 / af;
   if (one >= 1e6) return `1 in ${(one / 1e6).toFixed(1)}M`;
   const sig = one >= 1e4 ? Math.round(one / 1e3) * 1e3 : Math.round(one / 10) * 10;
-  return `1 in ${sig.toLocaleString()}`;
+  return `1 in ${commas(sig)}`;
 };
 
 const freqOf = v => FREQ[v.rs];
@@ -41,7 +42,7 @@ export function mount(root) {
   // and the fourth, which left the three odd ones out side by side. Every ratio is written the same way
   // now, off the figure it marks; "everyone" is the only label that is not a ratio and is left alone.
   const ticks = [1e-7, 1e-5, 1e-3, 0.1, 1].map(f =>
-    [f, f === 1 ? 'everyone' : `1 in ${Math.round(1 / f).toLocaleString()}`]);
+    [f, f === 1 ? 'everyone' : `1 in ${commas(Math.round(1 / f))}`]);
 
   const row = v => {
     const f = freqOf(v);
@@ -145,7 +146,7 @@ export function mount(root) {
       <div class="freq">
         <p class="freq-head">${f?.absent
       ? 'gnomAD has no record of this change in anybody.'
-      : `Seen in <strong>${pct(f.af)}</strong> of the ${f.an.toLocaleString()} copies gnomAD has read${
+      : `Seen in <strong>${pct(f.af)}</strong> of the ${commas(f.an)} copies gnomAD has read${
         f.from === 'exomes' ? ' (from its exomes: too rare to have turned up in the genomes)' : ''}.`}</p>
         ${groups.length ? `<div class="grp">${groups.map(([g, af]) => `
           <div class="grp-row"><span class="grp-name">${GROUPS[g]}</span>

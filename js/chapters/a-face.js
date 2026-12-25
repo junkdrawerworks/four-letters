@@ -7,6 +7,7 @@
 
 import { TRAITS, TEST_SET, CANNOT, INCIDENTS } from '../phenotype.js';
 import { cite } from '../sources.js';
+import { commas } from '../format.js';
 
 let trait = 'eye';
 let showInter = false;
@@ -54,7 +55,7 @@ function drawBoard() {
         </div>`).join('')}
     </div>
     <p class="read">${t.note.replace(/\s+/g, ' ')}</p>
-    <p class="read small">Built and measured on ${t.n.toLocaleString()} people.</p>`;
+    <p class="read small">Built and measured on ${commas(t.n)} people.</p>`;
 }
 
 function drawPeople() {

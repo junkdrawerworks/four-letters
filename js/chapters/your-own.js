@@ -3,13 +3,13 @@
 
 import { TESTS, DATABASES, DATABASES_AS_OF, REACH, relatives, FOUND, PANEL, DELETION, GENOME_BP } from '../consumer.js';
 import { cite } from '../sources.js';
+import { commas } from '../format.js';
 
 let test = 'array';
 let kids = 2;
 let root = null;
 let canvas = null;
 
-const commas = n => n.toLocaleString('en-GB');
 
 const share = bp => {
   const p = (bp / GENOME_BP) * 100;
