@@ -123,6 +123,10 @@ export function halfSiblings(rand, map = MAP) {
 // that generation, and the pieces add up to your whole genome — so the shares are consistent, and the ancestors
 // who gave you nothing are simply the labels that never appear.
 export function ancestry(generations, rand, map = MAP) {
+  // One step back is the first generation there is: the two chromosomes you start with are your parents'.
+  // Asked for zero, the loop never ran and the function still handed back those two labels, against a
+  // total of 2^0 = 1 — two ancestors present out of one, and minus one who left nothing.
+  generations = Math.max(1, Math.floor(generations));
   let pieces = map.map(chr => [{ from: 0, to: chr.cm, who: 0 }, { from: 0, to: chr.cm, who: 1 }]);
   for (let g = 1; g < generations; g++) {
     pieces = pieces.map((list, i) => {
@@ -144,7 +148,7 @@ export function ancestry(generations, rand, map = MAP) {
   return {
     generations, total, pieces, shares,
     present: shares.size,
-    silent: total - shares.size,
+    silent: Math.max(0, total - shares.size),
     // Shares are measured against both copies of the genome, because that is what an ancestor divides up: one
     // parent gives you a whole copy, which is half of the DNA you carry.
     share: who => (shares.get(who) ?? 0) / (2 * TOTAL_CM),

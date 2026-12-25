@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { SCP, GROUPING, REPORTING_FLOOR, consistentWith, groupsIn } from '../js/shared-cm.js';
 import { compare } from '../js/codons.js';
 import { HBB } from '../js/genes.js';
+import { rng, ancestry } from '../js/meiosis.js';
 
 // The bench in chapter 2: the reader can delete the letter under the cursor and insert an A before it, as
 // many times as they like, so these are the sequences compare() actually has to answer for.
@@ -131,5 +132,32 @@ test('the count of distances never drops a relationship that is in the list', ()
     const hits = consistentWith(cm);
     assert.equal(groupsIn(hits).length, new Set(hits.map(h => h.grp)).size, `${cm} cM: a row was dropped`);
     assert.ok(groupsIn(hits).length > 0, `${cm} cM: ${hits.length} relationships and no distances`);
+  }
+});
+
+test('a generation of ancestors is never more people than it has room for', () => {
+  // ancestry(0) walked no generations, so the two chromosome copies you start with were still labelled 0
+  // and 1 — two ancestors present in a generation of 2^0 = 1, and minus one who left nothing. Chapter 5's
+  // slider starts at 2, so this was one attribute away from printing "-1 of them left nothing at all
+  // (-100%)". One step back is the first generation there is, and that is what 0 now means.
+  const zero = ancestry(0, rng('zero'));
+  assert.equal(zero.generations, 1);
+  assert.equal(zero.total, 2);
+  assert.equal(zero.present, 2);
+  assert.equal(zero.silent, 0);
+
+  for (let g = 1; g <= 12; g++) {
+    const a = ancestry(g, rng(`gen-${g}`));
+    assert.equal(a.total, 2 ** g, `${g} back: the tree doubles`);
+    assert.ok(a.present > 0 && a.present <= a.total, `${g} back: ${a.present} of ${a.total} present`);
+    assert.equal(a.silent, a.total - a.present, `${g} back: present and silent are the whole generation`);
+    assert.ok(a.silent >= 0, `${g} back: ${a.silent} silent`);
+    for (const who of a.shares.keys()) {
+      assert.ok(who >= 0 && who < a.total, `${g} back: ancestor ${who} is outside the generation`);
+    }
+    // Every piece of the genome belongs to somebody in that generation, so the shares are a whole genome.
+    const whole = [...a.shares.keys()].reduce((s, who) => s + a.share(who), 0);
+    assert.ok(Math.abs(whole - 1) < 1e-9, `${g} back: shares summed to ${whole}`);
+    assert.ok(a.biggest > 0 && a.biggest <= 1, `${g} back: biggest share ${a.biggest}`);
   }
 });
