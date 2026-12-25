@@ -87,6 +87,12 @@ test('the Edmonton quotation is the one both sources print', async () => {
     .replace(/\s+/g, ' ');
   assert.doesNotMatch(close, /way too many/, 'the chapter still closes on the invented quotation');
   assert.ok(close.includes('far too broad a characterization'), 'the chapter should close on the real one');
+  // And he is a chief operating officer, a civilian post. Both sources give him that title and neither
+  // makes him a police officer or the service's chief, so neither the card nor the closing line may.
+  for (const text of [said, close]) {
+    assert.doesNotMatch(text, /its chief\b|chief of police|\bthe officer who\b/,
+      'Okere is the bureau’s chief operating officer, not a police chief');
+  }
 });
 
 test('the face entry carries only figures its sources print', async () => {

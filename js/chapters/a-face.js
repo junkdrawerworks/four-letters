@@ -189,8 +189,8 @@ export function mount(el) {
       <p class="read">Chapter 6 and this chapter answer the same question from opposite ends. Asked who
         left this DNA, genealogy says: not this person, but somebody related to them, here is the family
         it came from. Prediction says: somebody who looks roughly like this. One of those narrowed a pool
-        of 850 to one or two. The other gives, in the words of the officer who withdrew his own force’s
-        composite and apologised for it, far too broad a characterization.</p>
+        of 850 to one or two. The other gives, in the words of the chief operating officer whose force
+        withdrew its own composite and apologised for it, far too broad a characterization.</p>
     </section>
   `;
 
