@@ -82,6 +82,9 @@ export function relatives(k) {
 }
 
 // Guerrini et al. 2022: 23,196 people who had used a relative-finder service, asked what they found.
+// One email from FamilyTreeDNA to about a million of its own customers and contacts, open eight days in
+// October 2020, so the people in it chose to be in it. Shares are shares of the whole sample; `notParentN`
+// is a head count, because three per cent of 23,196 rounds to 696 and the paper's figure is 646.
 export const FOUND = {
   n: 23196,
   learned: 0.82,
@@ -90,6 +93,7 @@ export const FOUND = {
   sibling: 0.10,
   father: 0.07,
   notParent: 0.03,
+  notParentN: 646,
   newSibs: 0.05,
 };
 

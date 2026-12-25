@@ -99,12 +99,16 @@ test('the reach figures carry the chapter’s point: passed in total, not in pra
 });
 
 test('the survey numbers are shares, and the disruptive one is the small one', () => {
+  const counts = ['n', 'notParentN'];
   for (const [k, v] of Object.entries(FOUND)) {
-    if (k === 'n') continue;
+    if (counts.includes(k)) continue;
     assert.ok(v > 0 && v < 1, `${k} should be a fraction`);
   }
   assert.ok(FOUND.learned > FOUND.newThing, 'more people found a relative than found a surprise');
   assert.ok(FOUND.notParent < 0.05, 'and the hardest discovery is the rarest — say so, do not inflate it');
+  // The head count is the paper's own, not the rounded share times the sample: 646, not 696.
+  assert.ok(FOUND.notParentN < FOUND.n * FOUND.notParent, 'the count is the paper\'s, not the share rounded up');
+  assert.equal(Math.round((FOUND.notParentN / FOUND.n) * 100), Math.round(FOUND.notParent * 100));
   assert.ok(PANEL.after.samples > PANEL.before.samples && PANEL.after.regions > PANEL.before.regions);
 });
 

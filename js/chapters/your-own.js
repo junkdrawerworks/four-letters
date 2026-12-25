@@ -148,17 +148,24 @@ export function mount(el) {
 
     <section class="card inst">
       <h3>What people actually find</h3>
-      <p>The largest survey of relative-finder users asked ${commas(FOUND.n)} of them what happened.</p>
+      <p>The largest survey of relative-finder users — people who volunteered to answer one company’s
+        email — asked ${commas(FOUND.n)} of them what happened.</p>
       <div class="three">
         <div><b>${Math.round(FOUND.learned * 100)}%</b><span>learned the identity of at least one genetic relative they had not known</span></div>
         <div><b>${Math.round(FOUND.newThing * 100)}%</b><span>learned something new about themselves or their family, “including potentially disruptive information”</span></div>
         <div><b>${Math.round(FOUND.notParent * 100)}%</b><span>learned that the person they believed was their biological parent was not</span></div>
       </div>
-      <p class="read">Three per cent sounds small until you put it against the number of kits. The authors
-        found outcomes generally positive — but the people who discovered a parent was not their parent
-        reported negative consequences, and said they regretted testing. Nobody in that group had gone
-        looking: in a separate study of adults who found out this way, not one had taken the test to ask
-        the question.</p>
+      <p class="read">Three per cent sounds small until you put it against the number of kits: in this one
+        survey it is ${commas(FOUND.notParentN)} people. And it is one survey — a single email from
+        FamilyTreeDNA to about a million of its own customers and contacts, open for eight days in October
+        2020, answered by whoever chose to answer it.</p>
+      <p class="read">Its own headline is the calmer one. Across everyone who learned something new, three
+        quarters called the consequences for themselves positive or neutral; among the people who learned
+        that a parent was not their biological parent, 72 per cent still did. Regret was measured on a
+        scale from 0 to 100: the mean was 10 across all the discoveries and 15 in that group, with
+        standard deviations of 14.0 and 19.9. Two groups scored above the rest — that one, and the people
+        who learned they were donor-conceived. Highest, in a survey where regret was low almost
+        everywhere.</p>
       <p class="read">And the thing that is almost never said in the advertisement: you cannot choose to
         receive only the pleasant version. The match list is the product.</p>
       ${cite('guerrini-2022', 'yougov-2025')}
