@@ -122,7 +122,8 @@ function drawFamily() {
       quarter of each grandparent’s — so consenting to a test is consenting on behalf of people who were
       never asked, including ones who would say no, and including everybody who comes after you.</p>
     <p class="read small">The counts are the arithmetic of a tree of that shape; the centimorgan figures
-      are the Shared cM Project averages from chapter 6. Real families are messier in both directions.</p>`;
+      are the Shared cM Project averages from chapter 6. Real families are messier in both directions.</p>
+    ${cite('shared-cm-v4')}`;
 }
 
 export function mount(el) {
@@ -136,6 +137,10 @@ export function mount(el) {
       meiosis, a match list, a hair, a face. This one is about the test in the drawer, or the one in the
       advertisement, and what it is actually doing. About ${(REACH.total / 1000000).toFixed(0)} million
       kits have been taken. About one American in five has done it.</p>
+    <!-- The one-in-five is the only number in this chapter that no card below restates, so its source
+         sits here rather than under a card. The 58 million is the five databases added up, and the card
+         that charts them cites where their sizes come from. -->
+    ${cite('yougov-2025')}
 
     <section class="card inst">
       <h3>How much of you it reads</h3>

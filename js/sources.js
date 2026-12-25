@@ -227,6 +227,10 @@ export const SOURCES = {
     what: 'Leah Larkin, “Autosomal DNA database sizes”, The DNA Geek, 14 March 2026 — figures collected from the companies themselves',
     url: 'https://thednageek.com/database-sizes-march-2026/',
   },
+  'yougov-2025': {
+    what: 'YouGov, “What Americans think about at-home DNA tests”, poll of 1,164 US adults, 3–9 January 2025 — 21% say they have taken one',
+    url: 'https://yougov.com/en-us/articles/51527-what-americans-think-about-home-dna-tests-poll',
+  },
   'guerrini-2022': {
     what: 'Guerrini et al., “Family secrets: experiences and outcomes of participating in direct-to-consumer genetic relative-finder services”, American Journal of Human Genetics 109(3), 486–497 (2022)',
     url: 'https://doi.org/10.1016/j.ajhg.2022.01.013',

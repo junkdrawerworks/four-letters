@@ -219,3 +219,16 @@ test('the family rows come back furthest-last, which is what the headline reads'
   assert.equal(relatives(1).at(-1).rel, 'Grandparents', 'an only-child tree reaches grandparents and stops');
   assert.equal(relatives(2).at(-1).rel, 'Second cousins');
 });
+
+test('chapter 9’s two bare numbers carry sources now', async () => {
+  // "About one American in five has done it" sat in the intro with nothing behind it, and the family tile
+  // quoted centimorgan averages without saying whose. The poll had been in the registry crediting a card
+  // that took nothing from it; this is the sentence that needs it.
+  const chapter = await readFile(new URL('../js/chapters/your-own.js', import.meta.url), 'utf8');
+  const intro = chapter.slice(chapter.indexOf('<p class="intro">'));
+  assert.match(intro.slice(0, intro.indexOf('<section')), /cite\('yougov-2025'\)/,
+    'the one-in-five claim needs the poll it comes from');
+  const family = chapter.slice(chapter.indexOf('The counts are the arithmetic'));
+  assert.match(family.slice(0, 400), /cite\('shared-cm-v4'\)/,
+    'the centimorgan averages need the project they are from');
+});
