@@ -1047,6 +1047,26 @@ await page.waitForSelector('#read-c');
   assert.deepEqual(titles.filter(t => /your DNA/.test(t)), [], 'a dot still claims a share of the reader');
 }
 
+// And the sentence has to be where the slider that produces it is. One dot per ancestor is 4,096 of them at
+// the top of the slider's own range, which on a phone is a strip 1,821px tall: with the sentence under the
+// strip it sat 1,839px — two and a bit screens — below the control, and walked further off with every
+// generation added. It goes above the strip, so the gap is the same at 2 as at 12.
+{
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const g of [2, 7, 12]) {
+    await page.evaluate(n => {
+      const r = document.getElementById('back');
+      r.value = String(n);
+      r.dispatchEvent(new Event('input', { bubbles: true }));
+    }, g);
+    const gap = await page.evaluate(() =>
+      document.getElementById('read-c').getBoundingClientRect().top
+      - document.getElementById('back').getBoundingClientRect().bottom);
+    assert.ok(gap < 400,
+      `at ${g} generations chapter 5's answer is ${Math.round(gap)}px below the slider that produced it`);
+  }
+}
+
 // Chapter 6 says "Nothing below is real" once, at the top of the case, and the stepper then redraws in
 // place without ever scrolling — so four presses of Next left a reader on a phone looking at ten invented
 // names in a chapter about a murder with the heading and the flag both above the top of the screen.

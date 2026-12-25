@@ -123,8 +123,13 @@ export function mount(root) {
       <label class="slider"><span>Generations back</span>
         <input type="range" id="back" min="2" max="12" step="1" value="${back}">
         <output id="back-out"></output></label>
-      <div class="dots" id="dots"></div>
+      <!-- The sentence comes before the dots, not after them. One dot per ancestor is 4,096 of them at the
+           top of the slider's own range: on a phone that strip is 1,821px tall, so the figure the slider
+           produces sat 1,839px — two and a bit screens — below the slider that produced it, and drifted
+           further off with every generation added. Above the strip it stays under the reader's thumb at
+           every setting, and the wall of dots runs on below it. -->
       <p class="read" id="read-c"></p>
+      <div class="dots" id="dots"></div>
       ${cite('coop-2013')}
     </section>
 

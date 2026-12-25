@@ -625,7 +625,9 @@ button, select, input {
   font: 600 15px/1 'Plex Mono', ui-monospace, monospace;
 }
 
-.dots { display: flex; flex-wrap: wrap; gap: 3px; margin: 2px 0 2px; }
+/* The sentence the slider produces now sits above the strip, so the strip is what the source link follows:
+   it needs clearing from it the way a paragraph would. */
+.dots { display: flex; flex-wrap: wrap; gap: 3px; margin: 2px 0 10px; }
 .dot {
   width: 9px; height: 9px; border-radius: 50%;
   background: color-mix(in oklab, var(--match) calc(30% + var(--s) * 70%), var(--grid));
