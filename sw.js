@@ -1,5 +1,5 @@
 // Offline support: keep a copy of the app so it works with no signal.
-// Anything the person saves lives in localStorage, not here.
+// Nothing is saved anywhere else: this copy of the files is the only thing Four Letters puts on disk.
 // Network first, so a new version shows up as soon as you're online, but a page the network hasn't answered in a few
 // seconds opens from the copy instead (see page()), and so does a page whose files it hasn't (see file()).
 

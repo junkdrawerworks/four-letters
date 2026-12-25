@@ -480,6 +480,16 @@ await page.setViewportSize({ width: 390, height: 844 });
 // Fits a phone: nothing scrolls sideways.
 assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'the page scrolls sideways on a phone');
 
+// Nothing is stored. It is the project's first promise, so it is checked rather than only written down:
+// after a run through every chapter there is nothing in localStorage, nothing in sessionStorage, no
+// cookie and no database. The service worker's copy of the files is in CacheStorage, and is the file
+// list, not anything the reader did.
+assert.deepEqual(await page.evaluate(() => [Object.keys(localStorage), Object.keys(sessionStorage), document.cookie]),
+  [[], [], ''], 'something was stored in the browser');
+assert.deepEqual(await ctx.cookies(), [], 'a cookie was set');
+assert.deepEqual(await page.evaluate(async () => (await indexedDB.databases?.() ?? []).map(d => d.name)), [],
+  'a database was opened');
+
 // Works offline once it has been opened. The server goes down as well as the browser: in some Chromium builds the
 // browser's offline switch alone doesn't stop the service worker's own requests, and this passed with no copy at all.
 await page.waitForFunction(() => navigator.serviceWorker?.controller, null, { timeout: 10000 });
