@@ -16,9 +16,15 @@
 //   sd   the standard deviation
 //   exp  what the simple arithmetic of inheritance predicts, from the report's own meiosis table, which
 //        runs from a full sibling out to a fourth cousin and stops: a parent and the far cousins have none
-//   grp  the meiosis grouping: relationships in the same group are separated by the same number of steps
-//        through the family and cannot be told apart by cM at all. It is the number of steps minus one, so
-//        a parent and child are 0, a full sibling 1, a first cousin 3 and an eighth cousin 17.
+//   grp  the grouping: relationships in the same group are expected to share the same amount and cannot be
+//        told apart by cM at all. It orders the table by that expected amount, 0 being a parent and child,
+//        and for a cousin line it is also the number of steps through the family minus one — a first cousin
+//        is four steps and 3, an eighth cousin eighteen and 17.
+//        It is NOT a step count for every row, and GROUPING below says "N steps apart" as though it were.
+//        A grandparent is two steps and sits in 2; a half sibling is two steps and sits in 2; every "half"
+//        row sits one group further out than its steps, because sharing one common ancestor instead of two
+//        halves the DNA. Seventeen of the forty-eight rows carry a caption one step too high as a result.
+//        That wording is the owner's call and is on his page; do not extend it to new rows without asking.
 //
 // A genome is about 3,500 cM as the testing companies count it, which is not the same as the 3,346 cM of
 // the genetic map in genetic-map.js — the companies' figure includes the X and uses a different map.
