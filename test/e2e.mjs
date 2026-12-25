@@ -113,6 +113,16 @@ await page.waitForSelector('#strip .base');
 const protein = () => page.$$eval('#verdict .bead', els => els.map(e => e.textContent).join(''));
 assert.equal(await protein(), 'MVHLTPEEKSAVTALWGKVN', 'HBB does not translate to the protein it makes');
 
+// Nothing has been changed yet, and the card has to say so: it used to open on the silent-change copy,
+// "Nothing changed — the letters are different but the protein is identical", about an untouched gene.
+const untouched = async where => {
+  assert.match(await page.textContent('#verdict h3'), /The gene as it is/,
+    `chapter 2 does not say the gene is untouched ${where}`);
+  assert.doesNotMatch(await page.textContent('#verdict p'), /letters are different/,
+    `chapter 2 says the letters are different ${where}`);
+};
+await untouched('when it opens');
+
 // The sickle-cell change swaps the seventh amino acid, and nothing else.
 await page.click('[data-id="sickle"]');
 assert.equal(await protein(), 'MVHLTPVEKSAVTALWGKVN', 'the sickle-cell change did not land on the seventh codon');
@@ -132,6 +142,7 @@ assert.equal((await protein()).length, 19, 'a three-letter deletion should leave
 
 // Editing by hand works too: put it back, then break the start codon.
 await page.click('#reset');
+await untouched('after Put the gene back');
 await page.click('#strip .base[data-i="0"]');
 await page.click('.letter[data-set="C"]');
 assert.match(await page.textContent('#verdict h3'), /The start is gone/, 'breaking ATG was not noticed');

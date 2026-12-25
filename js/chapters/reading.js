@@ -122,10 +122,16 @@ export function mount(root) {
   }
 
   function verdict(result) {
-    const { kind, at, before, after } = result;
+    const { at, before, after } = result;
+    // compare() is right that identical in means silent out, but "the letters are different" is not true
+    // of the gene nobody has touched yet, which is the first card a reader sees and the one "Put the gene
+    // back" returns to. That state gets its own words here, and the silent copy is kept for a real
+    // synonymous change, where it is exactly right.
+    const kind = seq === original && noteOverride === null ? 'unchanged' : result.kind;
     const was = before[at], now = after[at];
     const name = aa => (AMINO[aa] ? AMINO[aa].name : 'nothing');
     const head = {
+      unchanged: 'The gene as it is',
       silent: 'Nothing changed',
       missense: 'One amino acid swapped',
       nonsense: 'The protein stops early',
@@ -136,6 +142,8 @@ export function mount(root) {
     }[kind] ?? 'Changed';
 
     const body = {
+      unchanged: `Twenty codons of real ${HBB.gene}, untouched. The beads below are the protein a cell would
+                  build from them. Tap any letter to change it, or try one of the ready-made changes.`,
       silent: `The letters are different but the protein is identical. Most amino acids have more than one
                spelling, so a good share of changes land on a spare one and mean nothing at all.`,
       missense: at == null ? '' : `Position ${at + 1} of the protein was ${name(was)} —
