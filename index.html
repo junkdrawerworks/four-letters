@@ -38,7 +38,9 @@
 
   <main id="main" tabindex="-1">
     <div class="wrap">
-      <div id="stage" class="stage" aria-live="polite"></div>
+      <!-- Not a live region: a chapter is up to 1,600 words, and js/app.js moves focus here instead, which
+           is what tells a screen reader where the new content is without reading all of it out again. -->
+      <div id="stage" class="stage"></div>
     </div>
   </main>
 
