@@ -77,9 +77,10 @@ export function mount(root) {
 
   root.innerHTML = `
     <h2>Half of each</h2>
-    <p class="intro">You got exactly half of your DNA from each parent. Your sister got exactly half too — a
-      different half. Everything below is simulated here, in your browser, out of one rule: a chromosome handed
-      on is a patchwork of the two the parent carried, cut at points thrown down at random along its length.</p>
+    <p class="intro">You got exactly half of your DNA from each of your biological parents. Your sister got
+      exactly half too — a different half. Everything below is simulated here, in your browser, out of one
+      rule: a chromosome handed on is a patchwork of the two the parent carried, cut at points thrown down
+      at random along its length.</p>
 
     <section class="card inst">
       <h3>One cell, one shuffle</h3>
