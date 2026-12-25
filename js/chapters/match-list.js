@@ -121,10 +121,17 @@ function drawLookup() {
   // carries one. Several groups with a single name each — a parent against a full sibling, all the way
   // up the top of the scale — is not the interchangeable-names problem the paragraph below describes, and
   // saying so there told a reader the opposite of the truth.
+  // Where that group holds two distances, the two it hands back are two of them. The sentence below is
+  // that a group holds names at different distances from you; taking the two likeliest names instead
+  // made it answer itself at a fifth of the scale, the chapter's own 866 and 73 presets included, where
+  // the two likeliest are the same distance and a different one is sitting in the same group on screen.
   const samePair = rows => {
     for (const g of groupsIn(rows)) {
       const m = rows.filter(h => h.grp === g);
-      if (m.length > 1) return m;
+      if (m.length > 1) {
+        const other = m.find(h => h.steps !== m[0].steps);
+        return other ? [m[0], other] : m;
+      }
     }
     return null;
   };

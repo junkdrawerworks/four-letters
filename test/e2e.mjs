@@ -329,6 +329,7 @@ assert.equal(await page.evaluate(() => document.getElementById('cmnote').hidden)
 // headline counts, and the line under them called the hidden six "all rarer shapes of the same distances" —
 // so the card contradicted its own headline in one screenful, with no way to see the rest.
 const GRP = new Map(SCP.map(r => [r.rel, r.grp]));
+const STEPS = new Map(SCP.map(r => [r.rel, r.steps]));
 const CAPTION = new Map(SCP.map(r => [r.rel, stepsApart(r)]));
 {
   await page.click('[data-cm="218"]');
@@ -402,7 +403,7 @@ const CAPTION = new Map(SCP.map(r => [r.rel, stepsApart(r)]));
     assert.doesNotMatch(said, /A grandparent and a half sibling/,
       `${at} cM: the closing paragraph still names a fixed pair`);
     // "...will separate them. Here, <name> is three steps away and <name> two steps, and the same..."
-    const names = /will separate them\. (?:Here, )?(.+?) is [a-z]+ steps? away and (.+?) [a-z]+ steps?, and/;
+    const names = /will separate them\. (?:Here, )?(.+?) is ([a-z]+) steps? away and (.+?) ([a-z]+) steps?, and/;
     const m = said.match(names);
     if (!m) {
       assert.doesNotMatch(said, /the same amount is expected of both/,
@@ -410,10 +411,19 @@ const CAPTION = new Map(SCP.map(r => [r.rel, stepsApart(r)]));
       continue;
     }
     const on = await rels();
-    for (const rel of [m[1], m[2]]) {
+    for (const rel of [m[1], m[3]]) {
       assert.ok(on.includes(rel), `${at} cM: the paragraph names ${rel}, which is not in the list above it`);
     }
-    assert.notEqual(m[1], m[2], `${at} cM: the paragraph names one relationship twice`);
+    assert.notEqual(m[1], m[3], `${at} cM: the paragraph names one relationship twice`);
+    // And where the group on screen holds two distances, the two names are two of them. The sentence
+    // they close says a group holds names at different distances from you, so naming the two likeliest —
+    // both four steps at 866 cM, the chapter's own first-cousin preset, with a half aunt three steps in
+    // the same group two rows below — left it answering itself.
+    const band = [...new Set(on.filter(r => GRP.get(r) === GRP.get(m[1])).map(r => STEPS.get(r)))];
+    if (band.length > 1) {
+      assert.notEqual(m[2], m[4],
+        `${at} cM: the example names two at ${m[2]} steps, and its group on screen holds ${band.join(' and ')}`);
+    }
   }
   // 1,500 cM is the part of the scale the fixed sentence was written for: all three rows there are the
   // same distance, so a half sibling really is in the list and the example says so off the list.
