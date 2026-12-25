@@ -36,7 +36,7 @@ test('every row of the table is internally consistent', () => {
   const zeros = SCP.filter(r => r.min === 0);
   assert.ok(zeros.length > 20, 'most distant relationships should have a recorded zero');
   assert.ok(zeros.every(r => r.avg > 0), 'averages exclude the zeros, so none should be zero');
-  // And every row has its meiosis distance. Thirteen of them had none — a parent and the twelve
+  // And every row has its meiosis grouping, and its own step count. Thirteen had no grouping — a parent and the twelve
   // cousins past the fourth — which groupsIn() silently dropped, so the headline count was short
   // wherever one of them was in the list. See the grouping test below for what holds the values.
   for (const r of SCP) {
@@ -144,7 +144,7 @@ test('a parent and a full sibling are two different distances, not one', () => {
     const h = consistentWith(cm);
     assert.equal(groupsIn(h).length, new Set(h.map(r => r.grp)).size,
       `${cm} cM: a row was dropped from the count`);
-    assert.ok(groupsIn(h).length > 0, `${cm} cM: ${h.length} relationships and no distances`);
+    assert.ok(groupsIn(h).length > 0, `${cm} cM: ${h.length} relationships and no groupings`);
   }
 });
 
@@ -153,7 +153,7 @@ test('a shared-cM figure never names one relationship', () => {
     const hits = consistentWith(cm);
     assert.ok(hits.length > 1, `${cm} cM resolved to a single relationship`);
   }
-  // The chapter's case turns on 218 cM. It should be ambiguous across several distances, not just names.
+  // The chapter's case turns on 218 cM. It should be ambiguous across several groupings, not just names.
   const at218 = consistentWith(218);
   assert.ok(at218.length >= 10, `218 cM: only ${at218.length} relationships`);
   assert.ok(groupsIn(at218).length >= 3, '218 cM should span several expected amounts, not only names');

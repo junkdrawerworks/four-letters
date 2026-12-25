@@ -146,8 +146,9 @@ export function consistentWith(cm) {
     .sort((a, b) => b.share - a.share);
 }
 
-// The distinct meiosis groupings among a set of candidates: how many genuinely different distances from
-// you the number could mean, as against how many names it could carry.
+// The distinct meiosis groupings among a set of candidates: how many genuinely different amounts the
+// number could be an instance of, as against how many names it could carry. Not distances — see `steps`
+// at the top of this file, which is what a reader is told under each name.
 export function groupsIn(hits) {
   return [...new Set(hits.map(h => h.grp).filter(g => g != null))].sort((a, b) => a - b);
 }

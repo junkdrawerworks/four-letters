@@ -160,15 +160,15 @@ test('the shares add up at every figure a reader can reach', () => {
   assert.equal(empty, REPORTING_FLOOR, 'the only empty figures in range are the ones under the floor');
 });
 
-test('the count of distances never drops a relationship that is in the list', () => {
+test('the count of expected amounts never drops a relationship that is in the list', () => {
   // groupsIn() filters out rows with no grouping, and thirteen rows had none, so the chapter's headline
   // count was short at 1,231 figures — including its own first preset, where a parent and a full sibling
-  // were reported as one distance. Every row carries a grouping now; this holds that.
+  // were counted as one grouping. Every row carries a grouping now; this holds that.
   for (const r of SCP) assert.ok(Number.isInteger(r.grp), `${r.rel}: grouping ${r.grp} is not a number`);
   for (let cm = REPORTING_FLOOR; cm <= 3720; cm++) {
     const hits = consistentWith(cm);
     assert.equal(groupsIn(hits).length, new Set(hits.map(h => h.grp)).size, `${cm} cM: a row was dropped`);
-    assert.ok(groupsIn(hits).length > 0, `${cm} cM: ${hits.length} relationships and no distances`);
+    assert.ok(groupsIn(hits).length > 0, `${cm} cM: ${hits.length} relationships and no groupings`);
   }
 });
 
