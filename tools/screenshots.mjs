@@ -1,5 +1,8 @@
 // Renders the README screenshots (docs/*.png) and the link preview (og.png):  node tools/screenshots.mjs
-// Nothing here is random, so the same pictures come out every time.
+// Nothing here is random, so the same pictures come out every time. The helix in chapter 1 turns on its own,
+// which made the shot of it a different frame on every run, so every context here asks for reduced motion:
+// js/chapters/thread.js reads that setting and holds the molecule still, and the still frame is what is
+// committed. Check md5sum docs/*.png og.png against git after a run; it should come back clean.
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import { createServer } from 'node:http';
@@ -24,7 +27,7 @@ const browser = await pw.chromium.launch();
 await mkdir(join(root, 'docs'), { recursive: true });
 
 async function open(hash, viewport, deviceScaleFactor) {
-  const ctx = await browser.newContext({ viewport, deviceScaleFactor, hasTouch: true, serviceWorkers: 'block' });
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor, hasTouch: true, serviceWorkers: 'block', reducedMotion: 'reduce' });
   const page = await ctx.newPage();
   await page.goto(base + 'index.html' + hash);
   await page.evaluate(() => document.fonts.ready);
@@ -69,7 +72,7 @@ async function open(hash, viewport, deviceScaleFactor) {
   const font = async f => `data:font/woff2;base64,${(await readFile(join(root, 'fonts', f))).toString('base64')}`;
   const sans = await font('plex-sans.woff2').catch(() => null);
 
-  const ctx = await browser.newContext({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1, serviceWorkers: 'block' });
+  const ctx = await browser.newContext({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1, serviceWorkers: 'block', reducedMotion: 'reduce' });
   const card = await ctx.newPage();
   await card.setContent(`<!doctype html><meta charset="utf-8"><style>
     ${sans ? `@font-face{font-family:'Plex';src:url('${sans}') format('woff2-variations');font-weight:400 700}` : ''}
