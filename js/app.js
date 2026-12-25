@@ -62,7 +62,13 @@ async function show(chapter, { focus = false } = {}) {
   // Both are honoured, so a chapter's listeners and timers go when the reader leaves it.
   const bye = mod.mount(stage);
   leave = typeof bye === 'function' ? bye : (typeof mod.leave === 'function' ? mod.leave : null);
-  if (focus) document.getElementById('main').focus({ preventScroll: true });
+  if (focus) {
+    // A chapter opened from the rail is a new page, so it starts at its top. The rail is sticky and the
+    // reader's place in the last chapter is not kept (Back doesn't restore it either), so without this a
+    // chapter opens at whatever offset the last one was left at, heading and all thousands of pixels up.
+    scrollTo({ top: 0 });
+    document.getElementById('main').focus({ preventScroll: true });
+  }
 }
 
 addEventListener('hashchange', () => {

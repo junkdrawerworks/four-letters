@@ -273,6 +273,21 @@ for (const width of [360, 420, 390]) {
 assert.deepEqual(await page.evaluate(() => window.__detachedPaints), [],
   'a chapter that has been left is still drawing: its cleanup never ran');
 
+// And a chapter opened from the rail starts at its own top: the rail is sticky, so reading one to the end
+// and tapping the next used to open it thousands of pixels in, with its heading and intro off the top.
+for (const [from, to] of [['match-list', 'a-face'], ['your-own', 'thread'], ['a-hair', 'not-just-us']]) {
+  await page.click(`a[href="#${from}"]`);
+  await page.waitForFunction(f => document.getElementById('stage').dataset.chapter === f, from);
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await settle();
+  assert.ok(await page.evaluate(() => scrollY) > 100, `chapter ${from} is too short to prove anything`);
+  await page.click(`a[href="#${to}"]`);
+  await page.waitForFunction(t => document.getElementById('stage').dataset.chapter === t, to);
+  await settle();
+  assert.equal(await page.evaluate(() => Math.round(scrollY)), 0,
+    `opened from the foot of ${from}, chapter ${to} did not start at its top`);
+}
+
 // Chapter 5's ancestor card states a dice roll as a fact about the reader's own genome, and the roll comes
 // out differently every time the slider moves: "120 of them left something in your DNA … here the luckiest
 // one gave you 2.6%", then 124 and 3.3%, then 121 and 3.0%. The run is the run's; only what is true of
