@@ -14,9 +14,11 @@
 //        among cousins who shared anything at all, not the average among cousins
 //   max  the most any pair shared
 //   sd   the standard deviation
-//   exp  what the simple arithmetic of inheritance predicts, from the report's own meiosis table
+//   exp  what the simple arithmetic of inheritance predicts, from the report's own meiosis table, which
+//        runs from a full sibling out to a fourth cousin and stops: a parent and the far cousins have none
 //   grp  the meiosis grouping: relationships in the same group are separated by the same number of steps
-//        through the family, share the same expected amount, and cannot be told apart by cM at all
+//        through the family and cannot be told apart by cM at all. It is the number of steps minus one, so
+//        a parent and child are 0, a full sibling 1, a first cousin 3 and an eighth cousin 17.
 //
 // A genome is about 3,500 cM as the testing companies count it, which is not the same as the 3,346 cM of
 // the genetic map in genetic-map.js — the companies' figure includes the X and uses a different map.
@@ -26,7 +28,7 @@ export const SCP_SUBMITTED = 59714;
 export const SCP_ANALYSED = 55418;
 
 export const SCP = [
-  { rel: 'Parent / child', n: 2412, min: 2376, avg: 3485, max: 3720, sd: 115, exp: null, grp: null },
+  { rel: 'Parent / child', n: 2412, min: 2376, avg: 3485, max: 3720, sd: 115, exp: null, grp: 0 },
   { rel: 'Full sibling', n: 2465, min: 1613, avg: 2613, max: 3488, sd: 203, exp: 2550, grp: 1 },
   { rel: 'Aunt / uncle / niece / nephew', n: 2695, min: 1201, avg: 1741, max: 2282, sd: 180, exp: 1700, grp: 2 },
   { rel: 'Grandparent / grandchild', n: 1106, min: 984, avg: 1754, max: 2462, sd: 236, exp: 1700, grp: 2 },
@@ -62,22 +64,26 @@ export const SCP = [
   { rel: 'Fourth cousin once removed', n: 2383, min: 0, avg: 28, max: 126, sd: 20, exp: 7, grp: 10 },
   { rel: 'Half third cousin twice removed', n: 55, min: 0, avg: 27, max: 78, sd: 15, exp: 7, grp: 10 },
   { rel: 'Half fourth cousin', n: 89, min: 0, avg: 30, max: 74, sd: 18, exp: 7, grp: 10 },
-  { rel: 'Fourth cousin twice removed', n: 603, min: 0, avg: 22, max: 93, sd: 16, exp: null, grp: null },
-  { rel: 'Fifth cousin', n: 1130, min: 0, avg: 25, max: 117, sd: 18, exp: null, grp: null },
-  { rel: 'Fourth cousin three times removed', n: 89, min: 0, avg: 19, max: 60, sd: 12, exp: null, grp: null },
-  { rel: 'Fifth cousin once removed', n: 975, min: 0, avg: 21, max: 80, sd: 15, exp: null, grp: null },
-  { rel: 'Fifth cousin twice removed', n: 242, min: 0, avg: 18, max: 65, sd: 12, exp: null, grp: null },
-  { rel: 'Sixth cousin', n: 441, min: 0, avg: 18, max: 71, sd: 13, exp: null, grp: null },
-  { rel: 'Fifth cousin three times removed', n: 34, min: 0, avg: 13, max: 30, sd: 7, exp: null, grp: null },
-  { rel: 'Sixth cousin once removed', n: 441, min: 0, avg: 15, max: 56, sd: 9, exp: null, grp: null },
-  { rel: 'Sixth cousin twice removed', n: 161, min: 0, avg: 13, max: 45, sd: 8, exp: null, grp: null },
-  { rel: 'Seventh cousin', n: 258, min: 0, avg: 14, max: 57, sd: 9, exp: null, grp: null },
-  { rel: 'Seventh cousin once removed', n: 330, min: 0, avg: 12, max: 50, sd: 7, exp: null, grp: null },
-  { rel: 'Eighth cousin', n: 239, min: 0, avg: 11, max: 42, sd: 5, exp: null, grp: null },
+  { rel: 'Fourth cousin twice removed', n: 603, min: 0, avg: 22, max: 93, sd: 16, exp: null, grp: 11 },
+  { rel: 'Fifth cousin', n: 1130, min: 0, avg: 25, max: 117, sd: 18, exp: null, grp: 11 },
+  { rel: 'Fourth cousin three times removed', n: 89, min: 0, avg: 19, max: 60, sd: 12, exp: null, grp: 12 },
+  { rel: 'Fifth cousin once removed', n: 975, min: 0, avg: 21, max: 80, sd: 15, exp: null, grp: 12 },
+  { rel: 'Fifth cousin twice removed', n: 242, min: 0, avg: 18, max: 65, sd: 12, exp: null, grp: 13 },
+  { rel: 'Sixth cousin', n: 441, min: 0, avg: 18, max: 71, sd: 13, exp: null, grp: 13 },
+  { rel: 'Fifth cousin three times removed', n: 34, min: 0, avg: 13, max: 30, sd: 7, exp: null, grp: 14 },
+  { rel: 'Sixth cousin once removed', n: 441, min: 0, avg: 15, max: 56, sd: 9, exp: null, grp: 14 },
+  { rel: 'Sixth cousin twice removed', n: 161, min: 0, avg: 13, max: 45, sd: 8, exp: null, grp: 15 },
+  { rel: 'Seventh cousin', n: 258, min: 0, avg: 14, max: 57, sd: 9, exp: null, grp: 15 },
+  { rel: 'Seventh cousin once removed', n: 330, min: 0, avg: 12, max: 50, sd: 7, exp: null, grp: 16 },
+  { rel: 'Eighth cousin', n: 239, min: 0, avg: 11, max: 42, sd: 5, exp: null, grp: 17 },
 ];
 
-// What each meiosis grouping means in plain words, for the lines under a result.
+// What each meiosis grouping means in plain words, for the lines under a result. A grouping is the number
+// of steps minus one, so 0 is a parent and a child, one meiosis apart. Every one of the 48 rows has one:
+// leaving thirteen of them without, as this file used to, made groupsIn() drop them and the chapter told a
+// reader that a parent and a full sibling were the same distance away.
 export const GROUPING = {
+  0: 'one step apart through the family',
   1: 'two steps apart through the family',
   2: 'three steps apart',
   3: 'four steps apart',
@@ -88,6 +94,13 @@ export const GROUPING = {
   8: 'nine steps apart',
   9: 'ten steps apart',
   10: 'eleven steps apart',
+  11: 'twelve steps apart',
+  12: 'thirteen steps apart',
+  13: 'fourteen steps apart',
+  14: 'fifteen steps apart',
+  15: 'sixteen steps apart',
+  16: 'seventeen steps apart',
+  17: 'eighteen steps apart',
 };
 
 // A normal curve. The submitted distributions are not exactly normal — they lean right — but the report

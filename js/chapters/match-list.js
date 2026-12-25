@@ -80,6 +80,10 @@ function drawLookup() {
   const el = root.querySelector('#lookup-out');
   const hits = consistentWith(cm);
   const grps = groupsIn(hits);
+  // Whether any one distance here holds more than one name. Several distances with a single name each — a
+  // parent against a full sibling, all the way up the top of the scale — is not the interchangeable-names
+  // problem the paragraph below describes, and saying so there told a reader the opposite of the truth.
+  const confusable = grps.some(g => hits.filter(h => h.grp === g).length > 1);
   const top = hits.slice(0, 8);
   const rest = hits.length - top.length;
 
@@ -91,12 +95,12 @@ function drawLookup() {
     : `
       <p class="qsay"><b>${hits.length} recorded relationship${hits.length === 1 ? '' : 's'}</b>
         shared ${fmt(cm)} cM${hits.length > 1
-    ? `, and they fall into <b>${grps.length || 1} genuinely different distance${grps.length === 1 ? '' : 's'}</b> from you.`
+    ? `, and they fall into <b>${grps.length} genuinely different distance${grps.length === 1 ? '' : 's'}</b> from you.`
     : '.'}</p>
       <div class="relrows">
         ${top.map(h => `
           <div class="relrow">
-            <span class="relname">${h.rel}${h.grp ? `<small>${GROUPING[h.grp]}</small>` : ''}</span>
+            <span class="relname">${h.rel}${h.grp != null ? `<small>${GROUPING[h.grp]}</small>` : ''}</span>
             <span class="relbar"><b style="--w:${(h.share * 100).toFixed(1)}%"></b></span>
             <span class="relnum">${h.min}–${h.max}<small>avg ${h.avg}</small></span>
           </div>`).join('')}
@@ -108,9 +112,12 @@ function drawLookup() {
       also have the narrowest recorded ranges, having been submitted a few dozen times, and without the
       second term they float to the top of every list. It is a way of ordering the list, not a probability
       that the relationship is the right one.</p>
-    <p class="read">${grps.length > 1 ? `This is the problem in one picture. Everything in a group is the
+    <p class="read">${confusable ? `This is the problem in one picture. Everything in a group is the
       same number of steps through the family and shares the same amount on average, so no amount of DNA
       will separate them. A grandparent and a half sibling are the same number.`
+    : grps.length > 1 ? `Each of these is a different distance through the family, and here each one carries
+      a single name. That is as sharp as this instrument gets, and it is still a list of genuinely different
+      answers that the amount shared does not choose between.`
     : 'Even where one distance fits, the names inside it are interchangeable as far as the DNA is concerned.'}</p>
     ${cite('shared-cm-v4')}`;
 }
