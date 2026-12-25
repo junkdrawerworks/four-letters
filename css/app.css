@@ -820,6 +820,11 @@ table.rel td { font-family: 'Plex Mono', ui-monospace, monospace; font-variant-n
   .sphead, .sprow { grid-template-columns: minmax(0, 7.2em) minmax(0, 1fr) minmax(0, 1fr); gap: 7px; }
   .sphead strong { font-size: 11px; }
   .spbar { grid-template-columns: minmax(0, 1fr) 2.6em; gap: 5px; }
+  /* A heading cell has no number in it, so the grid that makes room for one left each heading the 1fr
+     track and 2.6em of nothing: "How much of your genome lines up with theirs" wrapped to seven one-word
+     lines and the header stood 138px tall at 320px before a single row of data. Given its whole column it
+     is 66px there and 52px at 390px. */
+  .sphead .spbar { display: block; }
   .spbar em { font-size: 10.5px; }
   .spname { font-size: 13px; }
 }

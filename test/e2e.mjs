@@ -1258,6 +1258,22 @@ await page.waitForSelector('.sprow');
   assert.deepEqual(odd, [], 'chapter 4 prints percentages at two different precisions');
 }
 
+// And the two column headings have to fit above the table rather than stand in front of it. The grid that
+// makes room for a number beside each bar was being reused for heading cells, which have no number in
+// them, so each heading had the 1fr track and 2.6em of nothing: "How much of your genome lines up with
+// theirs" wrapped to seven one-word lines and the header stood 138px tall at 320px and 109px at 390px.
+for (const [width, most] of [[390, 70], [320, 95]]) {
+  await page.setViewportSize({ width, height: 844 });
+  await page.waitForTimeout(100);
+  const tall = await page.evaluate(() => {
+    const h = document.querySelector('.sphead');
+    return getComputedStyle(h).display === 'none' ? 0 : h.getBoundingClientRect().height;
+  });
+  assert.ok(tall <= most,
+    `at ${width}px chapter 4's two column headings are ${Math.round(tall)}px tall before a row of data`);
+}
+await page.setViewportSize({ width: 390, height: 844 });
+
 // Chapter 3's scale is in copies of a letter. Two sentences on it are about people instead, and both said
 // "three people in ten" — the 28% copy frequency with the word changed. Under Hardy–Weinberg it is 49%.
 {
