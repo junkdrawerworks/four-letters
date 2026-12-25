@@ -259,7 +259,8 @@ function body() {
   if (s.id === 'matches') {
     return `
       <p>The profile is uploaded, and overnight it is compared against every profile in both databases.
-        This is what comes back. Tap a match to see what a genealogist does with it.</p>
+        This is what comes back: for each match the total shared across the whole genome, and beside it
+        the longest single unbroken stretch of it. Tap a match to see what a genealogist does with it.</p>
       <div class="mlist">
         ${MATCHES.map((m, i) => `
           <button class="mrow" type="button" data-m="${i}" aria-pressed="${read.has(i)}">
@@ -274,6 +275,10 @@ function body() {
         fourth and fifth cousins, mostly ignored.<br>
         ${TAIL.far.count} more between ${TAIL.far.from} and ${TAIL.far.to} cM. Below about 10 cM a shared
         stretch is as likely to be coincidence as inheritance. Noise.</p>
+      <p class="read">That threshold is on the second number, not the first. One long unbroken stretch is
+        hard to come by through chance alone and a scatter of short ones is not, so towards the bottom of
+        a match list the longest stretch is what separates a real cousin from a stranger — and it means
+        two people can share the same total in quite different shapes.</p>
       <p class="read">Nobody on this list is a suspect. Not one of them has done anything, and most of them
         have never heard of the case or of each other. The top match is a second cousin: someone whose
         great-grandparents were the same as this man's great-grandparents, and who has very probably never

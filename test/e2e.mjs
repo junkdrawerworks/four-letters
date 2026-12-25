@@ -423,6 +423,23 @@ await page.waitForSelector('#read-c');
   assert.deepEqual(titles.filter(t => /your DNA/.test(t)), [], 'a dot still claims a share of the reader');
 }
 
+// Chapter 6's match list prints a second number under the caption "longest" for all ten matches, and
+// nothing on the site said what it was: grepping js/ for "longest" found the template and a comment in
+// case.js and nothing else. It is the half of the chapter that explains why the tail is thrown away.
+{
+  await page.click('a[href="#match-list"]');
+  await page.waitForSelector('.steps');
+  const matches = await page.$$eval('.steps button', bs => bs.findIndex(b => /match list/i.test(b.textContent)));
+  assert.ok(matches > 0, 'chapter 6 has no match-list step');
+  await page.click(`.steps button[data-s="${matches}"]`);
+  await page.waitForSelector('.mlist .mrow');
+  const said = (await page.textContent('.stepbody')).replace(/\s+/g, ' ');
+  assert.match(said, /longest single unbroken stretch/,
+    'the second number on every row of the match list is never named');
+  assert.match(said, /same total in quite different shapes/,
+    'nothing says two people can share one total in different shapes');
+}
+
 // Chapter 6's narrowing step quotes Erlich et al. 2018 inside quotation marks, and four words went missing
 // from inside them. A quotation has to be the sentence the paper prints, so the e2e walks to the end of the
 // narrowing and reads it. The last filter shows the paper's own outcome, not a percentage worked backwards.
