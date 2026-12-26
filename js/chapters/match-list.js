@@ -8,6 +8,7 @@ import { REACH } from '../consumer.js';
 import { cite } from '../sources.js';
 import { commas } from '../format.js';
 import { readSetting, writeSetting } from '../address.js';
+import { chapterLink } from '../contents.js';
 
 // How big the pool police may search is, in millions, written once and used twice in the step below and
 // again by chapter 9. It comes off the two searchable rows of the kit counts chapter 9 charts, so the two
@@ -206,7 +207,8 @@ function drawLookup() {
   el.innerHTML = `
     ${hits.length === 0 ? (cm < REPORTING_FLOOR ? `
       <p class="qsay"><b>There is nothing here to read.</b> Below ${REPORTING_FLOOR} cM nothing counts as
-        shared — here, and in chapter 5's meiosis — because a stretch that short cannot be told from
+        shared — here, and in ${chapterLink('half-of-each', 'chapter 5’s meiosis')} — because a stretch
+        that short cannot be told from
         coincidence. And plenty of real pairs in the project, third cousins and further out, shared nothing
         detectable with each other at all, so this end of the scale is not a distant relationship. It is
         the absence of one.</p>` : `
@@ -328,7 +330,8 @@ function body() {
       <p class="read">This is the whole technical leap, and it is not subtle: it is the difference between
         a fingerprint and a family. The same shift also means the profile now carries ancestry and health
         information that the forensic one never did, which is why the rules around it are argued about.</p>
-      <p class="read">Chapter 7 is about what you can read this from — because “a swab from an object” is
+      <p class="read">${chapterLink('a-hair', 'Chapter 7')} is about what you can read this from —
+        because “a swab from an object” is
         doing a lot of work in this sentence, and a rootless hair takes picograms and an entirely different
         laboratory.</p>`;
   }
@@ -359,7 +362,8 @@ function body() {
         <p class="read">That is the ceiling, though, and not the pool. In both of these a profile is
           matched by police only if its own setting allows it, and neither company publishes how many
           profiles that leaves — so what can actually be searched is smaller than ${POLICE_M} million by an
-          amount nobody outside the two companies knows. Chapter 9 charts all five databases and comes back
+          amount nobody outside the two companies knows. ${chapterLink('your-own', 'Chapter 9')} charts
+          all five databases and comes back
           to this.</p>
         <p class="read">Both settings point the same way, and it is worth saying which way, because the
           two companies are often described as opposites. GEDmatch has required an opt-in since May 2019.
@@ -619,7 +623,8 @@ export function mount(el) {
 
   root.innerHTML = `
     <h2>The match list</h2>
-    <p class="intro">Chapter 5 showed how DNA moves between people. This one is about what that makes
+    <p class="intro">${chapterLink('half-of-each', 'Chapter 5')} showed how DNA moves between people.
+      This one is about what that makes
       findable. A number of shared centimorgans is the only thing a database gives you about a stranger,
       and the first instrument here is about how little that number says on its own. The second is a cold
       case, invented, worked by the method exactly as it is really done.</p>

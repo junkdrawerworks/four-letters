@@ -6,6 +6,7 @@ import { ITEMS, METHODS, HALF_LIFE, LADDER, CELL_PG } from '../evidence.js';
 import { cite } from '../sources.js';
 import { commas } from '../format.js';
 import { readSetting, writeSetting } from '../address.js';
+import { chapterLink } from '../contents.js';
 
 const DEFAULT_ITEM = 'hair-wgs';
 let item = DEFAULT_ITEM;
@@ -268,8 +269,8 @@ export function mount(el) {
         true likelihood ratio.</p>
       <p class="read">Its other finding is quieter and harder: the proficiency tests that certify analysts
         are built mostly around single-source samples and simple two-person mixtures with plenty of DNA,
-        which are not the samples that cause the trouble. And the matching step at the heart of chapter 6
-        does not accept mixtures at all.</p>
+        which are not the samples that cause the trouble. And the matching step at the heart of
+        ${chapterLink('match-list', 'chapter 6')} does not accept mixtures at all.</p>
       ${cite('nist-8351')}
     </section>
   `;

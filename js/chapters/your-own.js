@@ -4,6 +4,7 @@
 import { TESTS, DATABASES, DATABASES_AS_OF, REACH, relatives, FOUND, PANEL, DELETION, GENOME_BP } from '../consumer.js';
 import { cite } from '../sources.js';
 import { commas } from '../format.js';
+import { chapterLink } from '../contents.js';
 
 let test = 'array';
 let kids = 2;
@@ -122,7 +123,8 @@ function drawFamily() {
       quarter of each grandparent’s — so consenting to a test is consenting on behalf of people who were
       never asked, including ones who would say no, and including everybody who comes after you.</p>
     <p class="read small">The counts are the arithmetic of a tree of that shape; the centimorgan figures
-      are the Shared cM Project averages from chapter 6. Real families are messier in both directions.</p>
+      are the Shared cM Project averages from ${chapterLink('match-list', 'chapter 6')}. Real families
+      are messier in both directions.</p>
     ${cite('shared-cm-v4')}`;
 }
 
@@ -131,11 +133,24 @@ export function mount(el) {
   test = 'array';
   kids = 2;
 
+  // The eight things the opening sentence names are the eight chapters before it, in order, so that
+  // sentence is the contents page the piece never had: the one place the whole argument is listed at
+  // once, and now the one place a reader can go back to any part of it from.
+  const recap = [
+    chapterLink('thread', 'a molecule'),
+    chapterLink('reading', 'a code'),
+    chapterLink('one-letter', 'a variant'),
+    chapterLink('not-just-us', 'a species'),
+    chapterLink('half-of-each', 'a meiosis'),
+    chapterLink('match-list', 'a match list'),
+    chapterLink('a-hair', 'a hair'),
+    chapterLink('a-face', 'a face'),
+  ].join(', ');
+
   root.innerHTML = `
     <h2>Your own</h2>
-    <p class="intro">Eight chapters of other people’s DNA: a molecule, a code, a variant, a species, a
-      meiosis, a match list, a hair, a face. This one is about the test in the drawer, or the one in the
-      advertisement, and what it is actually doing. About ${(REACH.total / 1000000).toFixed(0)} million
+    <p class="intro">Eight chapters of other people’s DNA: ${recap}. This one is about the test in the
+      drawer, or the one in the advertisement, and what it is actually doing. About ${(REACH.total / 1000000).toFixed(0)} million
       kits have been taken. About one American in five has done it.</p>
     <!-- The one-in-five is the only number in this chapter that no card below restates, so its source
          sits here rather than under a card. The 58 million is the five databases added up, and the card
@@ -168,7 +183,8 @@ export function mount(el) {
       </div>
       <p class="read">This is not a scandal; it is the method working. The estimate is a model output with
         a confidence interval, handed to you as a tidy pie chart. The pie chart is the part that lies.
-        Chapter 4’s lesson applies here too: a percentage is only as meaningful as the thing it is
+        ${chapterLink('not-just-us', 'Chapter 4’s lesson')} applies here too: a percentage is only as
+        meaningful as the thing it is
         measured against.</p>
       ${cite('ancestry-regions-2026')}
     </section>
@@ -226,7 +242,8 @@ export function mount(el) {
       <p class="read small">Kits, not people, and as they stood in ${DATABASES_AS_OF}: many testers are in
         more than one, and these count everyone ever tested rather than active accounts. *GEDmatch’s figure
         is an outside projection, not a company number.</p>
-      <p class="read">Chapter 6’s arithmetic lands here. The 2018 projection was that about
+      <p class="read">${chapterLink('match-list', 'Chapter 6’s arithmetic')} lands here. The 2018
+        projection was that about
         ${(REACH.enough / 1000000).toFixed(0)} million people of one ancestry would be enough to put a third
         cousin within reach of almost anybody in that group. There are now
         ${(REACH.total / 1000000).toFixed(0)} million kits. But they

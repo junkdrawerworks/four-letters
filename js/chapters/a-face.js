@@ -8,6 +8,7 @@
 import { TRAITS, TEST_SET, CANNOT, INCIDENTS } from '../phenotype.js';
 import { cite } from '../sources.js';
 import { commas } from '../format.js';
+import { chapterLink } from '../contents.js';
 
 let trait = 'eye';
 let showInter = false;
@@ -109,7 +110,8 @@ export function mount(el) {
 
   root.innerHTML = `
     <h2>The face it won’t give you</h2>
-    <p class="intro">Chapter 6 found a stranger through their cousins, and chapter 7 said what a sample
+    <p class="intro">${chapterLink('match-list', 'Chapter 6')} found a stranger through their cousins,
+      and ${chapterLink('a-hair', 'chapter 7')} said what a sample
       can be read from and what it still cannot say. This chapter is about the other
       promise made on the same programmes: that the DNA itself will describe the person — eyes, hair,
       skin, a face. Some of that is real. The part everybody pictures is not, and the gap between the two
@@ -214,7 +216,8 @@ export function mount(el) {
         identification.</p>
       <p>Everything beyond colour is either weak or absent. And the one trait that works best — age — is
         not read from the sequence at all, but from marks laid on top of it.</p>
-      <p class="read">Chapter 6 and this chapter answer the same question from opposite ends. Asked who
+      <p class="read">${chapterLink('match-list', 'Chapter 6')} and this chapter answer the same question
+        from opposite ends. Asked who
         left this DNA, genealogy says: not this person, but somebody related to them, here is the family
         it came from. Prediction says: somebody who looks roughly like this. One of those narrowed a pool
         of 850 to one or two. The other gives, in the words of the chief operating officer whose force

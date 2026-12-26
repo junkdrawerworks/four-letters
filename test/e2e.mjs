@@ -670,6 +670,35 @@ for (const [id, n] of [['one-letter', 3], ['not-just-us', 4], ['half-of-each', 5
   if (id === 'one-letter') assert.ok(named.includes(2), 'chapter 3 re-teaches chapter 2 without naming it');
   if (id === 'a-face') assert.ok(named.includes(7), 'chapter 8 steps over chapter 7 on its way to chapter 6');
 }
+
+// And those mentions are links. There was no link between chapters anywhere in the piece: a reader on
+// chapter 9 told that chapter 6's arithmetic lands here had to find the bar, scroll it sideways, find
+// six and come back by hand. Chapter 9's opening sentence names all eight chapters before it, which in
+// eight links is the contents page the piece never had.
+{
+  await page.click('a[href="#your-own"]');
+  await page.waitForFunction(() => document.getElementById('stage').dataset.chapter === 'your-own'
+    && document.querySelector('#stage h2'));
+  const recap = await page.evaluate(() =>
+    [...document.querySelectorAll('.intro .chapref')].map(a => `${a.getAttribute('href')} ${a.textContent}`));
+  assert.deepEqual(recap, ['#thread a molecule', '#reading a code', '#one-letter a variant',
+    '#not-just-us a species', '#half-of-each a meiosis', '#match-list a match list', '#a-hair a hair',
+    '#a-face a face'], "chapter 9's opening sentence does not link the eight chapters it names");
+  // A mention inside a sentence must not be dressed as a link out to a paper: those are the small quiet
+  // ones under a fact, and telling the two apart is the whole reason .chapref exists.
+  const inks = await page.evaluate(() => ({
+    inText: getComputedStyle(document.querySelector('#stage .chapref')).color,
+    toPaper: getComputedStyle(document.querySelector('#stage .src a')).color,
+  }));
+  assert.notEqual(inks.inText, inks.toPaper, 'an in-text chapter link is drawn like a link out to a paper');
+  // And it goes where it says. Scrolled down, so the chapter it opens has to come up at its own top.
+  await page.evaluate(() => scrollTo(0, 2000));
+  await page.click('#stage .intro a[href="#match-list"]');
+  await page.waitForFunction(() => document.getElementById('stage').dataset.chapter === 'match-list'
+    && document.querySelector('#cmin'));
+  assert.equal(await page.evaluate(() => Math.round(scrollY)), 0,
+    'a chapter opened from a mention in the prose did not start at its top');
+}
 {
   await page.click('a[href="#reading"]');
   await page.waitForFunction(() => document.getElementById('stage').dataset.chapter === 'reading');

@@ -24,3 +24,18 @@ export const chapterAt = id => CHAPTERS.find(c => c.id === id) ?? null;
 
 // How a chapter is named at the foot of another one, and in the bar: "4. Not just us".
 export const numbered = c => `${c.n}. ${c.title}`;
+
+// A mention of another chapter, in the middle of a sentence. The writing points at another chapter a
+// dozen times — "Chapter 6 found a stranger through their cousins", "Chapter 6's arithmetic lands here" —
+// and not one of them used to be a link: the bar was the only way across, so a reader on chapter 9 who
+// was told that chapter 6's arithmetic lands here had to find the bar, scroll it sideways, lose their
+// place and come back by hand.
+//
+// The words are the chapter's own, because the sentence has to read as a sentence; all this has to get
+// right is where it goes. test/contents.test.mjs fails if a chapter links to one that is not here, if it
+// links to itself, or if it names a chapter by number in its prose and does not link to it anywhere.
+export function chapterLink(id, text) {
+  const c = chapterAt(id);
+  if (!c) throw new Error(`linked to a chapter that doesn't exist: ${id}`);
+  return `<a class="chapref" href="#${c.id}">${text}</a>`;
+}

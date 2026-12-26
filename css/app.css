@@ -347,6 +347,20 @@ button, select, input {
 .onward-dir { color: var(--ink-3); font-size: 14px; }
 .onward-name { font-weight: 600; }
 
+/* A mention of another chapter, inside a sentence -------------------------- */
+
+/* Deliberately not the style of a link out to a paper: those live in .src, small and in the quiet ink,
+   under the fact they hold up. This one is in the body's own ink with a hairline under it, so it reads
+   as part of the sentence until you look for it. */
+.chapref {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--rule-2);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.chapref:hover, .chapref:focus-visible { text-decoration-color: currentColor; }
+
 /* The footer -------------------------------------------------------------- */
 
 .jd-foot {

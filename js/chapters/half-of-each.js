@@ -9,6 +9,7 @@ import { SCP, SCP_SUBMITTED, SCP_ANALYSED, REPORTING_FLOOR } from '../shared-cm.
 import { rng, gamete, siblings, ancestry, cousins } from '../meiosis.js';
 import { cite } from '../sources.js';
 import { commas } from '../format.js';
+import { chapterLink } from '../contents.js';
 
 const rand = rng(`half-of-each:${Math.random()}`);
 const sum = segs => segs.reduce((t, s) => t + (s.to - s.from), 0);
@@ -183,7 +184,8 @@ export function mount(root) {
 
     <section class="card inst">
       <h3>What this means for a match list</h3>
-      <p>The next chapter is a match list. These are the numbers it rests on — counted from the same
+      <p>${chapterLink('match-list', 'The next chapter')} is a match list. These are the numbers it
+        rests on — counted from the same
         simulation rather than copied off a chart, with what inheritance predicts and what real relatives
         report beside them.</p>
       <div class="tablewrap"><table class="rel" id="rel"></table></div>

@@ -4,6 +4,7 @@
 import { SPECIES, ALIGN_NOTE, PAIRS, GENE_COUNTS } from '../species.js';
 import { cite } from '../sources.js';
 import { commas } from '../format.js';
+import { chapterLink } from '../contents.js';
 
 const GROUP = {
   ape: 'another ape', primate: 'another primate', mammal: 'another mammal',
@@ -163,7 +164,8 @@ export function mount(root) {
 
     <section class="card inst">
       <h3>The part that never changed at all</h3>
-      <p>Chapter 2 translated a human gene with a table of sixty-four three-letter words. That table is not
+      <p>${chapterLink('reading', 'Chapter 2')} translated a human gene with a table of sixty-four
+        three-letter words. That table is not
         a human table. GCA means alanine in you, in a banana, in baker’s yeast and in the bacteria in your
         gut. Nearly every living thing reads DNA with the same codebook.</p>
       <p>There are exceptions, and they are the kind that proves the rule: the standard code and twenty-six
@@ -182,7 +184,8 @@ export function mount(root) {
     <section class="card inst">
       <h3>And some of them are in you</h3>
       <p>If you have ancestry outside Africa, roughly 2% of your genome came from Neanderthals. Not
-        metaphorically: those are real stretches of real chromosome, inherited the way the next chapter is
+        metaphorically: those are real stretches of real chromosome, inherited the way
+        ${chapterLink('half-of-each', 'the next chapter')} is
         about to describe, from people who were not quite us. Ancient and present-day genomes now date the
         mixing to a single extended period around 47,000 years ago that lasted some 7,000 years, and East
         Asian populations carry about 20% more of it than West Eurasian ones — which is 2.4% against 2.0%,

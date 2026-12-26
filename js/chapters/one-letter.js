@@ -8,6 +8,7 @@ import { CODE, AMINO, transcribe } from '../codons.js';
 import { VARIANTS, BIGGER, KINDS, carriers } from '../variants.js';
 import { FREQ, GROUPS, READ_ON, SOURCE } from '../frequencies.js';
 import { cite } from '../sources.js';
+import { chapterLink } from '../contents.js';
 import { commas } from '../format.js';
 
 const FLOOR = 1e-7;      // the left-hand end of the scale: one in ten million
@@ -92,7 +93,8 @@ export function mount(root) {
 
     <section class="card inst">
       <h3>Two changes that leave the protein exactly as it was</h3>
-      <p>Chapter 2’s bench has a preset for this — a change that does nothing. Both of these swap one
+      <p>${chapterLink('reading', 'Chapter 2’s bench')} has a preset for this — a change that does
+        nothing. Both of these swap one
         letter for another and the cell builds precisely the same amino acid. One of
         them is carried by about ${peoplePct(FREQ.rs1801406.af)} of people and does nothing — the scale above
         counts copies and everybody has two, so ${pct(FREQ.rs1801406.af)} of copies is that many people with
