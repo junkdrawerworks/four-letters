@@ -20,9 +20,13 @@ export const SAMPLE = {
 // The four databases people think of, and what each one permitted in 2026. Only two of them could be
 // searched — which is the point of the step, and a recent change rather than a permanent fact.
 //
-// The sizes of the two searchable ones are the same figures chapter 9 charts, from the same count (The DNA
-// Geek, March 2026): they are what the sentence under the picker adds up to about four million, and two
-// chapters quoting one pool differently is the bug this wording was written to end.
+// Every size here is the figure chapter 9 charts, from the same count (The DNA Geek, "Autosomal DNA
+// database sizes", 14 March 2026): the two searchable ones are what the sentence under the picker adds up
+// to about four million, and two chapters quoting one pool differently is the bug this wording was written
+// to end. Ancestry's said "more than 28 million" — the company's own public figure — while chapter 9
+// charted the 30 million from that post, so the picker mixed two vintages. It is 30 million in both now,
+// and it is written as "about" because the post gives it as an expectation: Ancestry "will be at 30
+// million DNA kits 'any day now'". Chapter 9's footnote marks it a projection, as it does GEDmatch's.
 export const DATABASES = [
   {
     name: 'GEDmatch PRO',
@@ -51,7 +55,7 @@ export const DATABASES = [
   },
   {
     name: 'Ancestry',
-    size: 'more than 28 million DNA profiles, and the records everyone builds trees from',
+    size: 'about 30 million DNA profiles, and the records everyone builds trees from',
     allows: false,
     note: `Never permitted DNA matching, and on 18 August 2025 extended the ban to its whole platform —
            the trees, the newspapers, the grave records, all of it. That is the records database this

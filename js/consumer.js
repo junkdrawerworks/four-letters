@@ -54,8 +54,14 @@ export const DATABASES_AS_OF = 'March 2026';
 // Investigative Genetic Genealogy Matching, and its help centre calls taking part "entirely voluntary".
 // Chapter 6 said the opposite about FamilyTreeDNA from the day the site went up; both chapters now cite
 // those two pages, so neither can state a policy the other contradicts.
+//
+// `est: true` marks a figure the count's own author projected rather than took from the company, and the
+// chapter puts an asterisk beside it. GEDmatch's 2.2 million is "Based on prior growth rates, I project
+// that they're at about 2.2 million"; Ancestry's 30 million is "will be at 30 million DNA kits 'any day
+// now'". Ancestry's carried no asterisk while GEDmatch's did, although by that one source both are the
+// same kind of number.
 export const DATABASES = [
-  { name: 'AncestryDNA', kits: 30000000, police: false },
+  { name: 'AncestryDNA', kits: 30000000, police: false, est: true },
   { name: '23andMe', kits: 14000000, police: false },
   { name: 'MyHeritage DNA', kits: 9600000, police: false },
   { name: 'GEDmatch', kits: 2200000, police: 'opt-in', est: true },

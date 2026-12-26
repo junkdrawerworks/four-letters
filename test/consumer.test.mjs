@@ -232,3 +232,37 @@ test('chapter 9’s two bare numbers carry sources now', async () => {
   assert.match(family.slice(0, 400), /cite\('shared-cm-v4'\)/,
     'the centimorgan averages need the project they are from');
 });
+
+test('a projected kit count is marked as one, wherever it is printed', async () => {
+  // The chart's footnote carried one asterisk, GEDmatch's, although by the same count Ancestry's 30
+  // million is the same kind of number: the post says Ancestry "will be at 30 million DNA kits 'any day
+  // now'" and that it projects GEDmatch "at about 2.2 million". Either both are marked or the footnote is
+  // telling the reader that one of them is a company figure when it is not.
+  const chapter = await readFile(new URL('../js/chapters/your-own.js', import.meta.url), 'utf8');
+  const foot = chapter.slice(chapter.indexOf('Kits, not people'));
+  const note = foot.slice(0, foot.indexOf('</p>')).replace(/\s+/g, ' ');
+  assert.ok(note.includes('*'), 'the footnote no longer explains the asterisk');
+  for (const d of DATABASES) {
+    assert.equal(note.includes(d.name), Boolean(d.est),
+      `${d.name}: the footnote and the est flag disagree about whether its figure is a projection`);
+  }
+  assert.ok(DATABASES.some(d => d.est) && DATABASES.some(d => !d.est),
+    'the asterisk only says anything if some rows carry it and some do not');
+});
+
+test('chapters 6 and 9 give each database one size', async () => {
+  // Chapter 6's picker described Ancestry as "more than 28 million DNA profiles" while chapter 9's chart
+  // of the same count showed 30.0 million, four screens apart and about the same company. The picker's
+  // sizes are prose, so the figure in them is read back out and held to the chart.
+  const { DATABASES: PICKER } = await import('../js/case.js');
+  const SAME = { 'GEDmatch PRO': 'GEDmatch', FamilyTreeDNA: 'FamilyTreeDNA', Ancestry: 'AncestryDNA' };
+  const charted = new Map(DATABASES.map(d => [d.name, d]));
+  for (const d of PICKER) {
+    const also = charted.get(SAME[d.name]);
+    if (!also) continue;  // 23andMe is described in the picker without a figure.
+    const m = d.size.match(/([\d.]+)\s*million/);
+    assert.ok(m, `${d.name}: the picker gives no figure to check against the chart`);
+    assert.equal(Number(m[1]), Number((also.kits / 1e6).toFixed(1)),
+      `${d.name}: the picker says ${m[1]} million and chapter 9 charts ${(also.kits / 1e6).toFixed(1)}`);
+  }
+});
