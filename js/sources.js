@@ -283,6 +283,14 @@ export const SOURCES = {
     what: 'GEDmatch, Privacy and Security — the four settings and what each one permits',
     url: 'https://www.gedmatch.com/privacy-security/',
   },
+  'ftdna-privacy': {
+    what: 'FamilyTreeDNA Privacy Statement, effective 29 July 2025 — “Your information may only be viewable by Law Enforcement Agencies through a Law Enforcement Account if: You have opted in to Matching; You have opted in to Investigative Genetic Genealogy Matching; and You and the Genetic Results uploaded to a Law Enforcement Account result in a Match”',
+    url: 'https://www.familytreedna.com/legal/privacy-statement',
+  },
+  'ftdna-iggm': {
+    what: 'FamilyTreeDNA help centre, “Investigative Genetic Genealogy Matching (IGGM) Introduction” — “You have the option to participate”, and “Participation in IGGM is entirely voluntary”; the companion article describes opting in as switching the toggle on in Account Settings',
+    url: 'https://help.familytreedna.com/hc/en-us/articles/4413980253967-Investigative-Genetic-Genealogy-Matching-IGGM-Introduction',
+  },
   'ancestry-le': {
     what: 'Ancestry, Privacy Center — “Law enforcement, or anyone working on their behalf, cannot use Ancestry’s DNA tools, family trees, record collections, or any part of our platform”',
     url: 'https://www.ancestry.com/c/privacy-center',

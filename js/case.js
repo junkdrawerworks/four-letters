@@ -35,13 +35,16 @@ export const DATABASES = [
     name: 'FamilyTreeDNA',
     size: 'just under 1.8 million Family Finder profiles',
     allows: true,
-    // "In spring 2020 about 3% of users had" went: one honest attempt found no such figure. The published
-    // ones are both 2019, when the policy changed — under 1% of US customers in the first week, and under
-    // 2% a few months later on the company's own president's account — and neither is spring 2020 and
-    // neither is 3%. The note keeps the structural point, which needs no number: how many people changed
-    // the setting is the thing nobody can cite, so the note says what the default does and stops there.
-    note: `Opt-OUT, not opt-in: accounts are matchable unless the account holder went and turned it off,
-           so the default decides for everyone who never goes looking for the setting.`,
+    // This note used to read "Opt-OUT, not opt-in: accounts are matchable unless the account holder went
+    // and turned it off", which flatly contradicted chapter 9's chart of the same five databases. The
+    // company's own current wording settles it the other way: the privacy statement effective 29 July 2025
+    // says a profile is viewable through a law-enforcement account only if its holder "opted in to
+    // Matching" and "opted in to Investigative Genetic Genealogy Matching", and the help centre calls
+    // participation "entirely voluntary" and describes opting in as switching a toggle on. So the note
+    // states the rule the company states, and the step's prose states it again where a source line can
+    // sit under it, which a note rendered inside a button cannot have.
+    note: `Opt-in, and two switches deep: a profile reaches a law-enforcement account only if its holder
+           turned matching on and then turned investigative genetic genealogy matching on as well.`,
   },
   {
     name: 'Ancestry',

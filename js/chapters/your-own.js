@@ -236,7 +236,7 @@ export function mount(el) {
         that, as chapter 6 says, is the ceiling and not the pool: in both of them a profile is matched only
         if its own setting allows it, and neither company publishes how many profiles that leaves. The gap
         is a policy, not a law of nature, and policies move in both directions.</p>
-      ${cite('thednageek-2026', 'erlich-2018')}
+      ${cite('thednageek-2026', 'erlich-2018', 'gedmatch-privacy', 'ftdna-privacy', 'ftdna-iggm')}
     </section>
 
     <section class="card inst">

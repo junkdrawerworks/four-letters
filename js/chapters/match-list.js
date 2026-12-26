@@ -361,12 +361,18 @@ function body() {
           profiles that leaves — so what can actually be searched is smaller than ${POLICE_M} million by an
           amount nobody outside the two companies knows. Chapter 9 charts all five databases and comes back
           to this.</p>
+        <p class="read">Both settings point the same way, and it is worth saying which way, because the
+          two companies are often described as opposites. GEDmatch has required an opt-in since May 2019.
+          FamilyTreeDNA’s privacy statement says a profile is visible through a law-enforcement account
+          only if its holder has opted in to matching <em>and</em> opted in to investigative genetic
+          genealogy matching — two separate switches — and its help centre calls taking part “entirely
+          voluntary”.</p>
         <p class="read">The August 2025 change is the one that stung. Ancestry was never a matching
           database for police, but it is where the <em>records</em> are — the censuses, the newspapers, the
           grave listings — and building a family tree is what this method mostly is. A Toronto cold-case
           detective put it plainly: every public library can buy that data, and every person in the world
           has access to it except police officers.</p>
-        ${cite('ancestry-le', 'gedmatch-privacy', 'thednageek-2026')}`
+        ${cite('ancestry-le', 'gedmatch-privacy', 'ftdna-privacy', 'ftdna-iggm', 'thednageek-2026')}`
     : `<p class="read small">Pick all ${all} to see what each one allowed.</p>`}`;
   }
 

@@ -47,6 +47,13 @@ export const DATABASES_AS_OF = 'March 2026';
 
 // Database sizes in kits, collected from the companies. Kits, not people: many testers appear in more than
 // one, and these count everyone ever tested rather than active accounts.
+//
+// `police: 'opt-in'` is the companies' own current wording, not an inference. GEDmatch has required an
+// opt-in since May 2019. FamilyTreeDNA's privacy statement (effective 29 July 2025) says a profile is
+// viewable through a law-enforcement account only if its holder has opted in to Matching and opted in to
+// Investigative Genetic Genealogy Matching, and its help centre calls taking part "entirely voluntary".
+// Chapter 6 said the opposite about FamilyTreeDNA from the day the site went up; both chapters now cite
+// those two pages, so neither can state a policy the other contradicts.
 export const DATABASES = [
   { name: 'AncestryDNA', kits: 30000000, police: false },
   { name: '23andMe', kits: 14000000, police: false },

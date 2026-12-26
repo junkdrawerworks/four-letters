@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { SCP, SCP_SUBMITTED, SCP_ANALYSED, stepsApart, stepsAway, consistentWith, groupsIn }
   from '../js/shared-cm.js';
 import { MATCHES, FILTERS, START_POOL, DATABASES } from '../js/case.js';
+import { DATABASES as CHARTED } from '../js/consumer.js';
 import { readFile } from 'node:fs/promises';
 
 test('the project’s two counts are the report’s two counts, and chapters 5 and 6 share them', () => {
@@ -248,5 +249,46 @@ test('the database notes state policy, not uncited statistics', () => {
   // 2019. Dates and policy belong here; percentages and counts do not.
   for (const d of DATABASES) {
     assert.doesNotMatch(d.note, /\d+\s*(%|per cent)/i, `${d.name}'s note gives a statistic with no source`);
+  }
+});
+
+// Chapter 6's four databases, named as chapter 9's chart of five names the same companies. Written out
+// rather than derived, so renaming one in either chapter fails here instead of quietly dropping it.
+const SAME = {
+  'GEDmatch PRO': 'GEDmatch',
+  FamilyTreeDNA: 'FamilyTreeDNA',
+  Ancestry: 'AncestryDNA',
+  '23andMe': '23andMe',
+};
+
+test('chapters 6 and 9 state one law-enforcement setting per database', async () => {
+  // Chapter 6's note read "Opt-OUT, not opt-in: accounts are matchable unless the account holder went and
+  // turned it off", while chapter 9's chart of the same companies said police may search FamilyTreeDNA only
+  // if you opt in. Both were on the site at once, four screens apart. The company's own current wording
+  // settles it: the privacy statement effective 29 July 2025 requires an opt in to Matching and a second
+  // one to Investigative Genetic Genealogy Matching, and the help centre calls taking part "entirely
+  // voluntary". GEDmatch has required an opt-in since May 2019.
+  const charted = new Map(CHARTED.map(d => [d.name, d]));
+  for (const d of DATABASES) {
+    const name = SAME[d.name];
+    assert.ok(name, `chapter 6 lists ${d.name}, which this test has no chapter 9 name for`);
+    const also = charted.get(name);
+    assert.ok(also, `chapter 9 no longer charts ${name}`);
+    assert.equal(d.allows, Boolean(also.police),
+      `${d.name}: chapter 6 says searchable ${d.allows}, chapter 9 says ${also.police}`);
+    if (also.police === 'opt-in') {
+      assert.match(d.note, /opt-in/i, `${d.name}: chapter 9 calls it an opt-in, so chapter 6's note must`);
+      assert.doesNotMatch(d.note, /opt[\s-]?out/i,
+        `${d.name}: chapter 6's note still calls an opt-in setting an opt-out`);
+    }
+  }
+  // And neither chapter may state the setting without the companies' own pages under it: this is the one
+  // claim on the site that a third-party guide is not good enough for, because several of them disagree.
+  const ch6 = await readFile(new URL('../js/chapters/match-list.js', import.meta.url), 'utf8');
+  const ch9 = await readFile(new URL('../js/chapters/your-own.js', import.meta.url), 'utf8');
+  for (const [which, text] of [['chapter 6', ch6], ['chapter 9', ch9]]) {
+    for (const key of ['gedmatch-privacy', 'ftdna-privacy', 'ftdna-iggm']) {
+      assert.ok(text.includes(`'${key}'`), `${which} states the setting without citing ${key}`);
+    }
   }
 });
