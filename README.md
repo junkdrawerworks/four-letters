@@ -105,6 +105,8 @@ node tools/fetch-frequencies.mjs # re-reads the variant frequencies from gnomAD 
   [`fonts/OFL.txt`](fonts/OFL.txt).
 - `sw.js`: keeps a copy for using offline. `FILES` in it is a fingerprint of the files it keeps: change one
   and `npm test` says what to set it to, so a release never leaves the copy half old.
+- [`CLAUDE.md`](CLAUDE.md): the rules anyone changing the site works to — what every number owes its
+  source, what the site will never do with a genotype, and the handful of things that break quietly.
 
 ## Licence
 
