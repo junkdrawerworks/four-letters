@@ -241,17 +241,90 @@ export function mount(root) {
     renderHist();
   }
 
-  function renderHist() {
-    const top = Math.max(...bins, 1);
+  // ---- the histogram's own controls --------------------------------------------------------------------
+  // The count in a bar was in a hover tooltip and nowhere else: on a phone there was no way to read any bar
+  // of the twenty-four, and by keyboard no way to reach one. Each bar is a button now, with the figure in a
+  // readout under the chart that fills on hover, on focus and on tap. The tooltip stays — it costs nothing
+  // on a mouse — it is simply no longer the only route to the number.
+  let hbars = [];
+  let hfocus = 0;                         // which bar is in the tab order
+  let picked = null;                      // the bar the readout is holding on to, or null
+  let shown = null;                       // what the readout is showing now: picked, or whatever is hovered
+
+  const HIST_HINT = 'Tap any bar to read it.';
+  const binSay = i => `${commas(BIN0 + i * BINW)}–${commas(BIN0 + (i + 1) * BINW)} cM: `
+    + `${commas(bins[i])} pair${bins[i] === 1 ? '' : 's'}`;
+  const histSay = () => { $('hsay').textContent = shown === null ? HIST_HINT : binSay(shown); };
+
+  // Twenty-four bars would be twenty-four stops in the tab order of a reader on their way past the card, so
+  // the chart is one stop and the arrows move along it, the way a chart's own controls usually do.
+  const focusBar = (i, move) => {
+    hfocus = Math.max(0, Math.min(NBINS - 1, i));
+    for (const [j, b] of hbars.entries()) b.tabIndex = j === hfocus ? 0 : -1;
+    if (move) hbars[hfocus].focus();
+  };
+
+  function buildHist() {
     const at = cm => ((cm - BIN0) / (NBINS * BINW)) * 100;
     $('hist').innerHTML = `
-      <div class="bars">${bins.map((n, i) => `
-        <span class="hbar" style="--h:${(n / top) * 100}%"
-              title="${commas(BIN0 + i * BINW)}–${commas(BIN0 + (i + 1) * BINW)} cM: ${n} pair${n === 1 ? '' : 's'}"></span>`).join('')}</div>
-      <span class="mark edge" style="--x:${at(SIB.min)}%"><span>${commas(SIB.min)}</span></span>
-      <span class="mark" style="--x:${at(SIB.avg)}%"><span>real siblings: ${commas(SIB.avg)}</span></span>
-      <span class="mark edge flip" style="--x:${at(SIB.max)}%"><span>${commas(SIB.max)}</span></span>
-      <div class="axis"><span>${commas(BIN0)} cM</span><span>${commas(BIN0 + NBINS * BINW)} cM</span></div>`;
+      <div class="histy"><span class="histtop" id="htop"></span>
+        <span class="histunit">pairs</span><span>0</span></div>
+      <div class="histplot">
+        <span class="histtick"></span>
+        <div class="bars" role="group" aria-label="Simulated sibling pairs, by the centimorgans they share">
+          ${bins.map((_, i) => `<button class="hbar" type="button" data-b="${i}"
+            tabindex="${i === 0 ? 0 : -1}" aria-pressed="false"><b></b></button>`).join('')}
+        </div>
+        <span class="mark edge" style="--x:${at(SIB.min)}%"><span>${commas(SIB.min)}</span></span>
+        <span class="mark" style="--x:${at(SIB.avg)}%"><span>real siblings: ${commas(SIB.avg)}</span></span>
+        <span class="mark edge flip" style="--x:${at(SIB.max)}%"><span>${commas(SIB.max)}</span></span>
+        <div class="axis"><span>${commas(BIN0)} cM</span><span>${commas(BIN0 + NBINS * BINW)} cM</span></div>
+      </div>
+      <p class="histsay" id="hsay">${HIST_HINT}</p>`;
+
+    hbars = [...root.querySelectorAll('.hbar')];
+    const bars = root.querySelector('.hist .bars');
+    const enter = e => {
+      const b = e.target.closest('.hbar');
+      if (!b) return;
+      shown = Number(b.dataset.b);
+      histSay();
+    };
+    const leave = () => { shown = picked; histSay(); };
+    bars.addEventListener('pointerover', enter);
+    bars.addEventListener('focusin', enter);
+    bars.addEventListener('pointerout', leave);
+    bars.addEventListener('focusout', leave);
+    bars.addEventListener('click', e => {
+      const b = e.target.closest('.hbar');
+      if (!b) return;
+      const i = Number(b.dataset.b);
+      picked = picked === i ? null : i;    // a second press on the same bar lets it go again
+      shown = picked === null ? i : picked;
+      for (const [j, h] of hbars.entries()) h.setAttribute('aria-pressed', String(j === picked));
+      focusBar(i, false);
+      histSay();
+    });
+    bars.addEventListener('keydown', e => {
+      const step = { ArrowRight: 1, ArrowLeft: -1, ArrowUp: 1, ArrowDown: -1 }[e.key];
+      if (step === undefined && e.key !== 'Home' && e.key !== 'End') return;
+      e.preventDefault();
+      focusBar(e.key === 'Home' ? 0 : e.key === 'End' ? NBINS - 1 : hfocus + step, true);
+    });
+  }
+
+  function renderHist() {
+    if (!hbars.length) buildHist();
+    // The top of the scale, which the tallest bar reaches and which nothing on the chart used to name.
+    const top = Math.max(...bins, 1);
+    for (const [i, b] of hbars.entries()) {
+      b.firstElementChild.style.setProperty('--h', `${(bins[i] / top) * 100}%`);
+      const say = binSay(i);
+      b.title = say;
+      b.setAttribute('aria-label', say);
+    }
+    $('htop').textContent = commas(top);
+    histSay();
     $('read-hist').innerHTML = runCount < 3
       ? 'Run a few more pairs and the shape appears.'
       : `<strong>${commas(runCount)}</strong> pairs so far, averaging

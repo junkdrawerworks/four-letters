@@ -755,10 +755,33 @@ button, select, input {
 .read strong { color: var(--ink); }
 .read.small { font-size: 14px; }
 
-/* The sibling histogram: bars from the floor, one marker where real siblings average. */
-.hist { position: relative; margin: 18px 0 0; padding-bottom: 4px; }
+/* The sibling histogram: bars from the floor, one marker where real siblings average. Each bar is a button,
+   because the count in it used to live in a hover tooltip and nowhere else. The button is the full height of
+   the plot with the bar drawn inside it: an empty bin is one pixel tall, and nothing can tap one pixel. The
+   gutter on the left carries the top of the scale and the word the chart counts in. */
+.hist {
+  position: relative; margin: 18px 0 0; padding-bottom: 4px;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px;
+}
+.histy {
+  display: grid; grid-template-rows: auto 1fr auto; justify-items: end; align-self: start; height: 96px;
+  font: 400 11.5px/1 'Plex Mono', ui-monospace, monospace; color: var(--ink-3);
+}
+.histunit { writing-mode: vertical-rl; transform: rotate(180deg); align-self: center; }
+.histplot { position: relative; min-width: 0; }
+.histtick { position: absolute; left: 0; right: 0; top: 0; border-top: 1px dashed var(--rule-2); }
+.histsay { grid-column: 2; margin: 8px 0 0; min-height: 1.4em; font-size: 13.5px; color: var(--ink-2); }
 .hist .bars { display: flex; align-items: flex-end; gap: 2px; height: 96px; }
-.hbar { flex: 1; height: var(--h); min-height: 1px; background: var(--side-a); border-radius: 2px 2px 0 0; }
+.hbar {
+  flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; appearance: none;
+  display: flex; align-items: flex-end; cursor: pointer;
+}
+.hbar > b {
+  display: block; width: 100%; height: var(--h, 0%); min-height: 1px;
+  background: var(--side-a); border-radius: 2px 2px 0 0;
+}
+.hbar:hover > b, .hbar:focus-visible > b { background: var(--ink-2); }
+.hbar[aria-pressed='true'] > b { background: var(--ink); }
 .hist .mark {
   position: absolute; top: -4px; bottom: 20px; left: var(--x);
   border-left: 2px dashed var(--ink-3);
@@ -1434,7 +1457,7 @@ h4.lim:first-of-type { margin-top: 14px; }
   .letter.on, .codon b,                                  /* 2 — the letters and the codon under them */
   .vdot,                                                 /* 3 — one dot per variant */
   .sptrack, .spfill,                                     /* 4 — the two measures, species by species */
-  .chrbar, .hbar, .hist .mark, .dot,                     /* 5 — chromosomes, the histogram, the ancestors */
+  .chrbar, .hbar > b, .hist .mark, .dot,                 /* 5 — chromosomes, the histogram, the ancestors */
   .clu, .relbar, .relbar b, .grp-bar, .grp-bar b, .poolbar, .poolbar b,   /* 6 */
   .halfbar, .halfbar b, .halfbar u,                      /* 7 — what is left after each half-life */
   .ptrack, .pfill, .pmid, .person,                       /* 8 — the board and the 194 marks */

@@ -2059,6 +2059,75 @@ await page.waitForSelector('#read-c');
   assert.match(key.words, /from their father, hatched/, 'the key does not say the father’s side is hatched');
 }
 
+// The sibling histogram answered a mouse and nothing else: twenty-four bars with the count in each one in a
+// hover tooltip, no vertical scale and no number anywhere on the chart. On a phone there was no way to read
+// a bar; by keyboard there was no way to reach one. Every bar is a button now, with a readout under the
+// chart that fills on hover, on focus and on tap, and the tooltip still there for whoever has a mouse.
+{
+  await page.click('a[href="#half-of-each"]');
+  await page.waitForSelector('.hist .hbar');
+  await page.click('#many-b');
+  await until(async () => /\b201\b/.test(await page.textContent('#read-hist')), 10000, 'the 200 pairs never ran');
+
+  const kinds = await page.$$eval('.hist .hbar', els => els.map(e => e.tagName));
+  assert.equal(kinds.length, 24, `the histogram drew ${kinds.length} bars`);
+  assert.deepEqual([...new Set(kinds)], ['BUTTON'], 'the histogram bars are still not controls');
+  // One stop in the tab order for the chart, not twenty-four on the way past the card.
+  assert.equal(await page.$$eval('.hist .hbar', els => els.filter(e => e.tabIndex === 0).length), 1,
+    'the chart is not one stop in the tab order');
+  assert.equal(await page.textContent('#hsay'), 'Tap any bar to read it.');
+
+  // The scale has a top, and it is the fullest bar's own count.
+  const counts = await page.$$eval('.hist .hbar',
+    els => els.map(e => Number(e.title.match(/: ([\d,]+) pairs?$/)[1].replace(/,/g, ''))));
+  const most = Math.max(...counts);
+  assert.ok(most > 1, `the chart never filled: the fullest bar holds ${most}`);
+  assert.equal(Number((await page.textContent('#htop')).replace(/,/g, '')), most,
+    `the scale's top and the fullest bar disagree (the bar holds ${most})`);
+
+  // Hover, focus and tap each put the bar's own figure somewhere it can be read, and a label says the
+  // same thing to a reader being read to.
+  const bar = counts.indexOf(most);
+  const at = i => `.hist .hbar[data-b="${i}"]`;
+  const want = await page.getAttribute(at(bar), 'title');
+  assert.equal(await page.getAttribute(at(bar), 'aria-label'), want, 'a bar has no name of its own');
+  await page.hover(at(bar));
+  assert.equal(await page.textContent('#hsay'), want, 'hovering a bar does not fill the readout');
+  await page.click(at(bar));
+  assert.equal(await page.getAttribute(at(bar), 'aria-pressed'), 'true', 'a tapped bar is not marked');
+  // And the figure stays once the pointer has gone, which is the whole of it on a phone.
+  await page.hover('#read-hist');
+  assert.equal(await page.textContent('#hsay'), want, 'the figure left with the pointer');
+
+  // The arrows walk along the chart and whatever they land on is read out.
+  await page.focus(at(bar));
+  await page.keyboard.press('ArrowRight');
+  const now = await page.evaluate(() => Number(document.activeElement.dataset.b));
+  assert.equal(now, bar + 1, `the right arrow landed on bar ${now}`);
+  assert.equal(await page.textContent('#hsay'), await page.getAttribute(at(now), 'title'),
+    'the bar the arrows landed on is not read out');
+  await page.keyboard.press('Home');
+  assert.equal(await page.evaluate(() => Number(document.activeElement.dataset.b)), 0,
+    'Home did not reach the first bar');
+
+  // Another 200 pairs while a bar is picked: the counts move, the readout moves with them, and the bar a
+  // keyboard reader was standing on is still the one in the tab order.
+  const before = await page.evaluate(() => document.querySelectorAll('.hist .hbar')[0].tabIndex);
+  assert.equal(before, 0, 'Home did not move the tab stop with it');
+  await page.click('#many-b');
+  await until(async () => /\b401\b/.test(await page.textContent('#read-hist')), 10000, 'the second 200 never ran');
+  assert.equal(await page.$$eval('.hist .hbar', els => els.filter(e => e.tabIndex === 0).length), 1,
+    'the redraw left the chart with more than one tab stop');
+  assert.equal(await page.textContent('#hsay'), await page.getAttribute(at(bar), 'title'),
+    'the readout went stale while the chart filled up under it');
+
+  // A second press lets the bar go again.
+  await page.click(at(bar));
+  await page.hover('#read-hist');
+  assert.equal(await page.textContent('#hsay'), 'Tap any bar to read it.', 'a picked bar cannot be let go');
+  assert.equal(await page.getAttribute(at(bar), 'aria-pressed'), 'false', 'the mark stayed on it');
+}
+
 // A match's cluster was a seven-pixel dot, blue or amber, with no text in it and no key anywhere on the
 // page: two colours a third of a per cent apart in lightness, and nothing else. Each dot carries its
 // cluster's letter now, the card for that cluster's family carries the same letter, and the step that
