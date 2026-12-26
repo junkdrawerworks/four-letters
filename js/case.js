@@ -20,13 +20,14 @@ export const SAMPLE = {
 // The four databases people think of, and what each one permitted in 2026. Only two of them could be
 // searched — which is the point of the step, and a recent change rather than a permanent fact.
 //
-// Every size here is the figure chapter 9 charts, from the same count (The DNA Geek, "Autosomal DNA
-// database sizes", 14 March 2026): the two searchable ones are what the sentence under the picker adds up
-// to about four million, and two chapters quoting one pool differently is the bug this wording was written
-// to end. Ancestry's said "more than 28 million" — the company's own public figure — while chapter 9
-// charted the 30 million from that post, so the picker mixed two vintages. It is 30 million in both now,
-// and it is written as "about" because the post gives it as an expectation: Ancestry "will be at 30
-// million DNA kits 'any day now'". Chapter 9's footnote marks it a projection, as it does GEDmatch's.
+// Every size here that names a number is the figure chapter 9 charts, from the same count (The DNA Geek,
+// "Autosomal DNA database sizes", 14 March 2026) — 23andMe's says "millions of profiles" and names none.
+// The two searchable ones are what the sentence under the picker adds up to about four million, and two
+// chapters quoting one pool differently is the bug this wording was written to end. Ancestry's said
+// "more than 28 million" — the company's own public figure — while chapter 9 charted the 30 million from
+// that post, so the picker mixed two vintages. It is 30 million in both now, and it is written as "about"
+// because the post gives it as an expectation: Ancestry "will be at 30 million DNA kits 'any day now'".
+// Chapter 9's footnote marks it a projection, as it does GEDmatch's.
 export const DATABASES = [
   {
     name: 'GEDmatch PRO',
