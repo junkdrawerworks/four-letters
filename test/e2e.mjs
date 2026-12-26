@@ -1865,6 +1865,14 @@ assert.ok(bars.cold - bars.warm > 0.3,
   assert.match(caveat, /[Ww]here a thing lay matters as much as how long it has lain there/);
   assert.match(caveat, /Nothing here is about any particular find/,
     'the card does not say it is about the published measurements rather than a find');
+  // The paper tested those two sites against each other, could not call the difference significant, and
+  // pooled all three. Quoting the pair without that would claim it had shown an effect of place that it
+  // had not: the band rests on how much of the difference between bones the rate leaves unexplained.
+  assert.match(caveat, /could not call the gap between those two significant, and pooled all three/,
+    'the card quotes the two sites without what the paper concluded about the difference between them');
+  assert.match(caveat, /at the third the decay did not show at all/,
+    'the card names two of three sites and says nothing about the third');
+  assert.doesNotMatch(caveat, /proves|shows that where/, 'the caveat claims the pair demonstrates something');
 }
 
 // Chapter 7's ten choices are 706px of a 844px phone screen, so the card they fill in opened below the fold

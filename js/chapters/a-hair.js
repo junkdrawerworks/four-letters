@@ -135,9 +135,11 @@ function drawDecay() {
       <p class="read small">A band, and not a figure, on purpose. Two of the three sites this rate was
         measured at — less than ${HALF_LIFE.measured.sitesKm} km apart, and picked because they were as
         alike as nature allows — came out at ${HALF_LIFE.measured.sites[0]} years and
-        ${HALF_LIFE.measured.sites[1]} years for the same kind of bone. Where a thing lay matters as much
-        as how long it has lain there, which is what the paragraph below puts a number on. Nothing here is
-        about any particular find.</p>
+        ${HALF_LIFE.measured.sites[1]} years for the same kind of bone, and at the third the decay did not
+        show at all. The paper could not call the gap between those two significant, and pooled all three.
+        What pooling cannot remove is how much of the difference between one bone and the next the rate
+        leaves unexplained, which is what the paragraph below puts a number on: where a thing lay matters
+        as much as how long it has lain there. Nothing here is about any particular find.</p>
     </div>
 
     <p class="read">Thirty degrees of temperature is worth a factor of three hundred. A 500-letter stretch

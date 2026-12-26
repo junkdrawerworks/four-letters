@@ -184,9 +184,12 @@ export const HALF_LIFE = {
     n: 158,
     explained: 0.386,
     // Two of the three sites, less than 5 km apart in North Canterbury, worked out separately: 506 years
-    // and 389 years for the same kind of bone under the same sky. The third was too small to rate on its
-    // own. This is the paper's own measure of how much the place matters, beside the 38.6% of the
-    // difference between bones that their age explained.
+    // (PV) and 389 years (Rosslea) for the same kind of bone under the same sky. The third, BHV, was not
+    // the small one — it held about fifty bones to Rosslea's nine — but no decay signal showed in it at
+    // all (R² = 0.058, p = 0.10). The paper then tested PV against Rosslea, could not call the difference
+    // significant (p = 0.36), and pooled all three. So the pair is the spread between places, not a
+    // demonstrated effect of place: what the card rests on is the 38.6% of the difference between bones
+    // that their age explained, and the 61.4% it did not.
     sites: [506, 389],
     sitesKm: 5,
   },
