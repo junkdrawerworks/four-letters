@@ -99,8 +99,9 @@ const SCALE = {
   cellWidth: 80.5,
   nucleusRadius: (80.5 / 2) * sizeOf('nucleus') / sizeOf('cell'),
   // The tangle's frame holds the thirty nanometres the stop names, so an eleven-nanometre spool is 36.7
-  // units across and three of them cross it. The drawing used to string twenty-three, each a little over
-  // three nanometres, which made the spool at the next stop down three times bigger than the zoom allows.
+  // units across and not quite three of them cross it. The drawing used to string twenty-three, each a
+  // little over three nanometres, which made the spool at the next stop down three times bigger than the
+  // zoom allows.
   spoolRadius: (100 / 2) * sizeOf('nucleosome') / sizeOf('chromatin'),
   // The DNA running between the spools is the helix itself, two nanometres across.
   strandWidth: 100 * sizeOf('helix') / sizeOf('chromatin'),
