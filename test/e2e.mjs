@@ -2744,6 +2744,82 @@ await page.setViewportSize({ width: 390, height: 844 });
   assert.match(await body(), /Two right, two wrong\./, 'picking nothing is not scored as an answer');
 }
 
+// Two of this round's calls landed in the one step and were written as prose under the four cards, because
+// a note inside a card has nowhere for a source link to sit: FamilyTreeDNA's setting in the company's own
+// words, and the 2019 figure put back with its press release. On a phone the step ran about three screens
+// from the top of the cards to the end of its sources, where it had been about two, and the row of source
+// links came to about twenty lines. What the two settings are today stays in the open with its sources;
+// the 2019 history and the one press release that holds it up go behind the same kind of fold the
+// relationship list in the first instrument uses, which has to open under a finger and under the keyboard
+// alike.
+{
+  const freshStep = async () => {
+    await page.click('a[href="#thread"]');
+    await page.waitForFunction(() => document.getElementById('stage').dataset.chapter === 'thread');
+    await page.click('a[href="#match-list"]');
+    await page.waitForSelector('.steps');
+    const i = await page.$$eval('.steps button',
+      bs => bs.findIndex(b => /where you can search/i.test(b.textContent)));
+    await page.click(`.steps button[data-s="${i}"]`);
+    await page.waitForSelector('.dbs .db');
+    await page.click('#dbcheck');
+    await page.waitForSelector('#showhist');
+  };
+  // What a reader can actually read: innerText leaves out what is folded away, where textContent does not.
+  const seen = () => page.$eval('.stepbody', el => el.innerText.replace(/\s+/g, ' '));
+  const tall = () => page.$eval('.stepbody', el => Math.round(el.getBoundingClientRect().height));
+  const TODAY = /its help centre calls taking part .entirely\s+voluntary/;
+  const HISTORY = /99% of our customers have chosen to remain in our database/;
+  const RELEASE = /FamilyTreeDNA press release, 11 April 2019/;
+
+  await freshStep();
+  const shut = await seen();
+  assert.match(shut, TODAY, 'what the two settings are today is no longer in the open');
+  assert.match(shut, /GEDmatch, Privacy and Security/,
+    'the sources for what the settings are today went behind the fold with the history');
+  assert.doesNotMatch(shut, HISTORY, 'the 2019 history is not folded away: the step opens on all of it');
+  assert.doesNotMatch(shut, RELEASE, 'the press release behind the 2019 figure is still in the open row');
+  assert.equal(await page.getAttribute('#showhist', 'aria-expanded'), 'false',
+    'the fold says it is open before anybody has opened it');
+  assert.equal(await page.getAttribute('#showhist', 'aria-controls'), 'dbhist',
+    'the fold does not say what it opens');
+  const shutTall = await tall();
+
+  // By finger.
+  await page.tap('#showhist');
+  const open = await seen();
+  assert.match(open, HISTORY, 'tapping the fold did not open the 2019 history');
+  assert.match(open, RELEASE, 'the press release did not come with the paragraph it holds up');
+  assert.match(open, TODAY, 'opening the history took away what the settings are today');
+  assert.equal(await page.getAttribute('#showhist', 'aria-expanded'), 'true',
+    'the fold is open and does not say so');
+  assert.ok(await tall() > shutTall,
+    `the step is no taller with the history open (${await tall()}px against ${shutTall}px shut)`);
+  // The button rewrites the panel it sits in, so the press has to come back to it.
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'showhist',
+    'the press fell off the fold when it opened');
+
+  // And by keyboard, which is the half a re-render usually breaks.
+  await page.focus('#showhist');
+  await page.keyboard.press('Enter');
+  assert.doesNotMatch(await seen(), HISTORY, 'Enter on the fold did not shut it again');
+  await page.keyboard.press(' ');
+  assert.match(await seen(), HISTORY, 'Space on the fold did not open it');
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'showhist',
+    'the keyboard lost the fold between presses');
+
+  // Nothing folded away is reachable by Tab while it is shut: `hidden` takes it out of the order.
+  await page.keyboard.press('Enter');
+  assert.equal(await page.$$eval('#dbhist a', as => as.filter(a => a.offsetParent !== null).length), 0,
+    'a link inside the shut fold is still on the page');
+
+  // Off the chapter and back leaves it shut, the way the picks and the reveal are left.
+  await page.tap('#showhist');
+  assert.match(await seen(), HISTORY, 'the fold would not open again');
+  await freshStep();
+  assert.doesNotMatch(await seen(), HISTORY, 'the fold stayed open after leaving the chapter and coming back');
+}
+
 // Chapters 6 and 9 both tell the reader how big the pool police can search is, and they told them two
 // different things: six said "somewhere between three and four million people", nine said "under 2 million
 // profiles, about 3 per cent of the kits that exist". The 2 million was typed in and no source supports it.

@@ -1128,6 +1128,15 @@ table.rel td { font-family: 'Plex Mono', ui-monospace, monospace; font-variant-n
 .dbverdict.no { color: var(--T); }
 .dbnote { margin-top: 4px; font-size: 13.5px; line-height: 1.5; color: var(--ink-2); }
 
+/* Chapter 6's other fold. What the two companies' settings are today stays in the open under the four
+   cards; how FamilyTreeDNA's used to be set, and the press release behind it, sit in here. The step
+   spaces its own direct children (.stepbody > p above), and the panel's paragraphs are one level down,
+   so these give them the same rhythm rather than the looser one .read and .src carry elsewhere. */
+#showhist { margin: 0 0 12px; }
+#dbhist { margin: 0 0 12px; }
+#dbhist > p { margin: 0 0 12px; max-width: 62ch; }
+#dbhist > :last-child { margin-bottom: 0; }
+
 /* Chapter 6: a parent and child against two full siblings, each the 22 chromosomes as a block. Side by
    side where two blocks fit, stacked where they do not; either way both blocks lay their chromosomes
    out the same way, so the same number is in the same place in each. The minimum is capped at the

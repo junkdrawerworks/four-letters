@@ -29,6 +29,13 @@ let picked = new Set();
 // Whether the four databases have been checked. Until they have, the picks are a guess and nothing on
 // them says who was right.
 let revealed = false;
+// Whether the 2019 history under the four cards is open. What the two settings are today stays in the
+// open with its sources; the paragraph on how FamilyTreeDNA's used to be set, and the press release
+// behind it, go behind the same kind of fold the relationship list above uses — a button that says what
+// it opens, carries aria-expanded and aria-controls, and so works under a finger and under the Tab key
+// alike. Two of this chapter's own calls landed in that one step and it had grown to three phone
+// screens from the top of the cards to the end of its sources.
+let showHistory = false;
 let read = new Set();
 let filters = new Set();
 let showAll = false;
@@ -534,22 +541,28 @@ function body() {
           only if its holder has opted in to matching <em>and</em> opted in to investigative genetic
           genealogy matching — two separate switches — and its help centre calls taking part “entirely
           voluntary”.</p>
-        <p class="read">It has not always run that way, and the history is why a default is worth a
-          paragraph of its own. In 2019 FamilyTreeDNA’s setting pointed the other way: customers were
-          given the option to opt <em>out</em>, which is to say it was already on for them. That April the
-          company’s president said that “99% of our customers have chosen to remain in our database after
-          being given the option to opt-out of law enforcement (LE) matching”, and read it as public
-          support for the method. About one customer in a hundred had gone and moved the switch. It is a
-          2019 figure about a 2019 arrangement and not a count of anybody’s setting since — but it is the
-          plainest thing on this page about what a default does. Almost nobody moves it, whichever way it
-          is set.</p>
+        ${cite('gedmatch-privacy', 'ftdna-privacy', 'ftdna-iggm')}
+        <button class="btn small" type="button" id="showhist" aria-expanded="${showHistory}"
+          aria-controls="dbhist">${showHistory
+    ? 'Hide how it used to be set' : 'Show how it used to be set'}</button>
+        <div id="dbhist"${showHistory ? '' : ' hidden'}>
+          <p class="read">It has not always run that way, and the history is why a default is worth a
+            paragraph of its own. In 2019 FamilyTreeDNA’s setting pointed the other way: customers were
+            given the option to opt <em>out</em>, which is to say it was already on for them. That April
+            the company’s president said that “99% of our customers have chosen to remain in our database
+            after being given the option to opt-out of law enforcement (LE) matching”, and read it as
+            public support for the method. About one customer in a hundred had gone and moved the switch.
+            It is a 2019 figure about a 2019 arrangement and not a count of anybody’s setting since — but
+            it is the plainest thing on this page about what a default does. Almost nobody moves it,
+            whichever way it is set.</p>
+          ${cite('ftdna-2019-optout')}
+        </div>
         <p class="read">The August 2025 change is the one that stung. Ancestry was never a matching
           database for police, but it is where the <em>records</em> are — the censuses, the newspapers, the
           grave listings — and building a family tree is what this method mostly is. A Toronto cold-case
           detective put it plainly: every public library can buy that data, and every person in the world
           has access to it except police officers.</p>
-        ${cite('ancestry-le', 'gedmatch-privacy', 'ftdna-privacy', 'ftdna-iggm', 'ftdna-2019-optout',
-               'thednageek-2026')}`
+        ${cite('ancestry-le', 'thednageek-2026')}`
     : `<p class="read small">Leaving one unpicked is an answer too: it says you think it could not be
          searched. Nothing is revealed until you check.</p>
        <div class="runrow">
@@ -744,6 +757,12 @@ function drawCase({ moved = false, focus = null } = {}) {
     revealed = true;
     drawCase({ focus: '.dbs .db' });
   });
+  // The fold's own button survives the redraw it causes, so focusedControl() finds it again by its id and
+  // the press stays where it was — the same contract the relationship list's fold works to.
+  el.querySelector('#showhist')?.addEventListener('click', () => {
+    showHistory = !showHistory;
+    drawCase();
+  });
   for (const b of el.querySelectorAll('[data-m]')) {
     b.addEventListener('click', () => {
       const i = Number(b.dataset.m);
@@ -798,6 +817,7 @@ export function mount(el) {
   shapePair = siblings(rand);
   picked = new Set();
   revealed = false;
+  showHistory = false;
   read = new Set();
   filters = new Set();
 
@@ -869,6 +889,7 @@ export function leave() {
   shapePair = null;
   picked = new Set();
   revealed = false;
+  showHistory = false;
   read = new Set();
   filters = new Set();
 }
