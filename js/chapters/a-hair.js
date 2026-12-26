@@ -71,67 +71,61 @@ function drawTable(bring) {
   if (bring) el.scrollIntoView({ block: 'nearest', behavior: still.matches ? 'auto' : 'smooth' });
 }
 
-// The scale the decay bar is drawn on: one year to ten million, by decade. Logarithmic, because the
-// half-lives in the table run from 30 years to 158,000 and the ceilings to 6.8 million — a linear scale
-// would be a dot and a stripe. It is the same scale at every setting, which is the point: the bar for
-// thirty years in a warm grave and the bar for 9,500 in a frozen one have to be comparable, because the
-// paragraph under them compares exactly those two. Against an unruled bar with no end, scaled to a
-// hard-coded 200,000, that range of 5,267 to one moved the bar by a factor of 3.5.
-const DECADES = [1, 10, 100, 1e3, 1e4, 1e5, 1e6, 1e7];
-const DECADE_NAME = ['1 y', '10', '100', '1k', '10k', '100k', '1M', '10M'];
-const SPAN = Math.log10(DECADES[DECADES.length - 1]);
-const along = y => `${(Math.log10(y) / SPAN * 100).toFixed(2)}%`;
-// A label sitting over its own mark, pulled in at the two ends so it cannot hang off the track.
-const anchor = y => {
-  const p = Math.log10(y) / SPAN * 100;
-  return p > 86 ? 'translateX(-100%)' : p < 14 ? 'none' : 'translateX(-50%)';
+const COLS = HALF_LIFE.lengths.length;
+const degrees = t => `${String(t).replace('-', '\u2212')}\u00a0°C`;
+// What a cell is, for a reader who arrives at it by keyboard or has it read out: the figure it shows,
+// then the row and the column a sighted reader takes from the headers.
+const cellsay = (t, l) => `${commas(HALF_LIFE.years[t][l])} years at ${degrees(HALF_LIFE.temps[t])}, `
+  + `for ${HALF_LIFE.lengths[l]}-letter stretches`;
+
+let gcells = [];  // the twelve, in reading order: temperature * COLS + length
+let gfocus = 0;   // which of them holds the grid's one place in the tab order
+
+// Twelve cells would be twelve stops in the tab order of a reader on their way past the card, so the
+// grid is one stop and the arrows walk it, the way chapter 5's histogram does.
+const stopAt = (i, move) => {
+  gfocus = i;
+  for (const [j, c] of gcells.entries()) c.tabIndex = j === i ? 0 : -1;
+  if (move) gcells[i].focus();
 };
 
-function drawDecay() {
-  const el = root.querySelector('#decay');
-  const t = HALF_LIFE.temps[temp];
-  const L = HALF_LIFE.lengths[len];
-  const half = HALF_LIFE.years[temp][len];
-  const gone = HALF_LIFE.gone[temp];
-
-  for (const b of root.querySelectorAll('[data-t]')) b.setAttribute('aria-pressed', String(Number(b.dataset.t) === temp));
-  for (const b of root.querySelectorAll('[data-l]')) b.setAttribute('aria-pressed', String(Number(b.dataset.l) === len));
-  for (const b of root.querySelectorAll('[data-y]')) b.setAttribute('aria-pressed', String(Number(b.dataset.y) === age));
-
-  // The chapter's own question, which a half-life on its own leaves the reader to do in their head: after
-  // this long, at this temperature, how much of what your method needs is still there. It is the
-  // first-order decay the card already cites, and the answer is a band rather than a figure.
-  const buried = AGES[age];
-  const left = band(survives(buried, half));
-  const temps = String(t).replace('-', '\u2212');
-
-  el.innerHTML = `
+// The decay card, built once. What it holds that changes — the headline, the marked cell, the band — is
+// filled in by drawDecay below and never rebuilt, because the cells are buttons: redrawing the block a
+// control sits in drops focus to the body, the way the note over drawTable describes.
+//
+// The twelve half-lives are drawn at once, as the table they are: burial temperature down the side, the
+// length of fragment a method needs across the top. What was here before drew one of the twelve as a bar
+// on a logarithmic scale, which had to carry a ruled axis and a line of prose saying each step along it
+// was ten times the last before it could be read at all — and still answered one setting at a time. The
+// three-hundred-fold jump from a warm grave to a frozen one is the shape of the table now, rather than a
+// claim in the paragraph under it.
+function buildDecay() {
+  root.querySelector('#decay').innerHTML = `
     <div class="halfbox">
-      <p class="halfnum"><b>${years(half)}</b><small>until half of the ${L}-letter stretches are gone</small></p>
-      <div class="halfbar">
-        <b style="--w:${along(half)}"></b>
-        ${DECADES.slice(1, -1).map(d => `<i style="--at:${along(d)}"></i>`).join('')}
-        <u style="--at:${along(gone)}"></u>
+      <p class="halfnum"><b id="halfnum"></b><small id="halfof"></small></p>
+      <p class="hgcap">Every temperature against every fragment length, in years. Tap one and the two
+        dials above move to it.</p>
+      <div class="hgrid" role="table"
+        aria-label="Years until half of the stretches are gone, by burial temperature and fragment length">
+        <div class="hgrow hghead" role="row">
+          <span role="columnheader"><span class="visually-hidden">Burial temperature</span></span>
+          ${HALF_LIFE.lengths.map((v, i) => `<span class="hglen" role="columnheader"
+            data-lh="${i}">${v}<span class="hgu"> letters</span></span>`).join('')}
+        </div>
+        ${HALF_LIFE.temps.map((t, ti) => `
+          <div class="hgrow" role="row">
+            <span class="hgtemp" role="rowheader" data-th="${ti}">${degrees(t)}</span>
+            ${HALF_LIFE.lengths.map((L, li) => `<span role="cell"><button class="hgc" type="button"
+              data-c="${ti}-${li}" tabindex="-1" aria-pressed="false"
+              aria-label="${cellsay(ti, li)}">${commas(HALF_LIFE.years[ti][li])}</button></span>`).join('')}
+          </div>`).join('')}
       </div>
-      <div class="halfticks">
-        ${DECADES.map((d, i) => `<span style="--at:${along(d)};transform:${anchor(d)}">${DECADE_NAME[i]}</span>`).join('')}
-      </div>
-      <div class="halfticks halfgone">
-        <i style="--at:${along(gone)}"></i>
-        <span style="--at:${along(gone)};transform:${anchor(gone)}">nothing readable left</span>
-      </div>
-      <p class="read small">Each step along the scale is ten times longer than the last. At
-        ${temps}\u00a0°C, nothing readable is left after about ${years(gone)}.</p>
+      <p class="read small" id="halfgone"></p>
     </div>
 
     <div class="halfbox survbox">
-      <p class="survband"><b>${left.say}.</b>
-        <small>${left.range} of the ${L}-letter stretches, after ${years(buried)} at
-          ${temps}\u00a0°C</small></p>
-      <p class="read">At ${temps}\u00a0°C half of the ${L}-letter stretches are gone in ${years(half)}, and
-        the dial above is set to ${years(buried)}. What is left of them is this chapter\u2019s question
-        asked the other way round, because a method that needs ${L}-letter stretches can read nothing
-        else: however much DNA is on a thing, the pieces shorter than that are invisible to it.</p>
+      <p class="survband"><b></b><small></small></p>
+      <p class="read" id="survsay"></p>
       <p class="read small">A band, and not a figure, on purpose. Two of the three sites this rate was
         measured at — less than ${HALF_LIFE.measured.sitesKm} km apart, and picked because they were as
         alike as nature allows — came out at ${HALF_LIFE.measured.sites[0]} years and
@@ -155,6 +149,75 @@ function drawDecay() {
       ${Math.round(HALF_LIFE.measured.explained * 100)}% of how well the DNA had survived. The rest is
       where it lay.</p>
     ${cite('allentoft-2012')}`;
+
+  gcells = [...root.querySelectorAll('.hgc')];
+  const grid = root.querySelector('.hgrid');
+  grid.addEventListener('click', e => {
+    const b = e.target.closest('.hgc');
+    if (!b) return;
+    const [t, l] = b.dataset.c.split('-').map(Number);
+    temp = t;
+    len = l;
+    stopAt(t * COLS + l, false);
+    drawDecay();
+  });
+  grid.addEventListener('keydown', e => {
+    let r = Math.floor(gfocus / COLS), c = gfocus % COLS;
+    switch (e.key) {
+      case 'ArrowRight': c++; break;
+      case 'ArrowLeft': c--; break;
+      case 'ArrowDown': r++; break;
+      case 'ArrowUp': r--; break;
+      case 'Home': c = 0; break;
+      case 'End': c = COLS - 1; break;
+      default: return;
+    }
+    e.preventDefault();   // or the page scrolls under the reader as they walk the table
+    r = Math.max(0, Math.min(HALF_LIFE.temps.length - 1, r));
+    c = Math.max(0, Math.min(COLS - 1, c));
+    stopAt(r * COLS + c, true);
+  });
+}
+
+function drawDecay() {
+  const t = degrees(HALF_LIFE.temps[temp]);
+  const L = HALF_LIFE.lengths[len];
+  const half = HALF_LIFE.years[temp][len];
+  const gone = HALF_LIFE.gone[temp];
+
+  for (const b of root.querySelectorAll('[data-t]')) b.setAttribute('aria-pressed', String(Number(b.dataset.t) === temp));
+  for (const b of root.querySelectorAll('[data-l]')) b.setAttribute('aria-pressed', String(Number(b.dataset.l) === len));
+  for (const b of root.querySelectorAll('[data-y]')) b.setAttribute('aria-pressed', String(Number(b.dataset.y) === age));
+
+  // The marker: the cell the two dials point at, and the row and column names it sits under, which go
+  // dark and heavy with it — a fill is a colour and nothing else, and a reader who cannot tell one
+  // background from another still has the headers.
+  const at = `${temp}-${len}`;
+  for (const c of gcells) c.setAttribute('aria-pressed', String(c.dataset.c === at));
+  for (const h of root.querySelectorAll('[data-th]')) h.classList.toggle('on', Number(h.dataset.th) === temp);
+  for (const h of root.querySelectorAll('[data-lh]')) h.classList.toggle('on', Number(h.dataset.lh) === len);
+  // The tab order follows the marker, so a reader tabbing into the grid lands on the cell that is set —
+  // unless they are standing in the grid already, in which case it stays under their feet.
+  if (!root.querySelector('.hgrid').contains(document.activeElement)) stopAt(temp * COLS + len, false);
+
+  root.querySelector('#halfnum').textContent = years(half);
+  root.querySelector('#halfof').textContent = `until half of the ${L}-letter stretches are gone`;
+  root.querySelector('#halfgone').textContent = `At ${t}, nothing readable is left after about `
+    + `${years(gone)} — by then the average surviving piece is a single letter long.`;
+
+  // The chapter's own question, which a half-life on its own leaves the reader to do in their head: after
+  // this long, at this temperature, how much of what your method needs is still there. It is the
+  // first-order decay the card already cites, and the answer is a band rather than a figure.
+  const buried = AGES[age];
+  const left = band(survives(buried, half));
+  root.querySelector('.survband b').textContent = `${left.say}.`;
+  root.querySelector('.survband small').textContent =
+    `${left.range} of the ${L}-letter stretches, after ${years(buried)} at ${t}`;
+  root.querySelector('#survsay').textContent =
+    `At ${t} half of the ${L}-letter stretches are gone in ${years(half)}, and the dial above is set to `
+    + `${years(buried)}. What is left of them is this chapter\u2019s question asked the other way round, `
+    + `because a method that needs ${L}-letter stretches can read nothing else: however much DNA is on a `
+    + `thing, the pieces shorter than that are invisible to it.`;
 }
 
 export function mount(el) {
@@ -234,7 +297,7 @@ export function mount(el) {
           <label>Burial temperature</label>
           <div class="preset-row">
             ${HALF_LIFE.temps.map((v, i) => `<button class="btn small" type="button" data-t="${i}"
-              aria-pressed="${i === temp}">${String(v).replace('-', '\u2212')}\u00a0°C</button>`).join('')}
+              aria-pressed="${i === temp}">${degrees(v)}</button>`).join('')}
           </div>
         </div>
         <div class="dial">
@@ -327,9 +390,12 @@ export function mount(el) {
   }
 
   drawTable();
+  buildDecay();
   drawDecay();
 }
 
 export function leave() {
   root = null;
+  gcells = [];
+  gfocus = 0;
 }

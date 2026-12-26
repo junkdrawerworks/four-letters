@@ -1512,7 +1512,7 @@ for (const [id, sel] of [
   ['match-list', '#next'], ['match-list', '[data-s="3"]'],
   ['a-face', '[data-tr="hair"]'], ['a-face', '#hl'],
   ['a-hair', '[data-i="gum"]'], ['a-hair', '[data-t="0"]'], ['a-hair', '[data-l="0"]'],
-  ['a-hair', '[data-y="0"]'],
+  ['a-hair', '[data-y="0"]'], ['a-hair', '.hgc'],
   ['your-own', '[data-t="wgs"]'], ['your-own', '[data-k="4"]'],
   ['not-just-us', '.opt'],
 ]) {
@@ -1790,60 +1790,120 @@ const named = await page.evaluate(() => {
 assert.equal(named.slider, named.box,
   `chapter 6 calls the same number "${named.box}" and "${named.slider}"`);
 
-// Chapter 7's decay bar was drawn as log10(years) / log10(200000), against no axis, no tick and no end
-// label. Measured on the 294px track, 30 years filled 82px and 9,500 years 220px: a range of 5,267 to one
-// moved the bar by a factor of 3.5, directly under a paragraph saying thirty degrees of temperature is
-// worth a factor of three hundred. The scale is the same at every setting now, it runs from one year to
-// ten million, and the bar's share of the track is where its number falls on that scale.
+// Chapter 7's twelve half-lives were drawn one at a time, as a bar on a logarithmic scale: it needed a
+// ruled axis and a line of prose saying each step along it was ten times the last before it could be read
+// at all, and it still answered one setting of the dials at a time, under a paragraph comparing two of
+// the twelve. They are a table — four burial temperatures against three fragment lengths — and they are
+// drawn as one now, with the pair the dials are set to filled in. The bar is gone rather than kept beside
+// it: one picture of the twelve numbers, not two.
 const { HALF_LIFE } = await import('../js/evidence.js');
-const TOP = 1e7;
+const { commas } = await import('../js/format.js');
+const degrees = t => `${String(t).replace('-', '\u2212')}\u00a0°C`;
 await page.goto(base + '#a-hair');
-await page.waitForSelector('.halfbar');
-const ticks = await page.evaluate(() => [...document.querySelectorAll('.halfticks span')].map(s => s.textContent.trim()));
-assert.deepEqual(ticks.slice(0, 8), ['1 y', '10', '100', '1k', '10k', '100k', '1M', '10M'],
-  'the decay scale is not ruled by decade');
+await page.waitForSelector('.hgrid');
+assert.equal(await page.$$eval('.halfbar', els => els.length), 0,
+  'the bar is still drawn beside the grid, so the same twelve numbers are pictured twice');
+
+// Every one of the twelve is on the page, in the table's own shape, and the rows and columns say what
+// they are: a cell is read as its own figure plus the headers above and beside it.
+const table = [];
+for (let t = 0; t < HALF_LIFE.temps.length; t++) {
+  for (let l = 0; l < HALF_LIFE.lengths.length; l++) table.push([`${t}-${l}`, commas(HALF_LIFE.years[t][l])]);
+}
+assert.deepEqual(await page.$$eval('.hgc', els => els.map(e => [e.dataset.c, e.textContent.trim()])), table,
+  'the grid is not the decay table');
+assert.deepEqual(await page.$$eval('.hgtemp', els => els.map(e => e.textContent.trim())),
+  HALF_LIFE.temps.map(degrees), 'the rows do not name the four burial temperatures');
+assert.deepEqual(await page.$$eval('.hglen', els => els.map(e => e.textContent.trim())),
+  HALF_LIFE.lengths.map(v => `${v} letters`),
+  'the columns do not name the three fragment lengths — below 430px the word is there for a reader being '
+  + 'read to and hidden from the rest, so it has to be in the markup either way');
+
+// The dials move the marker across it: one cell marked, always the one the two dials point at, with its
+// row and its column named in heavy type beside and above it, and the headline reading the same figure.
 for (let t = 0; t < HALF_LIFE.temps.length; t++) {
   for (let l = 0; l < HALF_LIFE.lengths.length; l++) {
-    await page.evaluate(([tt, ll]) => {
-      document.querySelector(`[data-t="${tt}"]`).click();
-      document.querySelector(`[data-l="${ll}"]`).click();
-    }, [t, l]);
-    await page.waitForTimeout(400);   // the width transition
-    const seen = await page.evaluate(() => {
-      const bar = document.querySelector('.halfbar');
-      const track = bar.getBoundingClientRect().width;
-      return {
-        fill: bar.querySelector('b').getBoundingClientRect().width / track,
-        gone: (bar.querySelector('u').getBoundingClientRect().left - bar.getBoundingClientRect().left) / track,
-      };
-    });
-    const half = HALF_LIFE.years[t][l], gone = HALF_LIFE.gone[t];
-    const want = Math.log10(half) / Math.log10(TOP);
-    assert.ok(Math.abs(seen.fill - want) < 0.015,
-      `at ${HALF_LIFE.temps[t]} °C and ${HALF_LIFE.lengths[l]} letters the bar fills `
-      + `${(seen.fill * 100).toFixed(1)}% of the track, where ${half.toLocaleString()} years on a `
-      + `one-year-to-ten-million scale is ${(want * 100).toFixed(1)}%`);
-    const wantGone = Math.log10(gone) / Math.log10(TOP);
-    assert.ok(Math.abs(seen.gone - wantGone) < 0.015,
-      `the "nothing readable left" mark is at ${(seen.gone * 100).toFixed(1)}%, not ${(wantGone * 100).toFixed(1)}%`);
+    await page.click(`[data-t="${t}"]`);
+    await page.click(`[data-l="${l}"]`);
+    const seen = await page.evaluate(() => ({
+      marked: [...document.querySelectorAll('.hgc[aria-pressed="true"]')].map(e => e.dataset.c),
+      rows: [...document.querySelectorAll('.hgtemp.on')].map(e => e.textContent.trim()),
+      cols: [...document.querySelectorAll('.hglen.on')].map(e => e.textContent.trim()),
+      stops: [...document.querySelectorAll('.hgc')].filter(e => e.tabIndex === 0).map(e => e.dataset.c),
+      head: document.querySelector('#halfnum').textContent.trim(),
+      gone: document.querySelector('#halfgone').textContent.replace(/\s+/g, ' '),
+    }));
+    const where = `${HALF_LIFE.temps[t]} °C and ${HALF_LIFE.lengths[l]} letters`;
+    assert.deepEqual(seen.marked, [`${t}-${l}`], `at ${where} the grid marks ${seen.marked.join(', ') || 'nothing'}`);
+    assert.deepEqual(seen.rows, [degrees(HALF_LIFE.temps[t])], `at ${where} the marked row is ${seen.rows}`);
+    assert.deepEqual(seen.cols, [`${HALF_LIFE.lengths[l]} letters`], `at ${where} the marked column is ${seen.cols}`);
+    assert.deepEqual(seen.stops, [`${t}-${l}`],
+      `at ${where} the grid's place in the tab order is on ${seen.stops.join(', ') || 'no cell'}`);
+    assert.equal(seen.head, `${commas(HALF_LIFE.years[t][l])} years`,
+      `at ${where} the headline reads "${seen.head}" over a marked cell of ${commas(HALF_LIFE.years[t][l])}`);
+    // The ceiling the bar used to carry a mark for follows the temperature, and says what it means.
+    assert.match(seen.gone, new RegExp(`^At ${degrees(HALF_LIFE.temps[t]).replace('\u00a0', ' ')}, nothing readable is left`),
+      `at ${where} the line under the grid reads "${seen.gone}"`);
+    assert.ok(seen.gone.includes('a single letter long'),
+      'the line under the grid no longer says what "nothing readable" means');
   }
 }
-// And the two the paragraph compares are two and a half decades apart on the screen, not a third wider.
-const bars = {};
-for (const [name, t] of [['warm', 0], ['cold', 3]]) {
-  await page.evaluate(tt => {
-    document.querySelector(`[data-t="${tt}"]`).click();
-    document.querySelector('[data-l="2"]').click();
-  }, t);
-  await page.waitForTimeout(400);
-  bars[name] = await page.evaluate(() => {
-    const bar = document.querySelector('.halfbar');
-    return bar.querySelector('b').getBoundingClientRect().width / bar.getBoundingClientRect().width;
-  });
-}
-assert.ok(bars.cold - bars.warm > 0.3,
-  `thirty years and 9,500 years are drawn ${((bars.cold - bars.warm) * 100).toFixed(1)}% of the track apart`);
+// The whole table has to be takeable in one look on a phone, which is the point of drawing all twelve.
+const tall = await page.evaluate(() => document.querySelector('.hgrid').getBoundingClientRect().height);
+assert.ok(tall < 844 / 2, `the twelve numbers are ${Math.round(tall)}px tall on a 844px phone screen`);
 
+// And the grid is an instrument, not a picture of one: a finger on a cell moves both dials to it.
+{
+  await page.goto(base + '#a-hair');
+  await page.reload();
+  await page.waitForSelector('.hgrid');
+  await page.evaluate(() => document.querySelector('.hgrid').scrollIntoView({ block: 'center' }));
+  await settle();
+  const cell = await page.evaluate(() => {
+    const r = document.querySelector('.hgc[data-c="0-2"]').getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height };
+  });
+  assert.ok(cell.h >= 44, `a cell in the decay grid is ${cell.h.toFixed(1)}px tall, under the 44px a finger needs`);
+  await page.touchscreen.tap(cell.x, cell.y);
+  await until(async () => (await page.$$eval('.hgc[aria-pressed="true"]', els => els.map(e => e.dataset.c)))
+    .join() === '0-2', 5000, 'tapping a cell of the decay grid did not mark it');
+  assert.deepEqual(await page.$$eval('[data-t][aria-pressed="true"], [data-l][aria-pressed="true"]',
+    els => els.map(e => e.textContent.trim())), ['25\u00a0°C', '500 letters'],
+    'tapping the 25 °C, 500-letter cell did not move the two dials to it');
+
+  // Twelve cells would be twelve stops in the tab order of a reader on their way past the card, so the
+  // grid is one stop — on the cell that is set — and the arrows walk it from there. Walking does not
+  // move the marker; Enter on the cell they are standing on does.
+  await page.evaluate(() => document.querySelector('.hgc[tabindex="0"]').focus());
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.c), '0-2',
+    'tabbing into the decay grid does not land on the cell the dials are set to');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowLeft');
+  let seen = await page.evaluate(() => ({
+    on: document.activeElement.dataset.c,
+    marked: [...document.querySelectorAll('.hgc[aria-pressed="true"]')].map(e => e.dataset.c),
+    stops: [...document.querySelectorAll('.hgc')].filter(e => e.tabIndex === 0).map(e => e.dataset.c),
+  }));
+  assert.equal(seen.on, '1-1', `down then left from the 25 °C, 500-letter cell stands on ${seen.on}`);
+  assert.deepEqual(seen.marked, ['0-2'], 'walking the decay grid moved the marker as well as the focus');
+  assert.deepEqual(seen.stops, ['1-1'], `the grid has ${seen.stops.length} places in the tab order`);
+  await page.keyboard.press('Enter');
+  seen = await page.evaluate(() => ({
+    marked: [...document.querySelectorAll('.hgc[aria-pressed="true"]')].map(e => e.dataset.c),
+    dials: [...document.querySelectorAll('[data-t][aria-pressed="true"], [data-l][aria-pressed="true"]')]
+      .map(e => e.textContent.trim()),
+  }));
+  assert.deepEqual(seen.marked, ['1-1'], 'Enter on a cell of the decay grid did not set it');
+  assert.deepEqual(seen.dials, ['15\u00a0°C', '100 letters'], 'Enter on a cell did not move the two dials to it');
+  // The ends of the table hold: the arrows stop there rather than wrapping round to the other side.
+  for (const key of ['ArrowUp', 'ArrowUp', 'ArrowUp', 'Home', 'ArrowLeft']) await page.keyboard.press(key);
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.c), '0-0',
+    'the arrows walk off the top-left corner of the decay grid');
+  for (const key of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'End', 'ArrowRight'])
+    await page.keyboard.press(key);
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.c), '3-2',
+    'the arrows walk off the bottom-right corner of the decay grid');
+}
 // The card reported a half-life and stopped there. The question the chapter is built around — can you
 // still read a thing that has been in the ground this long — was left to the reader to do in their head,
 // with a half-life and an exponent. A third dial asks it, and the answer is a band rather than a figure,
