@@ -27,13 +27,24 @@
       <h1>Four&nbsp;Letters</h1>
       <p class="lede">Everything alive is written in four letters. Here is what they are, what happens when one of
         them changes, and how a hair left on a chair turns into a family tree and a name.</p>
+      <!-- How many there are, counted by js/app.js off the chapter list rather than typed here, so the
+           sentence cannot come to disagree with the bar underneath it. -->
+      <p class="howmany" id="howmany"></p>
     </div>
   </header>
 
   <nav class="rail" aria-label="Chapters">
-    <div class="wrap rail-scroll">
-      <ol id="rail"></ol>
+    <div class="wrap rail-wrap">
+      <div class="rail-scroll">
+        <ol id="rail"></ol>
+      </div>
+      <!-- Which chapter of how many. The bar scrolls sideways and shows three entries at a time, so the
+           entry marked as the current one answers "which" only once you have found it. -->
+      <p class="rail-at" id="rail-at"></p>
     </div>
+    <!-- How far down this chapter you are. Decoration for the eye: the chapter list already tells a
+         reader being read to which chapter they are in, and this on every scroll would be noise. -->
+    <div class="rail-progress" id="rail-progress" aria-hidden="true" hidden></div>
   </nav>
 
   <main id="main" tabindex="-1">

@@ -1046,6 +1046,63 @@ for (const [from, to] of [['match-list', 'a-face'], ['your-own', 'thread'], ['a-
     'the way onward opened the next chapter part way down');
 }
 
+// Nothing a reader could see said how many chapters there were, which one they were in, or how much of
+// the one they were in was left. Three answers: a count in the opening lines, a position readout in the
+// bar, and a line along the bottom of the bar that follows how far down the chapter you are.
+{
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal((await page.textContent('#howmany')).trim(), `${['no', 'one', 'two', 'three', 'four',
+    'five', 'six', 'seven', 'eight', 'nine'][ids.length]} chapters, in order.`
+    .replace(/^./, c => c.toUpperCase()), 'the opening lines do not say how many chapters there are');
+
+  for (const [i, id] of ids.entries()) {
+    await page.click(`a[href="#${id}"]`);
+    await page.waitForFunction(c => document.getElementById('stage').dataset.chapter === c, id);
+    assert.equal((await page.textContent('#rail-at')).trim(), `${i + 1} of ${ids.length}`,
+      `the bar does not say where chapter ${i + 1} is in the nine`);
+  }
+
+  // The bar is wider than the screen and says so at whichever edge has more beyond it.
+  await page.click('a[href="#thread"]');
+  await page.waitForFunction(() => document.getElementById('stage').dataset.chapter === 'thread');
+  await settle();
+  const ends = () => page.evaluate(() => {
+    const el = document.querySelector('.rail-scroll');
+    return { left: el.classList.contains('more-left'), right: el.classList.contains('more-right'),
+      over: el.scrollWidth > el.clientWidth + 1 };
+  });
+  let edge = await ends();
+  assert.ok(edge.over, 'the chapter bar fits a 390px screen, so this check proves nothing');
+  assert.deepEqual([edge.left, edge.right], [false, true], 'the bar at chapter 1 does not fade its right edge');
+  await page.click('a[href="#your-own"]');
+  await page.waitForFunction(() => document.getElementById('stage').dataset.chapter === 'your-own');
+  await settle();
+  edge = await ends();
+  assert.deepEqual([edge.left, edge.right], [true, false], 'the bar at chapter 9 does not fade its left edge');
+
+  // And the line under the bar. Chapter 6 is several screens tall on a phone.
+  await page.click('a[href="#match-list"]');
+  await page.waitForFunction(() => document.getElementById('stage').dataset.chapter === 'match-list'
+    && document.querySelector('#stage h2'));
+  await settle();
+  const line = () => page.evaluate(() => {
+    const el = document.getElementById('rail-progress');
+    const r = el.getBoundingClientRect();
+    return { hidden: el.hidden, at: parseFloat(getComputedStyle(el).getPropertyValue('--at')),
+      onScreen: r.top >= 0 && r.bottom <= innerHeight };
+  });
+  let bar = await line();
+  assert.equal(bar.hidden, false, 'chapter 6 shows no progress line');
+  assert.ok(bar.at < 2, `at the top of chapter 6 the progress line is already ${bar.at}% along`);
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await settle();
+  bar = await line();
+  assert.ok(bar.at > 98, `at the foot of chapter 6 the progress line reached only ${bar.at}%`);
+  assert.equal(bar.onScreen, true, 'the progress line is not on screen at the foot of a chapter');
+  await page.evaluate(() => scrollTo(0, 0));
+  await settle();
+}
+
 // Pressing a control must not throw focus away. Four chapters redrew the block the pressed control sat
 // in, so focus landed on BODY and a reader working by keyboard had to tab from the top of the page again
 // after every step of a nine-step walkthrough.

@@ -7,3 +7,10 @@ const LOCALE = 'en-GB';
 
 // opts is Intl.NumberFormat's, for the two places that want a decimal (nanograms, millions of years).
 export const commas = (n, opts) => n.toLocaleString(LOCALE, opts);
+
+// Small counts read as words in this project's prose — "Nine chapters", "Eight stops" — so a count the
+// shell writes out of the chapter list reads the same as one written by hand. Past twelve the numeral
+// reads better than the word, which is where chapter 2's bench stops spelling them out too.
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
+  'eleven', 'twelve'];
+export const spell = n => WORDS[n] ?? commas(n);

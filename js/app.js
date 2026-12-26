@@ -7,15 +7,36 @@
 
 import { parseHash, openedAt, currentHash, readSetting, mounted } from './address.js';
 import { CHAPTERS, chapterAt, numbered } from './contents.js';
+import { spell } from './format.js';
 
 const rail = document.getElementById('rail');
 const stage = document.getElementById('stage');
 const onward = document.getElementById('onward');
+const railAt = document.getElementById('rail-at');
+const progress = document.getElementById('rail-progress');
+
+// Nothing a reader could see said how many chapters there are. Counted off the list rather than written
+// into the opening lines, so the sentence stays right whatever the list becomes.
+const howMany = spell(CHAPTERS.length);
+document.getElementById('howmany').textContent =
+  `${howMany[0].toUpperCase()}${howMany.slice(1)} chapters, in order.`;
 
 rail.innerHTML = CHAPTERS.map(c =>
   `<li><a href="#${c.id}" data-id="${c.id}"><span class="n">${c.n}</span>${c.title}</a></li>`).join('');
 
 const links = new Map([...rail.querySelectorAll('a')].map(a => [a.dataset.id, a]));
+
+// The bar is wider than a phone screen by nearly nine hundred pixels and shows three entries at a time,
+// and nothing said so: no arrow, no scrollbar until it is touched, no fade. The same edge fade chapter 2
+// puts on its strip of letters, on the same two class names.
+const railScroll = document.querySelector('.rail-scroll');
+function fadeRail() {
+  railScroll.classList.toggle('more-left', railScroll.scrollLeft > 1);
+  railScroll.classList.toggle('more-right',
+    railScroll.scrollLeft + railScroll.clientWidth < railScroll.scrollWidth - 1);
+}
+railScroll.addEventListener('scroll', fadeRail, { passive: true });
+new ResizeObserver(fadeRail).observe(railScroll);
 
 let current = null;      // the chapter on screen
 let leave = null;        // what it left behind to clean up (timers, listeners, observers)
@@ -28,6 +49,27 @@ const chapterFor = hash => chapterAt(parseHash(hash).name);
 // What the address carries after the chapter name, but only when it names one: junk like "#bogus/x" opens
 // chapter 1, and chapter 1's address is not the place to put the junk's tail.
 const settingIn = hash => (chapterFor(hash) ? parseHash(hash).setting : '');
+
+// How far down the chapter you are, drawn along the bottom edge of the bar. The bar is sticky, so unlike
+// anything inside a chapter this is on screen the whole way down: chapter 4 is twelve hundred words, and
+// four screens into it there was no way to tell whether one screen was left or ten.
+//
+// A chapter that fits the screen has no progress to report, and a line pinned at one end or the other of
+// a bar that cannot move would be a lie either way, so there it is taken off instead.
+function drawProgress() {
+  const room = document.documentElement.scrollHeight - innerHeight;
+  progress.hidden = room < 40;
+  if (progress.hidden) return;
+  const at = Math.max(0, Math.min(1, scrollY / room));
+  progress.style.setProperty('--at', `${(at * 100).toFixed(2)}%`);
+}
+addEventListener('scroll', drawProgress, { passive: true });
+addEventListener('resize', drawProgress);
+// A chapter does not finish growing when it mounts: chapter 5 fills its figures over the next few frames,
+// chapter 6 unfolds the rest of a match list on a press, chapter 9 redraws a grid. Watching the page's own
+// height keeps the line honest without each of them having to say so. The line is absolutely positioned
+// inside the sticky bar, so changing its width cannot change the height this is measuring.
+new ResizeObserver(drawProgress).observe(document.body);
 
 // The way onward, at the foot of whichever chapter is on screen. The nine are written as one argument in
 // order — chapter 6 opens by pointing back at chapter 5, chapter 8 at chapter 6, chapter 9 at all eight —
@@ -71,7 +113,9 @@ async function show(chapter, { focus = false, setting = '' } = {}) {
 
   for (const [id, a] of links) a.setAttribute('aria-current', String(id === chapter.id));
   links.get(chapter.id)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  fadeRail();
   drawOnward(chapter);
+  railAt.textContent = `${chapter.n} of ${CHAPTERS.length}`;
 
   stage.replaceChildren();
   stage.dataset.chapter = chapter.id;

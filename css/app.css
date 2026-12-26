@@ -149,6 +149,13 @@ h1 {
   font-size: clamp(16px, 2.2vw, 19px);
 }
 
+/* How many chapters there are, written by js/app.js off the chapter list. */
+.howmany {
+  margin: .5em 0 0;
+  color: var(--ink-3);
+  font-size: 15px;
+}
+
 /* The chapter rail -------------------------------------------------------- */
 
 .rail {
@@ -166,15 +173,42 @@ h1 {
   .rail { background: var(--paper); }
 }
 
+/* The bar is a row: the chapters scroll, the position readout stays. */
+.rail-wrap { display: flex; align-items: center; gap: 10px; }
+
 /* scrollIntoView stops the moment the link is inside the box, so the chapter you are on landed flush against
-   the right edge and the one before it was cut mid-word. This leaves it the same 16px the page has. */
-.rail-scroll { overflow-x: auto; scrollbar-width: thin; scroll-padding-inline: 16px; }
+   the right edge and the one before it was cut mid-word. 36px leaves it clear of the fade at that edge. */
+.rail-scroll { flex: 1 1 auto; overflow-x: auto; scrollbar-width: thin; scroll-padding-inline: 36px; }
+
+/* Which of the nine, since the bar shows three at a time. Mono so the width does not jump chapter to
+   chapter, and quiet: it is a readout, not a heading. */
+.rail-at {
+  flex: none;
+  /* A rule of its own, or it reads as one more entry in the strip fading out beside it. */
+  margin: 0;
+  padding: 11px 0 11px 12px;
+  border-inline-start: 1px solid var(--rule);
+  font: 400 13px/1 'Plex Mono', ui-monospace, monospace;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+/* How far down the chapter you are, along the bottom edge of the bar, over its own border. The bar is
+   `position: sticky` above, which is what makes it the box this is placed against. */
+.rail-progress {
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: linear-gradient(to right, var(--ink-3) var(--at, 0%), transparent 0);
+}
 
 .rail ol {
   display: flex;
   gap: 2px;
   margin: 0;
-  padding: 0;
+  /* The same gutter the page has, at the far end: scrolled all the way right, chapter 9 used to sit flush
+     against the edge of the box with nothing after it. */
+  padding: 0 16px 0 0;
   list-style: none;
   width: max-content;
 }
@@ -425,15 +459,18 @@ button, select, input {
 .strip-scroll { overflow-x: auto; padding-bottom: 6px; }
 /* Twelve of the sixty letters fit across a phone and the scrollbar is invisible until it is touched, so
    an edge with more strip beyond it fades out. */
-.strip-scroll.more-right {
+.strip-scroll.more-right,
+.rail-scroll.more-right {
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent);
   mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent);
 }
-.strip-scroll.more-left {
+.strip-scroll.more-left,
+.rail-scroll.more-left {
   -webkit-mask-image: linear-gradient(to right, transparent, #000 34px);
   mask-image: linear-gradient(to right, transparent, #000 34px);
 }
-.strip-scroll.more-left.more-right {
+.strip-scroll.more-left.more-right,
+.rail-scroll.more-left.more-right {
   -webkit-mask-image: linear-gradient(to right, transparent, #000 34px, #000 calc(100% - 34px), transparent);
   mask-image: linear-gradient(to right, transparent, #000 34px, #000 calc(100% - 34px), transparent);
 }
