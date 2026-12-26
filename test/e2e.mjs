@@ -637,6 +637,20 @@ for (const id of ['reading', 'one-letter', 'not-just-us', 'half-of-each', 'match
   assert.ok(gap >= 8, `the rail parks chapter ${id} ${Math.round(gap)}px from its right edge`);
 }
 
+// The same, for a chapter opened from a link rather than from the bar — which is what a chapter address
+// is for. The bar is laid out in the fallback font for the first frames, so the entry it parks on is
+// parked against the wrong widths: at 390px a link straight to chapter 9 left its own entry hanging
+// 31px past the right-hand edge of the bar, cut in half, with the whole bar scrolled short.
+for (const id of ['your-own', 'a-face', 'match-list']) {
+  await page.goto(base + '#' + id);
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForFunction(i => document.getElementById('stage').dataset.chapter === i, id);
+  await until(async () => (await page.evaluate(i => {
+    const a = document.querySelector(`.rail a[href="#${i}"]`);
+    return document.querySelector('.rail-scroll').getBoundingClientRect().right - a.getBoundingClientRect().right;
+  }, id)) >= 8, 5000, `opened straight from a link, the bar cuts chapter ${id}'s own entry off`);
+}
+
 // Typography, read off the page rather than out of the source, so a comment cannot set it off and a
 // chapter cannot quietly drift. The piece is set with curly apostrophes — there were fifty-odd of them
 // against nine straight ones, all in chapters 6, 7 and 8 — and a degree sign is spaced from its number

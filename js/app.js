@@ -26,6 +26,9 @@ rail.innerHTML = CHAPTERS.map(c =>
 
 const links = new Map([...rail.querySelectorAll('a')].map(a => [a.dataset.id, a]));
 
+let current = null;      // the chapter on screen
+let leave = null;        // what it left behind to clean up (timers, listeners, observers)
+
 // The bar is wider than a phone screen by nearly nine hundred pixels and shows three entries at a time,
 // and nothing said so: no arrow, no scrollbar until it is touched, no fade. The same edge fade chapter 2
 // puts on its strip of letters, on the same two class names.
@@ -38,8 +41,15 @@ function fadeRail() {
 railScroll.addEventListener('scroll', fadeRail, { passive: true });
 new ResizeObserver(fadeRail).observe(railScroll);
 
-let current = null;      // the chapter on screen
-let leave = null;        // what it left behind to clean up (timers, listeners, observers)
+// The bar is laid out in the fallback font for the first frames, and the entry a chapter opens on is
+// parked by scrollIntoView before the real font is in: at 390px, a link straight to chapter 9 left its
+// own entry hanging 31px past the right-hand edge of the bar, cut off, with nothing to say so. Park it
+// again once the font has landed and the widths are final.
+const park = () => {
+  links.get(current)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  fadeRail();
+};
+document.fonts?.ready.then(park);
 
 // The hash is the router's address space, so an address that names no chapter is not a chapter request:
 // the skip link's own target is one of those, and so is anything mistyped or re-shared wrong.
@@ -112,8 +122,7 @@ async function show(chapter, { focus = false, setting = '' } = {}) {
   document.title = `${chapter.title} — Four Letters`;
 
   for (const [id, a] of links) a.setAttribute('aria-current', String(id === chapter.id));
-  links.get(chapter.id)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  fadeRail();
+  park();
   drawOnward(chapter);
   railAt.textContent = `${chapter.n} of ${CHAPTERS.length}`;
 
