@@ -1124,9 +1124,36 @@ table.rel td { font-family: 'Plex Mono', ui-monospace, monospace; font-variant-n
 .dbverdict, .dbsaid { margin-top: 4px; font: 500 11px/1 'Plex Mono', ui-monospace, monospace;
   letter-spacing: 0.08em; text-transform: uppercase; }
 .dbsaid { color: var(--ink-3); }
-.dbverdict.yes { color: var(--match); }
-.dbverdict.no { color: var(--T); }
 .dbnote { margin-top: 4px; font-size: 13.5px; line-height: 1.5; color: var(--ink-2); }
+
+/* The small print on these cards, measured. Every line here is under 24px, so WCAG 2.2 SC 1.4.3
+   Contrast (Minimum), level AA — the W3C Recommendation of 12 December 2024 — asks 4.5:1 of all of it,
+   and the wash a pick lays under it left no room at all. --ink-3 measures 4.53:1 in dark on a plain card
+   and 3.87:1 on a washed one; --match, which the “Searchable” word was drawn in, measures 4.11:1 in
+   light whether the card is washed or not. So the two grey lines go one ink darker wherever they sit on
+   a washed card — the picked database here and the chosen filter further down, which carries the same
+   wash — and the two verdict words get inks of their own. The wash and the heavier border that mark a
+   pick do not change, and nothing on an unpicked card moves but the verdict word itself, which was under
+   the bar there too. test/contrast.test.mjs measures all five of them, light and dark, washed and
+   plain. */
+.db[aria-pressed='true'] .dbsize,
+.db[aria-pressed='true'] .dbsaid,
+.filt[aria-pressed='true'] .fs { color: var(--ink-2); }
+/* The chapter's own green and red in dark, where both already clear the bar on a washed card, and a
+   fifth of the way toward the ink in light, where neither did. Written out rather than mixed in the
+   rule so the colour test can read them off the stylesheet. */
+:root {
+  --verdict-yes: #1d7747;
+  --verdict-no: #aa3738;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --verdict-yes: #4cc382;
+    --verdict-no: #ef6f6f;
+  }
+}
+.dbverdict.yes { color: var(--verdict-yes); }
+.dbverdict.no { color: var(--verdict-no); }
 
 /* Chapter 6's other fold. What the two companies' settings are today stays in the open under the four
    cards; how FamilyTreeDNA's used to be set, and the press release behind it, sit in here. The step
@@ -1215,6 +1242,8 @@ table.rel td { font-family: 'Plex Mono', ui-monospace, monospace; font-variant-n
 }
 .filt:hover:not(:disabled) { border-color: var(--ink-3); }
 .filt:disabled { opacity: .45; cursor: default; }
+/* The same wash the database cards above carry, and the line under the filter's name is lifted off it
+   by the same rule up there. */
 .filt[aria-pressed='true'] { border-color: var(--ink); background: color-mix(in srgb, var(--side-a) 10%, var(--card)); }
 .fl { grid-column: 1; grid-row: 1; font-size: 15px; }
 .fs { grid-column: 1; grid-row: 2; font-size: 12.5px; color: var(--ink-3); }

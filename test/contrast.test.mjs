@@ -78,6 +78,74 @@ test('the wrong-call marks in chapter 8 reach the 3:1 a graphical object needs',
   }
 });
 
+// A colour token declared once in each theme, wherever in the file the pair sits: the chapters further
+// down have :root blocks of their own, which the two maps above do not reach. Light first, dark second,
+// in file order.
+const paired = name => {
+  const found = [...css.matchAll(new RegExp(`${name}\\s*:\\s*(#[0-9a-f]{6})\\s*;`, 'gi'))]
+    .map(m => m[1].toLowerCase());
+  assert.equal(found.length, 2, `${name} should be declared once in each theme; found ${found.length}`);
+  return { light: found[0], dark: found[1] };
+};
+
+// The stylesheet with its comments out and its whitespace flattened, so a rule written over several
+// lines can be found by any part of its selector.
+const flat = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ');
+const ruleFor = needle => {
+  const i = flat.indexOf(needle);
+  assert.ok(i >= 0, `nothing in the stylesheet selects ${needle}`);
+  const open = flat.indexOf('{', i);
+  const start = Math.max(flat.lastIndexOf('}', i), flat.lastIndexOf('{', i)) + 1;
+  return { sel: flat.slice(start, open).trim(), body: flat.slice(open + 1, flat.indexOf('}', open)) };
+};
+
+test('chapter 6\u2019s small print still reads once a card has been picked', () => {
+  // Picking a database, and turning on a filter further down the same chapter, washes the card with a
+  // little of one side colour. Everything written on it is under 24px, so SC 1.4.3 asks 4.5:1 of all of
+  // it — and on a plain card the quiet ink already measured 4.53:1 in dark, leaving no room at all for a
+  // wash underneath. The recipe is read off the stylesheet, so changing the wash comes back through here.
+  const mix = ruleFor(".db[aria-pressed='true'] {").body
+    .match(/background: color-mix\(in srgb, var\((--[\w-]+)\) ([\d.]+)%, var\((--[\w-]+)\)\)/);
+  assert.ok(mix, 'a picked database card is no longer washed with a color-mix of two tokens; check by hand');
+  const tint = paired(mix[1]);
+  const amount = Number(mix[2]) / 100;
+  const washed = { light: over(tint.light, light[mix[3]], amount), dark: over(tint.dark, dark[mix[3]], amount) };
+  // The filter buttons carry the same wash, and the check below is about both.
+  assert.equal(ruleFor(".filt[aria-pressed='true'] {").body.replace(/border-color[^;]*;\s*/, '').trim(),
+    ruleFor(".db[aria-pressed='true'] {").body.replace(/border-color[^;]*;\s*/, '').trim(),
+    'the filter buttons and the database cards no longer carry the same wash');
+
+  // The two grey lines on a picked card, and the line under a chosen filter's name, go one ink darker.
+  const lift = ruleFor(".filt[aria-pressed='true'] .fs");
+  for (const also of [".db[aria-pressed='true'] .dbsize", ".db[aria-pressed='true'] .dbsaid"]) {
+    assert.ok(lift.sel.includes(also), `${also} is no longer lifted off the wash with it`);
+  }
+  const lifted = lift.body.match(/color: var\((--[\w-]+)\)/)?.[1];
+  assert.ok(lifted, 'the small print on a picked card no longer names an ink; check this by hand');
+  for (const [name, theme] of [['light', light], ['dark', dark]]) {
+    const got = contrast(theme[lifted], washed[name]);
+    assert.ok(got >= 4.5,
+      `${name}: small print on a picked card is ${lifted} ${theme[lifted]} on ${washed[name]}, `
+      + `${got.toFixed(2)}:1, under 4.5:1`);
+  }
+
+  // And the two verdict words, which sit on a washed card when the reader picked that database and on a
+  // plain one when they did not. They were the chapter's own green and red: the green measured 4.11:1 in
+  // light on a plain card and 3.64:1 washed, the red 4.73:1 and 4.19:1. They have inks of their own now.
+  for (const [cls, token] of [['yes', '--verdict-yes'], ['no', '--verdict-no']]) {
+    const drawn = ruleFor(`.dbverdict.${cls}`).body.match(/color: var\((--[\w-]+)\)/)?.[1];
+    assert.equal(drawn, token, `the "${cls}" verdict is drawn in ${drawn}, not ${token}`);
+    const ink = paired(token);
+    for (const [name, theme] of [['light', light], ['dark', dark]]) {
+      for (const [where, bg] of [['a plain card', theme['--card']], ['a picked card', washed[name]]]) {
+        const got = contrast(ink[name], bg);
+        assert.ok(got >= 4.5,
+          `${name}: the "${cls}" verdict is ${ink[name]} on ${where} ${bg}, ${got.toFixed(2)}:1, under 4.5:1`);
+      }
+    }
+  }
+});
+
 test('the letter in chapter 6\u2019s cluster dot reads on both dots, in both themes', () => {
   // The dot is one of the two side colours, which are light in both themes, so the letter is a fixed dark
   // ink rather than --ink. Under 4.5:1 it would be a smudge, which is the thing the dot was before.
