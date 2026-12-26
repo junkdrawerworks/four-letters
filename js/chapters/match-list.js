@@ -22,6 +22,9 @@ const DEFAULT_CM = 218;
 let cm = DEFAULT_CM;
 let step = 0;
 let picked = new Set();
+// Whether the four databases have been checked. Until they have, the picks are a guess and nothing on
+// them says who was right.
+let revealed = false;
 let read = new Set();
 let filters = new Set();
 let showAll = false;
@@ -343,20 +346,36 @@ function body() {
     // searched, which is the whole point of the step. It says that now.
     const ok = DATABASES.filter(d => d.allows).length;
     const all = SMALL[DATABASES.length];
+    // How the reader did. A database is right when what they said about it is what was true: picked and
+    // searchable, or left alone and not permitted. Leaving one alone is an answer, and the line under the
+    // picker says so, because a reader who thinks it is "not yet looked at" is being scored on silence.
+    //
+    // The step used to reveal each database the moment it was picked, so the answer to the second was on
+    // screen before the guess at the third, and nothing ever said how the guess had gone — chapter 4's
+    // quiz, two chapters earlier, says "Right" or "No" to every question. The picks are the guess now and
+    // the button below them is the reveal, which is also the only thing that ends the guessing: until it
+    // is pressed every card still toggles.
+    const right = DATABASES.filter(d => picked.has(d.name) === d.allows).length;
+    const score = right === DATABASES.length ? `All ${all} right.`
+      : right === 0 ? `None of the ${all} right.`
+        : `${up(SMALL[right])} right, ${SMALL[DATABASES.length - right]} wrong.`;
     return `
       <p>Now choose where to search. Pick the databases you think could be searched in 2026.</p>
       <div class="dbs">
         ${DATABASES.map(d => `
-          <button class="db" type="button" data-db="${d.name}" aria-pressed="${picked.has(d.name)}">
+          <button class="db" type="button" data-db="${d.name}" aria-pressed="${picked.has(d.name)}"
+            ${revealed ? 'aria-disabled="true"' : ''}>
             <span class="dbname">${d.name}</span>
             <span class="dbsize">${d.size}</span>
-            ${picked.has(d.name) ? `<span class="dbverdict ${d.allows ? 'yes' : 'no'}">
+            ${!revealed && picked.has(d.name) ? '<span class="dbsaid">you say searchable</span>' : ''}
+            ${revealed ? `<span class="dbverdict ${d.allows ? 'yes' : 'no'}">
               ${d.allows ? 'Searchable' : 'Not permitted'}</span>
+              ${picked.has(d.name) === d.allows ? '' : '<span class="dbsaid">not what you said</span>'}
               <span class="dbnote">${d.note.replace(/\s+/g, ' ')}</span>` : ''}
           </button>`).join('')}
       </div>
-      ${picked.size === DATABASES.length ? `
-        <p class="qsay"><b>${up(SMALL[ok])} of the ${all} could be searched.</b>
+      ${revealed ? `
+        <p class="qsay"><b>${score}</b> ${up(SMALL[ok])} of the ${all} could be searched.
           The two biggest databases in the world are closed to this, and the whole method runs on the two
           that are left. Between them they hold about ${POLICE_M} million kits, out of the tens of millions
           that have been taken.</p>
@@ -388,7 +407,11 @@ function body() {
           has access to it except police officers.</p>
         ${cite('ancestry-le', 'gedmatch-privacy', 'ftdna-privacy', 'ftdna-iggm', 'ftdna-2019-optout',
                'thednageek-2026')}`
-    : `<p class="read small">Pick all ${all} to see what each one allowed.</p>`}`;
+    : `<p class="read small">Leaving one unpicked is an answer too: it says you think it could not be
+         searched. Nothing is revealed until you check.</p>
+       <div class="runrow">
+         <button class="btn" type="button" id="dbcheck">See what each one allowed</button>
+       </div>`}`;
   }
 
   if (s.id === 'matches') {
@@ -526,9 +549,11 @@ function focusedControl(el) {
 
 // `moved` says the redraw came from a step change — Back, Next or a step button — and from nothing else.
 // A tap on a database, a match or a filter redraws the same panel and must leave the page where it is.
-function drawCase({ moved = false } = {}) {
+// `focus` names where focus should land instead of where it was, for the one press whose own control
+// does not survive the redraw: checking the four databases replaces the button with the answers.
+function drawCase({ moved = false, focus = null } = {}) {
   const el = root.querySelector('#case');
-  const had = focusedControl(el);
+  const had = focus ?? focusedControl(el);
   el.innerHTML = `
     <ol class="steps">
       ${STEPS.map((s, i) => `<li class="${i === step ? 'on' : i < step ? 'done' : ''}">
@@ -562,11 +587,20 @@ function drawCase({ moved = false } = {}) {
   // way the match rows below them do.
   for (const b of el.querySelectorAll('[data-db]')) {
     b.addEventListener('click', () => {
+      // aria-disabled still takes clicks; this is what ignores them. Once the answers are up, a press on
+      // a card would change the guess the score was counted from.
+      if (revealed) return;
       const db = b.dataset.db;
       if (picked.has(db)) picked.delete(db); else picked.add(db);
       drawCase();
     });
   }
+  // The guess is scored and the answers go up together. Focus goes to the first card rather than to the
+  // heading, which is where it would land with the button it was on gone.
+  el.querySelector('#dbcheck')?.addEventListener('click', () => {
+    revealed = true;
+    drawCase({ focus: '.dbs .db' });
+  });
   for (const b of el.querySelectorAll('[data-m]')) {
     b.addEventListener('click', () => {
       const i = Number(b.dataset.m);
@@ -619,6 +653,7 @@ export function mount(el) {
   showAll = false;
   step = 0;
   picked = new Set();
+  revealed = false;
   read = new Set();
   filters = new Set();
 
@@ -677,6 +712,7 @@ export function leave() {
   root = null;
   showAll = false;
   picked = new Set();
+  revealed = false;
   read = new Set();
   filters = new Set();
 }

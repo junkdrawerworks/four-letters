@@ -2147,41 +2147,76 @@ await page.setViewportSize({ width: 390, height: 844 });
   assert.ok(painted.every(w => w > 20 && w < 260), `a step button is ${Math.max(...painted)}px wide`);
 }
 
-// Chapter 6's four databases are aria-pressed buttons, and picking one only ever added it: a reader who
-// pressed the wrong one could not take it back, and the verdict, which waits for all four, could not be
-// got rid of once it was up. The verdict itself read "Two of four.", which is the shape of a score in a
-// step that has just asked the reader to guess, and is not one.
+// Chapter 6's four databases ask the reader to guess which could be searched in 2026, and the step never
+// told them how they had done: picking a database revealed its own answer on the spot, so the answer to
+// the second was on screen before the guess at the third, and the only line at the end said how many
+// could be searched, which is not a score. Chapter 4's quiz says "Right" or "No" to every question. The
+// picks are the guess now, a button is the reveal, and the guess is scored before the answers go up.
 {
   const { DATABASES } = await import('../js/case.js');
   // Off the chapter and back, so the step is the one a reader meets: leave() empties the picks.
-  await page.click('a[href="#thread"]');
-  await page.waitForFunction(() => document.getElementById('stage').dataset.chapter === 'thread');
-  await page.click('a[href="#match-list"]');
-  await page.waitForSelector('.steps');
-  const upload = await page.$$eval('.steps button', bs => bs.findIndex(b => /where you can search/i.test(b.textContent)));
-  assert.ok(upload > 0, 'chapter 6 has no database step');
-  await page.click(`.steps button[data-s="${upload}"]`);
-  await page.waitForSelector('.dbs .db');
+  const freshStep = async () => {
+    await page.click('a[href="#thread"]');
+    await page.waitForFunction(() => document.getElementById('stage').dataset.chapter === 'thread');
+    await page.click('a[href="#match-list"]');
+    await page.waitForSelector('.steps');
+    const i = await page.$$eval('.steps button', bs => bs.findIndex(b => /where you can search/i.test(b.textContent)));
+    assert.ok(i > 0, 'chapter 6 has no database step');
+    await page.click(`.steps button[data-s="${i}"]`);
+    await page.waitForSelector('.dbs .db');
+  };
+  await freshStep();
   const pressed = () => page.$$eval('.dbs .db', bs => bs.map(b => b.getAttribute('aria-pressed')));
+  const body = async () => (await page.textContent('.stepbody')).replace(/\s+/g, ' ');
   assert.deepEqual(await pressed(), DATABASES.map(() => 'false'), 'the step opens with a database picked');
+  // Nothing is revealed by guessing, and a guess can be taken back — a mis-tap used to give an answer away
+  // with no way to undo it.
   await page.click('.dbs .db');
   assert.equal((await pressed())[0], 'true', 'pressing a database did not pick it');
-  assert.match(await page.textContent('.dbs .db'), /Searchable|Not permitted/, 'a picked database says nothing');
+  assert.match(await page.textContent('.dbs .db'), /you say searchable/i,
+    'a picked database does not show on the card what the reader said about it');
+  assert.doesNotMatch(await body(), /Searchable|Not permitted/, 'a pick gave the answer away before the check');
   await page.click('.dbs .db');
   assert.equal((await pressed())[0], 'false', 'a database cannot be un-picked');
-  assert.doesNotMatch(await page.textContent('.dbs .db'), /Searchable|Not permitted/,
-    'an un-picked database still shows what it allowed');
-  for (let i = 0; i < DATABASES.length; i++) await page.click(`.dbs .db:nth-child(${i + 1})`);
-  const said = (await page.textContent('.stepbody')).replace(/\s+/g, ' ');
+  // A wrong guess on purpose: pick the first two, which are the two that could be searched, and the last,
+  // which could not. Three right of four.
+  const want = [0, 1, 3];
+  for (const i of want) await page.click(`.dbs .db:nth-child(${i + 1})`);
+  assert.doesNotMatch(await body(), /right|wrong/i, 'the guess was scored before the reveal was asked for');
+  await page.click('#dbcheck');
+  const said = await body();
   const ok = DATABASES.filter(d => d.allows).length;
   assert.equal(ok, 2, 'two of the four could be searched');
+  const right = DATABASES.filter((d, i) => want.includes(i) === d.allows).length;
+  assert.equal(right, 3, 'picking the first two and the last should be three of the four right');
+  assert.match(said, /Three right, one wrong\./, `the guess was not scored: ${said.slice(0, 200)}`);
   assert.match(said, /Two of the four could be searched\./,
-    `the verdict still reads as a score: ${said.slice(0, 160)}`);
+    `the count of what could be searched is gone, or reads as the score: ${said.slice(0, 200)}`);
   assert.doesNotMatch(said, /Two of four\./, 'the old verdict is back');
-  // And un-picking one takes the verdict away again, rather than leaving it under three picks.
-  await page.click('.dbs .db');
-  assert.doesNotMatch((await page.textContent('.stepbody')).replace(/\s+/g, ' '), /could be searched\./,
-    'the verdict stayed up with a database un-picked');
+  // Every card says what it allowed, and only the one the reader got wrong says so.
+  const cards = await page.$$eval('.dbs .db', bs => bs.map(b => b.textContent.replace(/\s+/g, ' ')));
+  assert.equal(cards.length, 4);
+  for (const [i, c] of cards.entries()) {
+    assert.match(c, DATABASES[i].allows ? /Searchable/ : /Not permitted/, `card ${i} does not say what it allowed`);
+    assert.equal(/not what you said/i.test(c), !want.includes(i) !== !DATABASES[i].allows,
+      `card ${i} marks the reader's guess wrongly: ${c.slice(0, 120)}`);
+  }
+  // And the cards stop toggling, so the score cannot drift away from the guess it counted. aria-disabled
+  // keeps the card focusable and still takes a click, so this presses it the way the DOM would.
+  await page.$eval('.dbs .db', el => el.click());
+  assert.deepEqual(await pressed(), ['true', 'true', 'false', 'true'], 'a card still toggles after the reveal');
+  assert.match(await body(), /Three right, one wrong\./, 'the score moved after the answers were up');
+  // All four right reads as all four right, not as "four right, no wrong".
+  await freshStep();
+  for (const i of [0, 1]) await page.click(`.dbs .db:nth-child(${i + 1})`);
+  await page.click('#dbcheck');
+  const perfect = await body();
+  assert.match(perfect, /All four right\./, `a perfect guess reads "${perfect.slice(0, 120)}"`);
+  assert.doesNotMatch(perfect, /not what you said/i, 'a perfect guess was marked wrong somewhere');
+  // And guessing nothing is still a guess: the two that could not be searched are right by silence.
+  await freshStep();
+  await page.click('#dbcheck');
+  assert.match(await body(), /Two right, two wrong\./, 'picking nothing is not scored as an answer');
 }
 
 // Chapters 6 and 9 both tell the reader how big the pool police can search is, and they told them two
@@ -2203,7 +2238,7 @@ await page.setViewportSize({ width: 390, height: 844 });
     bs => bs.findIndex(b => /where you can search/i.test(b.textContent)));
   await page.click(`.steps button[data-s="${where}"]`);
   await page.waitForSelector('.dbs .db');
-  for (let i = 0; i < DATABASES.length; i++) await page.click(`.dbs .db:nth-child(${i + 1})`);
+  await page.click('#dbcheck');
   const six = (await page.textContent('.stepbody')).replace(/\s+/g, ' ');
   assert.match(six, new RegExp(`about ${m} million kits`),
     `chapter 6 does not quote the ${m} million kits: ${six.slice(0, 200)}`);

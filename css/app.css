@@ -1056,11 +1056,17 @@ table.rel td { font-family: 'Plex Mono', ui-monospace, monospace; font-variant-n
   background: var(--card); cursor: pointer; text-align: left; font: inherit; color: inherit;
 }
 .db:hover { border-color: var(--ink-3); }
-.db[aria-pressed='true'] { cursor: default; }
+/* A pick is a guess now, made before anything is revealed, so it has to show on the card: the same
+   marked border and tint chapter 6's filter buttons use a step later. Colour is never the only signal
+   (WCAG 2.2 SC 1.4.1) — .dbsaid says the same thing in words. The cards stop being pressable once the
+   answers are up, and the cursor says so then rather than on a card that still toggles. */
+.db[aria-pressed='true'] { border-color: var(--ink); background: color-mix(in srgb, var(--side-a) 10%, var(--card)); }
+.db[aria-disabled='true'] { cursor: default; }
 .dbname { font-size: 16px; font-weight: 600; }
 .dbsize { font-size: 13.5px; color: var(--ink-3); }
-.dbverdict { margin-top: 4px; font: 500 11px/1 'Plex Mono', ui-monospace, monospace;
+.dbverdict, .dbsaid { margin-top: 4px; font: 500 11px/1 'Plex Mono', ui-monospace, monospace;
   letter-spacing: 0.08em; text-transform: uppercase; }
+.dbsaid { color: var(--ink-3); }
 .dbverdict.yes { color: var(--match); }
 .dbverdict.no { color: var(--T); }
 .dbnote { margin-top: 4px; font-size: 13.5px; line-height: 1.5; color: var(--ink-2); }
