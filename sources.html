@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sources — Four Letters</title>
+  <meta name="description" content="Every paper, database and document behind a number in Four Letters, grouped by the chapter that cites it.">
+  <meta name="theme-color" content="#f7f7f4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="preload" href="fonts/plex-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/plex-mono.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the list</a>
+
+  <header class="top">
+    <div class="wrap">
+      <h1>Sources</h1>
+      <p class="lede">Every paper, database and document behind a number in Four Letters. They are printed
+        in the chapters too, under the numbers they hold up, which is where they are of most use. This is
+        the same list in one place, for anyone who wants to take it away.</p>
+      <!-- How many, and how many are cited twice, both counted by js/sources-page.js off the registry. -->
+      <p class="howmany" id="howmany"></p>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <div class="biblio" id="biblio"></div>
+      <nav class="onward">
+        <a class="onward-next" href="index.html"><span class="onward-dir">Back to</span>
+          <span class="onward-name">Four Letters</span></a>
+      </nav>
+    </div>
+  </main>
+
+  <footer class="jd-foot">
+    <p>Nothing you do here is sent anywhere or saved.</p>
+    <a href="index.html">Four Letters</a>
+    <span aria-hidden="true">·</span>
+    <a href="https://junkdrawer.works/">Part of junkdrawer.works</a>
+    <span aria-hidden="true">·</span>
+    <a href="https://junkdrawer.works/privacy.html">Privacy</a>
+  </footer>
+
+  <noscript>
+    <p class="noscript">This list is drawn from the same file the chapters cite from, so it needs
+      JavaScript. Every source on it is printed in its chapter as well.</p>
+  </noscript>
+
+  <script type="module" src="js/sources-page.js"></script>
+</body>
+</html>

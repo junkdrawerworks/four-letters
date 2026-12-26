@@ -12,6 +12,8 @@ import assert from 'node:assert/strict';
 // The relationship table, so the checks on chapter 6's list can ask which grouping a name on screen is
 // in and what line belongs under it, rather than counting the lines and hoping they mean a grouping.
 import { SCP, stepsApart } from '../js/shared-cm.js';
+// The citation registry, so the sources page can be checked against the same list the chapters cite from.
+import { SOURCES } from '../js/sources.js';
 
 const require = createRequire(import.meta.url);
 let pw;
@@ -2292,6 +2294,55 @@ await page.waitForFunction(() => navigator.serviceWorker?.controller, null, { ti
   assert.deepEqual(icons.filter(i => !/ 200 image\//.test(i)), [], 'the manifest names an icon that is not an image');
 }
 
+// The sources page: the same registry in one place, grouped by the chapter that cites each source, so
+// that checking the piece does not mean walking nine chapters and copying links out of forty cards. It
+// is an index, not a replacement — the chapters' own citations are untouched — and it is reached from
+// the footer rather than from the chapter bar, so the piece is still nine chapters.
+{
+  const sourcePage = await ctx.newPage();
+  const threw = [];
+  sourcePage.on('pageerror', e => threw.push(e.message));
+  sourcePage.on('request', r => { if (!r.url().startsWith(base)) problems.push('sources left the site: ' + r.url()); });
+  await sourcePage.goto(base + 'sources.html');
+  await sourcePage.waitForSelector('.biblio-list a');
+  assert.deepEqual(threw, [], 'the sources page threw');
+
+  // The nine chapters, in order, each one a link back into the piece.
+  const names = ['The thread', 'Reading it', 'One letter', 'Not just us', 'Half of each',
+    'The match list', 'What a hair can say', 'The face it won\u2019t give you', 'Your own'];
+  assert.deepEqual(await sourcePage.evaluate(() =>
+    [...document.querySelectorAll('.biblio-chapter h2 a')].map(a => `${a.getAttribute('href')} ${a.textContent}`)),
+  ids.map((id, i) => `index.html#${id} ${i + 1}. ${names[i]}`),
+  'the sources page is not the nine chapters in order');
+
+  // Every source in the registry is on it, under each chapter that cites it, and nothing else is.
+  const listed = await sourcePage.evaluate(() => [...document.querySelectorAll('.biblio-chapter')].map(sec => [
+    sec.querySelector('h2 a').getAttribute('href').replace('index.html#', ''),
+    [...sec.querySelectorAll('.biblio-list li')].map(li => li.id.replace(/^src-/, '')),
+  ]));
+  const want = ids.map(id => [id, Object.entries(SOURCES).filter(([, v]) => v.in.includes(id)).map(([k]) => k)]);
+  assert.deepEqual(listed, want, 'the sources page is not the registry grouped by the chapter that cites it');
+  const n = Object.keys(SOURCES).length;
+  assert.equal((await sourcePage.evaluate(() => [...document.querySelectorAll('.biblio-list li')].length)),
+    want.reduce((t, [, keys]) => t + keys.length, 0));
+  assert.match((await sourcePage.textContent('#howmany')).replace(/\s+/g, ' '),
+    new RegExp(`^${n} sources, under the chapter that cites each one\\.`),
+    'the sources page does not say how many sources there are');
+  // Each link goes where the registry says, and opens away from the page.
+  const hrefs = await sourcePage.evaluate(() =>
+    [...document.querySelectorAll('.biblio-list li')].map(li =>
+      [li.id.replace(/^src-/, ''), li.querySelector('a').href, li.querySelector('a').target]));
+  for (const [key, href, target] of hrefs) {
+    assert.equal(href, SOURCES[key].url, `the sources page sends "${key}" somewhere else`);
+    assert.equal(target, '_blank', `"${key}" on the sources page opens over the page`);
+  }
+  // And the footer of the piece is how you reach it.
+  await sourcePage.close();
+  assert.equal(await page.evaluate(() =>
+    document.querySelector('.jd-foot a[href="sources.html"]')?.textContent), 'Sources',
+  'nothing in the footer reaches the sources page');
+}
+
 // Every file the nine chapters load has to be in SHELL, or the copy is not the app. A file left out of SHELL
 // fails silently: offline() answers index.html for anything the copy hasn't got, so a missing chapter module
 // comes back 200 as the whole HTML page, the import throws, and the reader gets the "didn't load" card. The
@@ -2369,6 +2420,12 @@ await ctx.setOffline(false);
       `offline after one visit, chapter ${id} showed the "didn't load" card: sw.js is not keeping a file it needs`);
     assert.deepEqual(threw.slice(before), [], `offline after one visit, chapter ${id} threw`);
   }
+  // And so does the sources page, which is the artifact somebody takes away: it is in SHELL with the rest.
+  await coldPage.goto(base + 'sources.html');
+  await coldPage.waitForSelector('.biblio-list a', { timeout: 15000 });
+  assert.equal(await coldPage.title(), 'Sources — Four Letters', 'the sources page did not open offline');
+  assert.ok(await coldPage.evaluate(() => document.querySelectorAll('.biblio-list li').length > 50),
+    'the sources page opened offline with nothing on it');
   await cold.close();
   net = 'up';
 }

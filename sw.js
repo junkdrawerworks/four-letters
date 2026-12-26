@@ -7,15 +7,16 @@
 // refreshed only when a page that loads it is visited online, and the copy could mix two releases. So FILES is a
 // fingerprint of every file in SHELL: change any of them and test/e2e.mjs fails until FILES is changed to match (it
 // says what to), which changes this file, so every copy is made whole again at once.
-const CACHE = 'four-letters-v4'; // bump the number when the file list changes
-const FILES = '42f2c89e'; // test/e2e.mjs checks this
+const CACHE = 'four-letters-v5'; // bump the number when the file list changes
+const FILES = '70f01f48'; // test/e2e.mjs checks this
 const SHELL = [
-  './', 'index.html', 'icon.svg', 'manifest.webmanifest',
+  './', 'index.html', 'sources.html', 'icon.svg', 'manifest.webmanifest',
   // The home-screen icons: index.html loads icon-180 and the manifest names the other three. og.png is left
   // out on purpose — only a link-preview crawler ever asks for it, and it never asks offline.
   'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-512-maskable.png',
   'css/app.css',
-  'js/app.js', 'js/address.js', 'js/contents.js', 'js/dna.js', 'js/codons.js', 'js/genes.js', 'js/sources.js', 'js/format.js',
+  'js/app.js', 'js/address.js', 'js/contents.js', 'js/sources-page.js',
+  'js/dna.js', 'js/codons.js', 'js/genes.js', 'js/sources.js', 'js/format.js',
   'js/genetic-map.js', 'js/meiosis.js', 'js/variants.js', 'js/frequencies.js',
   'js/species.js', 'js/shared-cm.js', 'js/case.js', 'js/evidence.js', 'js/phenotype.js', 'js/consumer.js',
   'js/chapters/thread.js', 'js/chapters/reading.js', 'js/chapters/one-letter.js',

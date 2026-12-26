@@ -34,7 +34,8 @@ and what a consumer test reads, which is less than a thousandth of you.
 - **Nothing leaves the browser.** No accounts, no uploads, no analytics, nothing stored. There is nowhere in
   it to enter a real person's genotype, which is deliberate — it teaches variants, it never reports them.
 - **The numbers are real and sourced.** Every claim carries a link to the paper, database or document it came
-  from, and `npm test` fails if a source is cited but missing, or present but cited by nothing.
+  from, and `npm test` fails if a source is cited but missing, or present but cited by nothing. All of them
+  are on one page as well, [`sources.html`](sources.html), grouped by the chapter that cites them.
 - **The case in chapter 6 is invented.** No real victim, offender or private individual appears in it. The
   techniques, the databases' policies and the failure modes are real; the people are not.
 - Works offline and installs to a phone's home screen.
@@ -75,6 +76,10 @@ node tools/fetch-frequencies.mjs # re-reads the variant frequencies from gnomAD 
   behind — a listener, a timer, an observer — hands back a function that undoes it, either returned from
   `mount()` or exported as `leave()`; the router calls whichever it finds before mounting the next chapter.
 - `js/sources.js`: every citation on the site, in one registry. `cite('key')` throws on an unknown key.
+  Each entry also says which chapters cite it, which is what `sources.html` groups the list by and what
+  `npm test` checks against the chapters themselves.
+- `sources.html`, `js/sources-page.js`: that registry as one page, reached from the footer rather than
+  from the chapter bar — an index, not a replacement for the citations under the numbers.
 - `js/format.js`: how a number is written. Every figure on the page goes through `commas()`, so the page
   is in one locale rather than the reader's.
 - `js/dna.js`, `js/codons.js`, `js/genes.js`: the molecule, the genetic code (keyed by RNA codons, as NCBI
