@@ -5,7 +5,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { ITEMS, METHODS, HALF_LIFE, LADDER, CELL_PG } from '../js/evidence.js';
+import { ITEMS, METHODS, HALF_LIFE, LADDER, CELL_PG, AGES, survives, band, BANDS }
+  from '../js/evidence.js';
 
 test('every item names a method the page can describe, and a sane amount of DNA', () => {
   assert.ok(ITEMS.length >= 8);
@@ -97,4 +98,81 @@ test('the rootless-hair card carries Kapp’s figures and no others', async () =
   // paper's own conclusions say otherwise, and say what they have limited it to, so the card says both.
   assert.match(chapter, /investigative leads for criminal investigations/);
   assert.match(chapter, /violent crime cases, and the DNA of people who have died/);
+});
+
+// The third dial. The card used to report a half-life and stop there, leaving the question the chapter is
+// built around — can you still read a thing that has been in the ground this long — to be done in the
+// reader's head with an exponent. These are the arithmetic behind the sentence that answers it.
+
+test('the decay is first-order: one half-life halves it, two quarter it', () => {
+  for (const h of [30, 1200, 158000]) {
+    assert.equal(survives(0, h), 1, 'nothing has gone before any time has passed');
+    assert.ok(Math.abs(survives(h, h) - 0.5) < 1e-12, `one half-life at ${h} is not a half`);
+    assert.ok(Math.abs(survives(2 * h, h) - 0.25) < 1e-12, `two half-lives at ${h} is not a quarter`);
+    assert.ok(survives(10 * h, h) < 0.002, `ten half-lives at ${h} should be all but gone`);
+  }
+});
+
+test('the bands cover every share there is, and descend', () => {
+  assert.equal(BANDS.at(-1).at, 0, 'the last band has to catch everything left');
+  for (let i = 1; i < BANDS.length; i++) {
+    assert.ok(BANDS[i].at < BANDS[i - 1].at, `band ${i} does not sit below the one above it`);
+  }
+  for (const b of BANDS) {
+    assert.ok(b.say && b.range, 'a band with nothing to say');
+    // The answer is a band, never a figure: no band may read as a single number.
+    assert.doesNotMatch(b.range, /^\s*\d+(\.\d+)?%/, `"${b.range}" reads as one figure`);
+  }
+  for (const share of [0, 0.0005, 0.005, 0.05, 0.3, 0.7, 0.95, 0.995, 1]) {
+    assert.ok(band(share), `no band holds ${share}`);
+    assert.ok(share >= band(share).at, `${share} landed in a band above it`);
+  }
+});
+
+test('every setting of the three dials lands somewhere, and longer never looks better', () => {
+  for (let t = 0; t < HALF_LIFE.temps.length; t++) {
+    for (let L = 0; L < HALF_LIFE.lengths.length; L++) {
+      const half = HALF_LIFE.years[t][L];
+      let last = 1;
+      for (const years of AGES) {
+        const share = survives(years, half);
+        assert.ok(share >= 0 && share <= 1, `${years} y at ${HALF_LIFE.temps[t]}°C gives ${share}`);
+        assert.ok(share <= last, `${years} y left more behind than the setting before it`);
+        assert.ok(band(share), `${years} y at ${HALF_LIFE.temps[t]}°C, ${HALF_LIFE.lengths[L]} bp: no band`);
+        last = share;
+      }
+    }
+  }
+});
+
+test('the dial opens on the chapter’s own exhibit, and on an answer worth reading', () => {
+  // 5 °C, 500 letters, 40 years: the petrous bone in the table above, in a temperate grave, read by a
+  // method that wants what the standard forensic test wants. If this ever came out "Effectively none" the
+  // card would open by contradicting the row it was built from.
+  assert.deepEqual(AGES.slice(0, 2), [20, 40], 'the first two settings are the two buried bones above');
+  for (let i = 1; i < AGES.length; i++) assert.ok(AGES[i] > AGES[i - 1], 'the ages should ascend');
+  for (const [id, y] of [['femur', 20], ['petrous', 40]]) {
+    assert.match(ITEMS.find(i => i.id === id).name, new RegExp(`buried ${y} years`),
+      `the ${id} row no longer says ${y} years, so the dial no longer matches the table`);
+  }
+  const half = HALF_LIFE.years[HALF_LIFE.temps.indexOf(5)][HALF_LIFE.lengths.indexOf(500)];
+  assert.equal(band(survives(40, half)).say, 'Most of them');
+  // And the warm end of the same dial is the other half of the lesson.
+  const warm = HALF_LIFE.years[HALF_LIFE.temps.indexOf(25)][HALF_LIFE.lengths.indexOf(500)];
+  assert.equal(band(survives(20, warm)).say, 'More than half of them');
+  assert.equal(band(survives(100, warm)).say, 'A few in every hundred');
+  assert.equal(band(survives(10000, warm)).say, 'Effectively none');
+});
+
+test('the two sites the card quotes are the paper’s own, and differ enough to be worth quoting', () => {
+  // Allentoft et al. 2012: "The average molecular half-lives for DNA in bones from PV and Rosslea were
+  // 506 years and 389 years, respectively", at three sites less than 5 km apart. The card uses the pair
+  // to say that where a thing lay matters as much as how long, beside the 38.6% of the difference between
+  // bones that their age explained.
+  const { sites, sitesKm, halfLife, explained } = HALF_LIFE.measured;
+  assert.deepEqual(sites, [506, 389]);
+  assert.equal(sitesKm, 5);
+  assert.ok(sites[0] < halfLife && sites[1] < halfLife, 'both sites sit under the whole set’s average');
+  assert.ok(sites[0] / sites[1] > 1.2, 'two sites this alike would not be worth quoting');
+  assert.ok(explained < 0.4, 'the caveat rests on age explaining under 40% of it');
 });

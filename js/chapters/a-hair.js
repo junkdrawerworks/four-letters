@@ -2,7 +2,7 @@
 // much DNA is on it, how broken that DNA is, which method can reach it, and what answer it can give.
 // Then the decay arithmetic, and the two things DNA will not tell anybody.
 
-import { ITEMS, METHODS, HALF_LIFE, LADDER, CELL_PG } from '../evidence.js';
+import { ITEMS, METHODS, HALF_LIFE, LADDER, CELL_PG, AGES, survives, band } from '../evidence.js';
 import { cite } from '../sources.js';
 import { commas } from '../format.js';
 import { readSetting, writeSetting } from '../address.js';
@@ -13,6 +13,7 @@ const DEFAULT_ITEM = 'hair-wgs';
 let item = DEFAULT_ITEM;
 let temp = 2;   // index into HALF_LIFE.temps, default 5 °C
 let len = 2;    // index into HALF_LIFE.lengths, default 500 bp
+let age = 1;    // index into AGES, default 40 years — the petrous bone in the table above
 let root = null;
 
 // The CSS block for prefers-reduced-motion zeroes animation and transition durations; a scroll asked for in
@@ -95,6 +96,14 @@ function drawDecay() {
 
   for (const b of root.querySelectorAll('[data-t]')) b.setAttribute('aria-pressed', String(Number(b.dataset.t) === temp));
   for (const b of root.querySelectorAll('[data-l]')) b.setAttribute('aria-pressed', String(Number(b.dataset.l) === len));
+  for (const b of root.querySelectorAll('[data-y]')) b.setAttribute('aria-pressed', String(Number(b.dataset.y) === age));
+
+  // The chapter's own question, which a half-life on its own leaves the reader to do in their head: after
+  // this long, at this temperature, how much of what your method needs is still there. It is the
+  // first-order decay the card already cites, and the answer is a band rather than a figure.
+  const buried = AGES[age];
+  const left = band(survives(buried, half));
+  const temps = String(t).replace('-', '\u2212');
 
   el.innerHTML = `
     <div class="halfbox">
@@ -112,7 +121,23 @@ function drawDecay() {
         <span style="--at:${along(gone)};transform:${anchor(gone)}">nothing readable left</span>
       </div>
       <p class="read small">Each step along the scale is ten times longer than the last. At
-        ${String(t).replace('-', '\u2212')}\u00a0°C, nothing readable is left after about ${years(gone)}.</p>
+        ${temps}\u00a0°C, nothing readable is left after about ${years(gone)}.</p>
+    </div>
+
+    <div class="halfbox survbox">
+      <p class="survband"><b>${left.say}.</b>
+        <small>${left.range} of the ${L}-letter stretches, after ${years(buried)} at
+          ${temps}\u00a0°C</small></p>
+      <p class="read">At ${temps}\u00a0°C half of the ${L}-letter stretches are gone in ${years(half)}, and
+        the dial above is set to ${years(buried)}. What is left of them is this chapter\u2019s question
+        asked the other way round, because a method that needs ${L}-letter stretches can read nothing
+        else: however much DNA is on a thing, the pieces shorter than that are invisible to it.</p>
+      <p class="read small">A band, and not a figure, on purpose. Two of the three sites this rate was
+        measured at — less than ${HALF_LIFE.measured.sitesKm} km apart, and picked because they were as
+        alike as nature allows — came out at ${HALF_LIFE.measured.sites[0]} years and
+        ${HALF_LIFE.measured.sites[1]} years for the same kind of bone. Where a thing lay matters as much
+        as how long it has lain there, which is what the paragraph below puts a number on. Nothing here is
+        about any particular find.</p>
     </div>
 
     <p class="read">Thirty degrees of temperature is worth a factor of three hundred. A 500-letter stretch
@@ -141,6 +166,7 @@ export function mount(el) {
   if (asked && asked !== item) writeSetting('');
   temp = 2;
   len = 2;
+  age = 1;
 
   root.innerHTML = `
     <h2>What a hair can say</h2>
@@ -199,7 +225,8 @@ export function mount(el) {
     <section class="card inst">
       <h3>How fast it goes</h3>
       <p>DNA breaks down by a chemical reaction, and chemical reactions go faster when warm. Set a burial
-        temperature and the length of fragment your method needs.</p>
+        temperature, the length of fragment your method needs, and how long the thing has been in the
+        ground.</p>
       <div class="dials">
         <div class="dial">
           <label>Burial temperature</label>
@@ -213,6 +240,13 @@ export function mount(el) {
           <div class="preset-row">
             ${HALF_LIFE.lengths.map((v, i) => `<button class="btn small" type="button" data-l="${i}"
               aria-pressed="${i === len}">${v} letters</button>`).join('')}
+          </div>
+        </div>
+        <div class="dial">
+          <label>How long it has been there</label>
+          <div class="preset-row">
+            ${AGES.map((v, i) => `<button class="btn small" type="button" data-y="${i}"
+              aria-pressed="${i === age}">${years(v)}</button>`).join('')}
           </div>
         </div>
       </div>
@@ -285,6 +319,9 @@ export function mount(el) {
   }
   for (const b of root.querySelectorAll('[data-l]')) {
     b.addEventListener('click', () => { len = Number(b.dataset.l); drawDecay(); });
+  }
+  for (const b of root.querySelectorAll('[data-y]')) {
+    b.addEventListener('click', () => { age = Number(b.dataset.y); drawDecay(); });
   }
 
   drawTable();

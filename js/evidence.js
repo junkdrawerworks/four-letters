@@ -183,8 +183,37 @@ export const HALF_LIFE = {
     temp: 13.1,
     n: 158,
     explained: 0.386,
+    // Two of the three sites, less than 5 km apart in North Canterbury, worked out separately: 506 years
+    // and 389 years for the same kind of bone under the same sky. The third was too small to rate on its
+    // own. This is the paper's own measure of how much the place matters, beside the 38.6% of the
+    // difference between bones that their age explained.
+    sites: [506, 389],
+    sitesKm: 5,
   },
 };
+
+// How long a thing has been there. The first two are the two buried bones in the table above, so the dial
+// opens on the chapter's own exhibit; the rest are decades of the scale the half-lives run on.
+export const AGES = [20, 40, 100, 1000, 10000, 100000];
+
+// First-order decay, which is what the measurement above established: the share of stretches of a given
+// length still whole after so many years is a half to the power of however many half-lives have passed.
+export const survives = (years, halfLife) => 2 ** (-years / halfLife);
+
+// The answer is a band and never a single figure. The rate it comes from explained under 40 per cent of
+// the difference between bones in the one carefully matched set that produced it, so a share printed to
+// the nearest per cent would be a precision the measurement does not have.
+export const BANDS = [
+  { at: 0.99, say: 'Almost all of them', range: 'more than 99 in every 100' },
+  { at: 0.9, say: 'Most of them', range: 'between 9 in 10 and 99 in 100' },
+  { at: 0.5, say: 'More than half of them', range: 'between half and 9 in 10' },
+  { at: 0.1, say: 'A minority of them', range: 'between 1 in 10 and half' },
+  { at: 0.01, say: 'A few in every hundred', range: 'between 1 in 100 and 1 in 10' },
+  { at: 0.001, say: 'A few in every thousand', range: 'between 1 in 1,000 and 1 in 100' },
+  { at: 0, say: 'Effectively none', range: 'fewer than 1 in 1,000' },
+];
+
+export const band = share => BANDS.find(b => share >= b.at);
 
 // How little it has come to take. Each step is a real published milestone, not a vibe.
 export const LADDER = [

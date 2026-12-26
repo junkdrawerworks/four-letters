@@ -1451,6 +1451,7 @@ for (const [id, sel] of [
   ['match-list', '#next'], ['match-list', '[data-s="3"]'],
   ['a-face', '[data-tr="hair"]'], ['a-face', '#hl'],
   ['a-hair', '[data-i="gum"]'], ['a-hair', '[data-t="0"]'], ['a-hair', '[data-l="0"]'],
+  ['a-hair', '[data-y="0"]'],
   ['your-own', '[data-t="wgs"]'], ['your-own', '[data-k="4"]'],
   ['not-just-us', '.opt'],
 ]) {
@@ -1781,6 +1782,69 @@ for (const [name, t] of [['warm', 0], ['cold', 3]]) {
 }
 assert.ok(bars.cold - bars.warm > 0.3,
   `thirty years and 9,500 years are drawn ${((bars.cold - bars.warm) * 100).toFixed(1)}% of the track apart`);
+
+// The card reported a half-life and stopped there. The question the chapter is built around — can you
+// still read a thing that has been in the ground this long — was left to the reader to do in their head,
+// with a half-life and an exponent. A third dial asks it, and the answer is a band rather than a figure,
+// because the rate it comes from explained under 40% of the difference between bones.
+{
+  const { AGES, survives, band } = await import('../js/evidence.js');
+  // A fragment-only goto keeps the document, and the block above left the dials at −5 °C: the opening
+  // state is only the opening state after a reload.
+  await page.goto(base + '#a-hair');
+  await page.reload();
+  await page.waitForSelector('.survband');
+  assert.deepEqual(await page.$$eval('[data-y]', els => els.map(e => e.textContent.trim())),
+    ['20 years', '40 years', '100 years', '1,000 years', '10,000 years', '100,000 years'],
+    'the third dial does not offer the ages the chapter is about');
+
+  // It opens on the petrous bone's forty years, in a temperate grave, at the length the standard test
+  // wants — the row in the table at the top of this chapter.
+  assert.deepEqual(await page.$$eval('[data-y][aria-pressed="true"]', els => els.map(e => e.textContent.trim())),
+    ['40 years'], 'the third dial does not open on the row the table above is about');
+  assert.equal(await page.textContent('.survband b'), 'Most of them.');
+  assert.match((await page.textContent('.survband small')).replace(/\s+/g, ' '),
+    /between 9 in 10 and 99 in 100 of the 500-letter stretches, after 40 years at 5 °C/);
+
+  // Every setting of the three dials is the first-order decay the card cites, read into a band.
+  const seen = await page.evaluate(() => {
+    const out = [];
+    for (let t = 0; t < 4; t++) {
+      for (let l = 0; l < 3; l++) {
+        for (let y = 0; y < 6; y++) {
+          document.querySelector(`[data-t="${t}"]`).click();
+          document.querySelector(`[data-l="${l}"]`).click();
+          document.querySelector(`[data-y="${y}"]`).click();
+          out.push({ t, l, y,
+            say: document.querySelector('.survband b').textContent.trim(),
+            sub: document.querySelector('.survband small').textContent.replace(/\s+/g, ' ').trim() });
+        }
+      }
+    }
+    return out;
+  });
+  assert.equal(seen.length, 72);
+  for (const r of seen) {
+    const want = band(survives(AGES[r.y], HALF_LIFE.years[r.t][r.l]));
+    assert.equal(r.say, `${want.say}.`,
+      `${AGES[r.y]} y at ${HALF_LIFE.temps[r.t]} °C, ${HALF_LIFE.lengths[r.l]} letters: the card says `
+      + `"${r.say}" and the rate it cites says "${want.say}"`);
+    assert.ok(r.sub.startsWith(want.range), `the line under it reads "${r.sub}"`);
+    // Never a single figure: the whole point of the band is that the measurement cannot carry one.
+    assert.doesNotMatch(r.say, /\d/, `the answer printed a number: "${r.say}"`);
+  }
+  // It really does move: the warmest, longest, oldest setting cannot say what the coldest, shortest,
+  // youngest one says.
+  assert.ok(new Set(seen.map(r => r.say)).size >= 5,
+    `the third dial only ever gave ${new Set(seen.map(r => r.say)).size} answers`);
+
+  // And it carries the paper's own caveat, in plain words, with the two sites it rests on.
+  const caveat = (await page.textContent('.survbox .read.small')).replace(/\s+/g, ' ');
+  assert.match(caveat, /506 years and 389 years/, 'the band does not say what it is a band because of');
+  assert.match(caveat, /[Ww]here a thing lay matters as much as how long it has lain there/);
+  assert.match(caveat, /Nothing here is about any particular find/,
+    'the card does not say it is about the published measurements rather than a find');
+}
 
 // Chapter 7's ten choices are 706px of a 844px phone screen, so the card they fill in opened below the fold
 // whatever was pressed: measured with a real touch tap on each of the ten, with the option itself scrolled

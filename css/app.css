@@ -1288,6 +1288,12 @@ table.rel td { font-family: 'Plex Mono', ui-monospace, monospace; font-variant-n
 .dial .preset-row { margin: 0; }
 
 .halfbox { padding: 16px; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper); }
+/* What the three dials come to: the share of what your method needs that is still there. It is a band
+   rather than a figure, so the headline is words and not a number in mono like the half-life above it. */
+.survbox { margin-top: 14px; }
+.survband { margin: 0 0 4px; }
+.survband b { display: block; font: 600 clamp(20px, 4.6vw, 26px)/1.2 'Plex Sans', system-ui, sans-serif; }
+.survband small { display: block; margin-top: 6px; font-size: 13.5px; color: var(--ink-2); }
 .halfnum { margin: 0 0 10px; }
 .halfnum b { display: block; font: 400 clamp(26px, 6vw, 36px)/1 'Plex Mono', ui-monospace, monospace;
   letter-spacing: -0.02em; }
