@@ -784,11 +784,28 @@ const CAPTION = new Map(SCP.map(r => [r.rel, stepsApart(r)]));
   const sibCm = Number(sib.said.match(/^([\d,]+) cM/)[1].replace(/,/g, ''));
   assert.ok(sibCm > sibling.min && sibCm < sibling.max,
     `the simulated pair shares ${sibCm} cM, outside what the project records for full siblings`);
-  // And the card says where the overlap is, in the table's own figures.
-  const band = (await page.textContent('section.inst:has(#shapes) .read:not(.small)')).replace(/\s+/g, ' ');
-  for (const n of [parent.min, sibling.max, sibling.max - parent.min]) {
-    assert.ok(band.includes(n.toLocaleString('en-GB')), `the card does not name ${n} cM: ${band.slice(0, 200)}`);
-  }
+  // And the card says where the overlap is, in the table's own figures. Which figures it names depends on
+  // where the run landed: a pair inside the band the list above cannot tell apart gets the width of that
+  // band, and a pair below it — about one run in fourteen, measured over 300 — is told the amount settles
+  // it instead. Checking only for the first wording failed the whole suite on those runs.
+  const says = (n) => n.toLocaleString('en-GB');
+  const cardSays = async () => {
+    const t = (await page.textContent('section.inst:has(#shapes) .read:not(.small)')).replace(/\s+/g, ' ');
+    const cm = Number(t.match(/This pair shares ([\d,]+) cM/)[1].replace(/,/g, ''));
+    const within = cm >= parent.min && cm <= parent.max;
+    for (const n of within ? [parent.min, sibling.max, sibling.max - parent.min] : [parent.min, sibling.max]) {
+      assert.ok(t.includes(says(n)), `the card does not name ${n} cM: ${t.slice(0, 200)}`);
+    }
+    if (within) {
+      assert.match(t, /the amount settles nothing/, `a pair at ${cm} cM is inside the band: ${t.slice(0, 160)}`);
+      assert.doesNotMatch(t, /does settle it/, `a pair at ${cm} cM is inside the band: ${t.slice(0, 160)}`);
+    } else {
+      assert.ok(cm < parent.min, `a pair at ${cm} cM is above the band, and the card says it is under it`);
+      assert.match(t, /the amount does settle it/, `a pair at ${cm} cM is outside the band: ${t.slice(0, 160)}`);
+    }
+    return within;
+  };
+  let within = await cardSays();
   // "Another pair" is another run of the meiosis. The parent's row cannot move: there is nothing in it
   // to throw.
   const seen = new Set([sib.said]);
@@ -797,8 +814,12 @@ const CAPTION = new Map(SCP.map(r => [r.rel, stepsApart(r)]));
     const [p2, s2] = await read();
     assert.equal(p2.said, par.said, 'the parent row changed between runs, and there is nothing in it to change');
     seen.add(s2.said);
+    within = (await cardSays()) || within;
   }
   assert.ok(seen.size > 1, '"Another pair" gave the same pair nine times: it is redrawing, not re-running');
+  // Nine runs and not one of them inside the band would mean the engine no longer produces the overlap the
+  // card is about: about 93 in 100 land there, so this is not a throw of the dice.
+  assert.ok(within, 'none of nine simulated sibling pairs landed in the band the list above cannot resolve');
   // The list above hands off to it rather than closing the question itself.
   const closing = (await page.textContent('#lookup-out')).replace(/\s+/g, ' ');
   assert.doesNotMatch(closing, /nothing narrows it but the rest of a family/,
