@@ -66,7 +66,10 @@ node tools/fetch-frequencies.mjs # re-reads the variant frequencies from gnomAD 
 
 ### Files
 
-- `js/app.js`: the nine-chapter registry, the hash router and the cleanup contract.
+- `js/app.js`: the hash router, the chapter bar and the cleanup contract.
+- `js/contents.js`: the nine chapters, in order — the one list the bar, the way onward at the foot of
+  a chapter, the count under the lede and `sources.html` are all drawn from. `chapterLink()` throws
+  on a chapter that does not exist, so a chapter cannot point at one that is not there.
 - `js/address.js`: the address bar. A chapter's address is `#chapter`; an instrument with a setting worth
   sending to somebody puts it after a slash — `#a-hair/petrous`, `#match-list/1500` — and reads it back
   when the link is opened. It is written with `replaceState`, so Back still means the previous chapter.
@@ -80,6 +83,9 @@ node tools/fetch-frequencies.mjs # re-reads the variant frequencies from gnomAD 
   `npm test` checks against the chapters themselves.
 - `sources.html`, `js/sources-page.js`: that registry as one page, reached from the footer rather than
   from the chapter bar — an index, not a replacement for the citations under the numbers.
+- `js/terms.js`: the words the piece teaches, and the markup that opens one in place. A term is marked
+  at its first use in each chapter; the definition is the chapter's own voice and makes no claim that
+  would need a citation.
 - `js/format.js`: how a number is written. Every figure on the page goes through `commas()`, so the page
   is in one locale rather than the reader's.
 - `js/dna.js`, `js/codons.js`, `js/genes.js`: the molecule, the genetic code (keyed by RNA codons, as NCBI
