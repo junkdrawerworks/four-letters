@@ -30,7 +30,18 @@ let filters = new Set();
 let showAll = false;
 let root = null;
 
-const MAX_CM = 3720;
+// The highest figure the report records against anything, which is the top of a parent and child's range.
+// Read off the table rather than typed in beside it, so the two cannot drift apart.
+const SCALE_TOP = Math.max(...SCP.map(r => r.max));
+// Where the box and the slider stop, which is deliberately past the top of the recorded scale. Every
+// whole number from the reporting floor to SCALE_TOP has at least one relationship against it — there is
+// no gap, and test/match-list.test.mjs fails if one ever appears — so a control stopping at SCALE_TOP can
+// never produce an empty list, and the card's answer for a figure above the scale could not be reached at
+// all. It is the one place the chapter says what more shared DNA than a parent and child means, which is
+// also the top end of the instrument: the point where shared DNA stops being about relatives. A round
+// figure past the scale leaves a band of the slider, rather than a single step at its very end, that
+// reaches it.
+const MAX_CM = 4000;
 // How many relationships the list shows before the rest are folded away. The list runs to thirty rows at
 // the low end, which is more than a phone should open on.
 const TOP_N = 8;
@@ -115,9 +126,11 @@ function arrange() {
 function sayRange(typed) {
   const note = root.querySelector('#cmnote');
   const n = typed === '' ? NaN : Number(typed);
+  // What this line is for is the clamp, so it names the box's own ceiling. What lies above the recorded
+  // scale is the answer's to say, and the answer is now reachable, so it is not said twice.
   const say = !Number.isFinite(n) ? ''
-    : n > MAX_CM ? `The recorded scale stops at ${commas(MAX_CM)} cM. Above that you are looking at the same
-       person twice, or identical twins.`
+    : n > MAX_CM ? `The box stops at ${commas(MAX_CM)} cM, which is already past the top of the recorded
+       scale — ${commas(SCALE_TOP)} cM.`
       : n < 0 ? 'The scale starts at 0 cM: there is no such thing as less than none shared.'
         : '';
   note.textContent = say.replace(/\s+/g, ' ').trim();
@@ -128,7 +141,7 @@ function sayRange(typed) {
 // exactly as they left it while the other is set to match — a box half way through a number is not
 // rewritten under the caret — and 'example' is a press on one of the six example figures, which is the
 // only route a figure may take into the address (see the write below).
-function setCm(v, from) {
+function setCm(v, from, { note = true } = {}) {
   // A number that has not moved redraws nothing. The box fires `change` when it loses focus if anything
   // was typed into it, so every press on a control inside the answer arrived at an element the blur had
   // already replaced: after typing a figure, the button that unfolds the rest of the list did nothing at
@@ -150,7 +163,7 @@ function setCm(v, from) {
   // and for the bar's own suggestions — so a figure that did not come off an example button never reaches
   // it, and takes any example figure that was still there off with it.
   writeSetting(from === 'example' ? String(cm) : '');
-  sayRange(root.querySelector('#cmin').value);
+  if (note) sayRange(root.querySelector('#cmin').value);
 }
 
 function bindLookup() {
@@ -159,7 +172,19 @@ function bindLookup() {
   box.addEventListener('input', () => setCm(clampCm(box.value), 'box'));
   // The clamp waits until the box is finished with. Applied to every keystroke it rewrites what is being
   // typed, and a figure above the top of the scale can never be typed through on the way to a smaller one.
-  box.addEventListener('change', () => { const v = clampCm(box.value); box.value = String(v); setCm(v, null); });
+  // The out-of-range line is left exactly as it is here. The box fires `change` when it loses focus, and
+  // the press that takes focus off it is usually a press on something below it: hiding the line between
+  // that press going down and coming up moves the examples up under the finger, the press ends on a
+  // different button from the one it started on, and the browser fires the click on neither. Typing -5
+  // and then pressing an example figure has always eaten the press that way; with the box's ceiling now
+  // above the recorded scale, typing a figure past it does too, because what the clamp leaves behind is a
+  // short answer rather than a long one. The line still goes the moment the figure moves — by a preset,
+  // the slider or another keystroke — which is a press that has already landed.
+  box.addEventListener('change', () => {
+    const v = clampCm(box.value);
+    box.value = String(v);
+    setCm(v, null, { note: false });
+  });
   range.addEventListener('input', () => setCm(Number(range.value), 'range'));
   for (const b of root.querySelectorAll('#lookup [data-cm]')) {
     b.addEventListener('click', () => setCm(Number(b.dataset.cm), 'example'));
@@ -216,9 +241,8 @@ function drawLookup() {
         coincidence. And plenty of real pairs in the project, third cousins and further out, shared nothing
         detectable with each other at all, so this end of the scale is not a distant relationship. It is
         the absence of one.</p>` : `
-      <p class="qsay"><b>No recorded relationship shares this much.</b> ${cm > MAX_CM - 1
-    ? 'Above about 3,720 cM you are looking at the same person twice, or identical twins.'
-    : 'The project collected nothing at this figure — which does not make it impossible, only unrecorded.'}</p>`)
+      <p class="qsay"><b>No recorded relationship shares this much.</b> Above about
+        ${commas(SCALE_TOP)} cM you are looking at the same person twice, or identical twins.</p>`)
     : `
       <p class="qsay"><b>${hits.length} recorded relationship${hits.length === 1 ? '' : 's'}</b>
         shared ${commas(cm)} cM${hits.length > 1

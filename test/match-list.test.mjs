@@ -5,7 +5,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SCP, SCP_SUBMITTED, SCP_ANALYSED, stepsApart, stepsAway, consistentWith, groupsIn }
+import { SCP, SCP_SUBMITTED, SCP_ANALYSED, stepsApart, stepsAway, consistentWith, groupsIn, REPORTING_FLOOR }
   from '../js/shared-cm.js';
 import { MATCHES, FILTERS, START_POOL, DATABASES } from '../js/case.js';
 import { DATABASES as CHARTED } from '../js/consumer.js';
@@ -191,6 +191,28 @@ test('the case list is a plausible one: ordered, led by a second cousin, two clu
   assert.ok(top.includes('Second cousin'), 'the top match should be in second-cousin territory');
   for (const k of ['A', 'B']) {
     assert.ok(MATCHES.filter(m => m.cluster === k).length >= 2, `cluster ${k} needs two matches to anchor`);
+  }
+});
+
+test('the recorded scale has no gap in it, which is what the card above it rests on', () => {
+  // Chapter 6's answer for a figure with nothing against it says, in one line, the thing the instrument
+  // is finally about: above the top of the recorded scale you are not looking at a relative at all. That
+  // line is only ever reachable above the scale, because every whole number from the reporting floor to
+  // the top of the scale has at least one relationship against it. If a row of the table ever changed
+  // and opened a hole in the middle, the card would answer a figure inside the scale with a sentence
+  // about identical twins, so the hole has to fail here instead.
+  const top = Math.max(...SCP.map(r => r.max));
+  assert.equal(top, 3720, 'the top of the recorded scale is a parent and child’s maximum');
+  const gaps = [];
+  for (let cm = REPORTING_FLOOR; cm <= top; cm++) if (consistentWith(cm).length === 0) gaps.push(cm);
+  assert.deepEqual(gaps, [], `${gaps.length} whole figures inside the scale have nothing against them`);
+  // And nothing is recorded above it, so the line is right where it is reachable.
+  for (const cm of [top + 1, top + 100, 4000]) {
+    assert.equal(consistentWith(cm).length, 0, `${cm} cM is above the scale and still lists a relationship`);
+  }
+  // Below the floor nothing counts as shared at all, which is a different answer again.
+  for (let cm = 0; cm < REPORTING_FLOOR; cm++) {
+    assert.equal(consistentWith(cm).length, 0, `${cm} cM is below the reporting floor and lists something`);
   }
 });
 

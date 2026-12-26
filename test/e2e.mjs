@@ -338,16 +338,78 @@ await page.fill('#cmin', '99999');
   await page.click('[data-cm="866"]');
   assert.equal(await page.inputValue('#cmin'), '866', 'a preset could not be pressed while the box was out of range');
   assert.equal(await note(), null, 'the out-of-range line stayed up after the figure came back on the scale');
-  await page.fill('#cmin', '3720');
-  assert.equal(await note(), null, 'the top of the scale itself is read as off it');
+  await page.fill('#cmin', '4000');
+  assert.equal(await note(), null, 'the top of the box itself is read as past it');
   await page.fill('#cmin', '');
   assert.equal(await note(), null, 'an empty box is read as a figure off the scale');
   await page.fill('#cmin', '99999');
 }
 await page.press('#cmin', 'Tab');
-assert.equal(await page.inputValue('#cmin'), '3720', 'a number past the top of the scale was not brought back to it');
-assert.equal(await page.evaluate(() => document.getElementById('cmnote').hidden), true,
-  'the out-of-range line stayed up after the box was brought back to the scale');
+assert.equal(await page.inputValue('#cmin'), '4000', 'a number past the top of the box was not brought back to it');
+// The line stays up through the clamp, and has to: the press that takes focus off the box is usually a
+// press on something below it, and taking the line away between that press going down and coming up
+// moves the examples up under the finger — the press lands on two different buttons and the browser
+// fires the click on neither. Typing -5 and reaching for an example figure has always eaten the press
+// that way. The line goes on the next figure, which is a press that has already landed.
+assert.equal(await page.evaluate(() => document.getElementById('cmnote').hidden), false,
+  'the line explaining the clamp went at the moment the clamp happened');
+{
+  const landed = async typed => {
+    await page.click('[data-cm="218"]');
+    await page.fill('#cmin', typed);
+    assert.equal(await page.evaluate(() => document.getElementById('cmnote').hidden), false,
+      `${typed} in the box put no line up, so this proves nothing`);
+    await page.click('[data-cm="866"]');
+    return page.inputValue('#cmin');
+  };
+  for (const typed of ['99999', '-5']) {
+    assert.equal(await landed(typed), '866',
+      `after typing ${typed}, the press on an example figure was eaten by the line going`);
+  }
+  assert.equal(await page.evaluate(() => document.getElementById('cmnote').hidden), true,
+    'the line stayed up after an example figure put the box back on the scale');
+}
+
+// The best line this instrument has — above the recorded scale you are looking at the same person twice,
+// or identical twins — could not be reached. Every whole number from 7 cM to 3,720 has a relationship
+// against it (test/match-list.test.mjs checks there is no gap), and the box and the slider stopped at
+// 3,720, so the answer for a figure with nothing against it was written and unreachable. The controls go
+// past the scale now, by a band wide enough to drag onto rather than a single step at the very end.
+{
+  const bounds = await page.evaluate(() => ({
+    box: document.getElementById('cmin').max,
+    slider: document.getElementById('cmrange').max,
+  }));
+  assert.equal(bounds.box, '4000', `the box stops at ${bounds.box} cM`);
+  assert.equal(bounds.slider, bounds.box, 'the slider and the box stop at different figures');
+  const answer = async cm => {
+    await page.$eval('#cmrange', (el, v) => {
+      el.value = String(v);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }, cm);
+    return (await page.textContent('#lookup-out')).replace(/\s+/g, ' ');
+  };
+  // At the top of the recorded scale there is still a relationship: a parent and child.
+  const atTop = await answer(3720);
+  assert.match(atTop, /1 recorded relationship/, `3,720 cM answers "${atTop.slice(0, 120)}"`);
+  assert.match(atTop, /Parent \/ child/, '3,720 cM is a parent and child’s own maximum');
+  // One above it, and at the far end of the slider, there is not.
+  for (const cm of [3721, 4000]) {
+    const said = await answer(cm);
+    assert.match(said, /No recorded relationship shares this much\./, `${cm} cM answers "${said.slice(0, 120)}"`);
+    assert.match(said, /the same person twice, or identical twins/,
+      `${cm} cM does not reach the line about the top of the scale: ${said.slice(0, 160)}`);
+    assert.doesNotMatch(said, /collected nothing at this figure/,
+      `${cm} cM answers with a line that nothing on the scale can reach`);
+  }
+  // The band is wide enough to land on by dragging, not one step at the end of the track.
+  const band = await page.evaluate(() => {
+    const r = document.getElementById('cmrange');
+    return r.getBoundingClientRect().width * (1 - 3720 / Number(r.max));
+  });
+  assert.ok(band > 14, `only ${Math.round(band)}px of the slider reaches past the recorded scale`);
+  await page.click('[data-cm="218"]');
+}
 
 // The chapter's whole argument fits on one screen at 1,500 cM: three names, three different distances
 // through a family, one expected amount, and nothing in the DNA that tells them apart. No button took a
