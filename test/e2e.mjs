@@ -645,14 +645,23 @@ for (const id of ['reading', 'one-letter', 'not-just-us', 'half-of-each', 'match
 // is for. The bar is laid out in the fallback font for the first frames, so the entry it parks on is
 // parked against the wrong widths: at 390px a link straight to chapter 9 left its own entry hanging
 // 31px past the right-hand edge of the bar, cut in half, with the whole bar scrolled short.
+//
+// In a context of its own each time, because the font has to be cold for the bug to exist at all. The
+// page above has loaded this site dozens of times by now, so the web font is already in its memory and
+// the first layout of the bar is in the real widths — which is the case that was never broken. Run on
+// that page, this check passes with the fix taken straight back out again.
 for (const id of ['your-own', 'a-face', 'match-list']) {
-  await page.goto(base + '#' + id);
-  await page.evaluate(() => document.fonts.ready);
-  await page.waitForFunction(i => document.getElementById('stage').dataset.chapter === i, id);
-  await until(async () => (await page.evaluate(i => {
+  const cold = await browser.newContext({
+    viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, serviceWorkers: 'block' });
+  const coldPage = await cold.newPage();
+  await coldPage.goto(base + '#' + id);
+  await coldPage.waitForFunction(i => document.getElementById('stage').dataset.chapter === i, id);
+  await coldPage.evaluate(() => document.fonts.ready);
+  await until(async () => (await coldPage.evaluate(i => {
     const a = document.querySelector(`.rail a[href="#${i}"]`);
     return document.querySelector('.rail-scroll').getBoundingClientRect().right - a.getBoundingClientRect().right;
   }, id)) >= 8, 5000, `opened straight from a link, the bar cuts chapter ${id}'s own entry off`);
+  await cold.close();
 }
 
 // Typography, read off the page rather than out of the source, so a comment cannot set it off and a
