@@ -81,6 +81,32 @@ export const PAIRS = [
            thrown away, which tells you the padding is not what makes a thing complicated.`,
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4972453/',
   },
+  // The three below are C-values — DNA weighed in a cell, in picograms — from the Animal Genome Size
+  // Database, read 26 December 2026 and converted at the 978 megabases to the picogram the database itself
+  // uses. A C-value runs a little above an assembly, because an assembly leaves out repeats it cannot
+  // resolve, so none of the three is strictly like-for-like with the 3.05 above; none of them is close
+  // enough for that to turn an answer round. Where the database holds several measurements that disagree by
+  // more than a few per cent, the species is left out rather than averaged into a figure nobody published:
+  // that is why there is no honeybee here, whose six records run from 0.17 to 0.35 picograms.
+  {
+    a: { name: 'You', size: 3.05 }, b: { name: 'A chicken', size: 1.22 },
+    note: `A whole bird in two fifths of your DNA: skeleton, nervous system, immune system, a brain that
+           runs a body, all of it on rather less than half the letters you carry.`,
+    url: 'https://genomesize.com/result_species.php?id=906',
+  },
+  {
+    a: { name: 'You', size: 3.05 }, b: { name: 'An African elephant', size: 4.34 },
+    note: `The largest animal that walks, and about two fifths ahead of you. How big a thing is and how big
+           its genome is have almost nothing to do with each other. The database holds three measurements of
+           this one, from 4.11 to 4.45 picograms; this is the middle of them.`,
+    url: 'https://genomesize.com/result_species.php?id=5750',
+  },
+  {
+    a: { name: 'You', size: 3.05 }, b: { name: 'A mountain grasshopper', size: 16.56 },
+    note: `A flightless alpine insect a few centimetres long, carrying five and a half times your DNA. Of the
+           1,450 insect records in that database, every single one above 15 picograms is a grasshopper.`,
+    url: 'https://genomesize.com/result_species.php?id=4128',
+  },
 ];
 
 // Protein-coding genes, each from the count its own genome paper or annotation gives:

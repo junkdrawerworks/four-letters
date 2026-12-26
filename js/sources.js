@@ -174,6 +174,16 @@ export const SOURCES = {
     url: 'https://www.ncbi.nlm.nih.gov/Taxonomy/Utils/wprintgc.cgi',
     in: ['not-just-us'],
   },
+  'kew-cvalues': {
+    what: 'Plant DNA C-values Database, Royal Botanic Gardens Kew — the 1C amount behind the onion',
+    url: 'https://cvalues.science.kew.org/',
+    in: ['not-just-us'],
+  },
+  'animal-genome-size': {
+    what: 'Gregory, T.R. (2026), Animal Genome Size Database, Release 2.0 — the C-values behind the chicken, the elephant and the grasshopper, read 26 December 2026',
+    url: 'https://genomesize.com/',
+    in: ['not-just-us'],
+  },
   'fernandez-2024': {
     what: 'Fernández et al., “A 160 Gbp fork fern genome shatters size record for eukaryotes”, iScience 27, 109889 (2024)',
     url: 'https://doi.org/10.1016/j.isci.2024.109889',

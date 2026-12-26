@@ -1955,26 +1955,51 @@ for (const [id, want] of [['array', 2], ['targeted', 875], ['wgs', 10000]]) {
 // humans as `a` and the quiz drew ['a', 'b'] every time. Five of the seven answers are the other species,
 // so pressing the right-hand button straight through scored 5 out of 7, in a quiz whose whole lesson is
 // that the answer is not the one that feels right. Each question's sides are now thrown separately.
+//
+// And the pool held exactly seven pairs, so every run was every question: "Shuffle and go again" shuffled
+// the order and nothing else, and a reader who went again scored seven out of seven from memory. A run is
+// seven drawn from a longer pool now, so two runs are two runs.
 let onLeft = 0, onRight = 0;
+const runs = new Set();
+const everSeen = new Set();
 for (let run = 0; run < 10; run++) {
   await page.click('a[href="#thread"]');
   await page.waitForFunction(() => document.getElementById('stage').dataset.chapter === 'thread');
   await page.click('a[href="#not-just-us"]');
   await page.waitForSelector('.opt');
+  const drawn = [];
   for (let q = 0; q < 7; q++) {
     const names = await page.evaluate(() =>
       [...document.querySelectorAll('.opt .optname')].map(n => n.textContent.trim()));
     assert.equal(names.length, 2, `question ${q + 1} offers ${names.length} answers`);
     assert.ok(names.includes('You'), `question ${q + 1} does not offer "You": ${names.join(' / ')}`);
     if (names[0] === 'You') onLeft++; else onRight++;
+    const other = names.find(n => n !== 'You');
+    assert.ok(!drawn.includes(other), `run ${run + 1} asked about ${other} twice`);
+    drawn.push(other);
+    everSeen.add(other);
     await page.click('.opt');
     await page.click('#next');
   }
+  runs.add([...drawn].sort().join(' | '));
 }
 assert.ok(onLeft > 0 && onRight > 0,
   `over ${onLeft + onRight} questions "You" was on the left ${onLeft} times and on the right ${onRight}`);
 assert.ok(Math.min(onLeft, onRight) / (onLeft + onRight) > 0.25,
   `the sides are thrown ${onLeft} left to ${onRight} right, which is not a coin`);
+assert.ok(runs.size > 1, 'ten runs of the guessing game drew the same seven questions every time');
+assert.ok(everSeen.size > 7,
+  `ten runs between them asked about only ${everSeen.size} species, so the pool is no longer than a run`);
+
+// The card has to say what it now does, and credit the two databases the sizes are read out of.
+const quizCard = await page.evaluate(() => {
+  const h = [...document.querySelectorAll('.card h3')].find(x => x.textContent.includes('Which has more DNA'));
+  return h.closest('.card').textContent.replace(/\s+/g, ' ');
+});
+assert.match(quizCard, /Seven questions, drawn fresh each time from a longer list/,
+  `the guessing-game card does not say a run is drawn: ${quizCard.slice(0, 160)}`);
+assert.match(quizCard, /Plant DNA C-values Database/, 'the guessing-game card drops the plant database');
+assert.match(quizCard, /Animal Genome Size Database/, 'the guessing-game card drops the animal database');
 
 // Chapter 8's board hid its whole heading row below 560px and tacked " pairs" and " found" onto the two
 // numbers instead, so on a phone — the device this is read on — the chapter's main instrument read

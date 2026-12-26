@@ -104,20 +104,49 @@ test('the quiz calls nothing at or below chance better than chance', () => {
   // Seven two-way questions, so guessing averages three and a half. The middle band started at 3 and
   // told a reader who had scored below a coin "Better than chance, which means you had already heard
   // one or two of these." Every score at or under chance gets the guessing line now.
-  assert.equal(quiz.CHANCE, PAIRS.length / 2, 'chance is half the questions');
+  assert.equal(quiz.CHANCE, quiz.PER_RUN / 2, 'chance is half the questions in a run');
   assert.equal(quiz.CHANCE, 3.5, 'seven two-way questions');
   assert.equal(quiz.CHANCE_SAID, 'three and a half', 'and the copy has to spell the same figure');
-  for (let right = 0; right <= PAIRS.length; right++) {
+  for (let right = 0; right <= quiz.PER_RUN; right++) {
     const said = quiz.verdict(right);
     if (right <= quiz.CHANCE) {
-      assert.match(said, /what guessing gets you/, `${right} of ${PAIRS.length} is not above chance`);
-      assert.doesNotMatch(said, /Better than chance/, `${right} of ${PAIRS.length} is not better than chance`);
+      assert.match(said, /what guessing gets you/, `${right} of ${quiz.PER_RUN} is not above chance`);
+      assert.doesNotMatch(said, /Better than chance/, `${right} of ${quiz.PER_RUN} is not better than chance`);
     } else {
-      assert.doesNotMatch(said, /what guessing gets you/, `${right} of ${PAIRS.length} beats guessing`);
+      assert.doesNotMatch(said, /what guessing gets you/, `${right} of ${quiz.PER_RUN} beats guessing`);
     }
     if (/chance/.test(said)) {
-      assert.ok(said.includes(quiz.CHANCE_SAID), `${right} of ${PAIRS.length}: chance is named but not said`);
+      assert.ok(said.includes(quiz.CHANCE_SAID), `${right} of ${quiz.PER_RUN}: chance is named but not said`);
     }
   }
-  assert.match(quiz.verdict(PAIRS.length), /onion/, 'a full score still gets the onion');
+  // The full-score line used to read "You have met the onion before", which only worked while every run
+  // was every question. A run is drawn from the pool now and need not hold the onion at all.
+  assert.doesNotMatch(quiz.verdict(quiz.PER_RUN), /onion|bladderwort|axolotl|pufferfish/,
+    'the closing line names a species a drawn run need not contain');
+});
+
+test('a run is drawn from a longer pool, so going again is going again', () => {
+  // Seven pairs, seven questions a run: a reader who went again met the same seven in a new order and
+  // scored seven out of seven from memory, landing on the most congratulatory line for the least
+  // interesting reason. The pool has to stay longer than a run for that to stop being true.
+  assert.equal(quiz.PER_RUN, 7, 'a run is seven questions');
+  assert.equal(quiz.PER_RUN_SAID, 'Seven', 'and the card has to spell the same figure');
+  assert.ok(PAIRS.length > quiz.PER_RUN,
+    `the pool holds ${PAIRS.length} pairs and a run uses ${quiz.PER_RUN}: every run is every question`);
+
+  const seen = new Set();
+  const runs = new Set();
+  for (let run = 0; run < 400; run++) {
+    const drawn = quiz.shuffled();
+    assert.equal(drawn.length, quiz.PER_RUN, 'a run is not the length the card promises');
+    const idx = drawn.map(d => d.i);
+    assert.equal(new Set(idx).size, idx.length, 'a run asked the same question twice');
+    for (const i of idx) {
+      assert.ok(PAIRS[i], `a run drew pair ${i}, which is not in the data`);
+      seen.add(i);
+    }
+    runs.add([...idx].sort((x, y) => x - y).join(','));
+  }
+  assert.equal(seen.size, PAIRS.length, 'some pair in the data never comes up at all');
+  assert.ok(runs.size > 1, 'every run drew the same questions');
 });

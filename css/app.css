@@ -1022,6 +1022,10 @@ table.rel td { font-family: 'Plex Mono', ui-monospace, monospace; font-variant-n
 .qsay { margin: 14px 0 2px; font-size: 15px; line-height: 1.55; }
 .qsay + .src { margin-top: 6px; }
 #quiz .btn { margin-top: 14px; }
+/* The two databases the guessing game's sizes are read out of, credited once under the whole card
+   rather than under every question, where the quiz's own source line already points at the record
+   for the figure on screen. It needs clearing from the button it follows. */
+#quiz + .src { margin-top: 14px; }
 
 @media (max-width: 560px) {
   .sphead, .sprow { grid-template-columns: minmax(0, 7.2em) minmax(0, 1fr) minmax(0, 1fr); gap: 7px; }

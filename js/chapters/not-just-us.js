@@ -22,15 +22,22 @@ let answered = null;
 
 // The questions in a new order, and which way round each one's two buttons go. Every pair in the data has
 // humans as `a`, and the quiz used to draw them in that order every time: "You" was always the left-hand
-// button, and since five of the seven answers are the other species, pressing the right-hand one all the
+// button, and since five of the seven answers were the other species, pressing the right-hand one all the
 // way through scored 5 out of 7 — in a quiz whose whole lesson is that the answer is not the obvious one.
+//
+// The pool used to hold exactly seven pairs and every run used all seven, so a reader who went again met
+// the same seven questions in a new order: five out of seven first time, seven out of seven second time,
+// from memory alone. The pool is longer than a run now and a run is drawn from it, so going again is
+// genuinely going again. PER_RUN_SAID spells PER_RUN, and the card says the number out loud.
+const PER_RUN = 7;
+const PER_RUN_SAID = 'Seven';
 const shuffled = () => {
   const a = PAIRS.map((_, i) => ({ i, flip: Math.random() < 0.5 }));
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [a[i], a[j]] = [a[j], a[i]];
   }
-  return a;
+  return a.slice(0, PER_RUN);
 };
 
 const size = g => (g >= 1 ? `${g % 1 === 0 ? g : g.toFixed(g < 10 ? 2 : 1)} billion letters`
@@ -41,14 +48,14 @@ const size = g => (g >= 1 ? `${g % 1 === 0 ? g : g.toFixed(g < 10 ? 2 : 1)} bill
 // than chance". It starts above chance now, and the figure is said out loud instead of being implied,
 // because the whole point of the game is that knowing a few of these is worth almost nothing.
 // CHANCE_SAID spells CHANCE: test/species.test.mjs fails if a question is added and the words are not.
-const CHANCE = PAIRS.length / 2;
+const CHANCE = PER_RUN / 2;
 const CHANCE_SAID = 'three and a half';
 const verdict = right => (right <= CHANCE
   ? `Which is about what guessing gets you — chance here is ${CHANCE_SAID} — and roughly the point.`
-  : right >= PAIRS.length - 1 ? 'You have met the onion before.'
+  : right >= PER_RUN - 1 ? 'You have met most of these before. There is no way to score this by instinct.'
     : `Better than chance, which is ${CHANCE_SAID} here, so you had already heard one or two of these.`);
 
-export const _test = { CHANCE, CHANCE_SAID, verdict };
+export const _test = { CHANCE, CHANCE_SAID, PER_RUN, PER_RUN_SAID, verdict, shuffled };
 
 export function mount(root) {
   order = shuffled();
@@ -140,9 +147,11 @@ export function mount(root) {
 
     <section class="card inst">
       <h3>Which has more DNA?</h3>
-      <p>Seven questions. The answer is almost never the one that feels right, and that is the lesson: how
-        much DNA a thing carries tells you very nearly nothing about how complicated it is.</p>
+      <p>${PER_RUN_SAID} questions, drawn fresh each time from a longer list, so going again is going
+        again. The answer is almost never the one that feels right, and that is the lesson: how much DNA a
+        thing carries tells you very nearly nothing about how complicated it is.</p>
       <div id="quiz"></div>
+      ${cite('kew-cvalues', 'animal-genome-size')}
     </section>
 
     <section class="card inst">
