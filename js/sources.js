@@ -36,7 +36,7 @@ export const SOURCES = {
     in: ['thread'],
   },
   'rhodes-klug-1980': {
-    what: 'Rhodes & Klug, “Helical periodicity of DNA determined by enzyme digestion”, Nature 286, 573–578 (1980) — 10.6 ± 0.1',
+    what: 'Rhodes & Klug, “Helical periodicity of DNA determined by enzyme digestion”, Nature 286, 573–578 (1980) — 10.6 ± 0.1 base pairs per turn',
     url: 'https://www.nature.com/articles/286573a0',
     in: ['thread'],
   },
