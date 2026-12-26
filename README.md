@@ -83,9 +83,10 @@ node tools/fetch-frequencies.mjs # re-reads the variant frequencies from gnomAD 
   `npm test` checks against the chapters themselves.
 - `sources.html`, `js/sources-page.js`: that registry as one page, reached from the footer rather than
   from the chapter bar — an index, not a replacement for the citations under the numbers.
-- `js/terms.js`: the words the piece teaches, and the markup that opens one in place. A term is marked
-  at its first use in each chapter; the definition is the chapter's own voice and makes no claim that
-  would need a citation.
+- `js/terms.js`: the words the piece teaches, and the markup that opens one in place. A word is marked
+  at one use, in the chapter that teaches it, and at most once in any chapter — not at every later
+  mention of it, which would put a dotted rule on every other line. The definition is the chapter's own
+  voice and makes no claim that would need a citation.
 - `js/format.js`: how a number is written. Every figure on the page goes through `commas()`, so the page
   is in one locale rather than the reader's.
 - `js/dna.js`, `js/codons.js`, `js/genes.js`: the molecule, the genetic code (keyed by RNA codons, as NCBI

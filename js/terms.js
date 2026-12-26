@@ -1,4 +1,4 @@
-// The words the piece teaches, defined where they are first used in a chapter.
+// The words the piece teaches, defined in the chapter that teaches them.
 //
 // Each one is explained once, in prose, in the chapter it first turns up in — and a chapter address is
 // a link somebody sends, so a reader can land on chapter 6 and meet "866 centimorgans" with the
@@ -9,8 +9,12 @@
 // A definition is the chapter's own voice and carries no claim that would need a citation of its own.
 // Where one needs a figure, it is a figure the page already cites.
 //
-// Marked once per chapter, at the first use in that chapter, which is why a term can be marked in two
-// chapters: only one chapter is ever in the page, so the ids cannot collide.
+// A word is marked at one use, in the chapter that teaches it, and not at every later mention of it
+// anywhere: "genome" is marked in chapter 3 and left plain in the six other chapters that use the word,
+// because a dotted rule on every other line is noise rather than help. A word a later chapter is likely
+// to be landed on cold with may be marked there as well — the centimorgan is, in chapters 5 and 6 — and
+// that is safe because only one chapter is ever in the page, so the definitions' ids cannot collide.
+// test/e2e.mjs fails if a chapter marks the same word twice, or if a word here is marked nowhere.
 
 export const TERMS = {
   nanometre: 'a millionth of a millimetre',
