@@ -284,15 +284,15 @@ export const SOURCES = {
     url: 'https://www.gedmatch.com/privacy-security/',
   },
   'ftdna-privacy': {
-    what: 'FamilyTreeDNA Privacy Statement, effective 29 July 2025 — “Your information may only be viewable by Law Enforcement Agencies through a Law Enforcement Account if: You have opted in to Matching; You have opted in to Investigative Genetic Genealogy Matching; and You and the Genetic Results uploaded to a Law Enforcement Account result in a Match”',
+    what: 'FamilyTreeDNA Privacy Statement, effective 29 July 2025 — information is viewable through a Law Enforcement Account only if “You have opted in to Matching” and “You have opted in to Investigative Genetic Genealogy Matching”',
     url: 'https://www.familytreedna.com/legal/privacy-statement',
   },
   'ftdna-2019-optout': {
-    what: 'FamilyTreeDNA press release, “FamilyTreeDNA Helps Identify Two Victims from the ‘Texas Killing Fields’”, 11 April 2019 — Bennett Greenspan, President and Founder: “The fact that 99% of our customers have chosen to remain in our database after being given the option to opt-out of law enforcement (LE) matching is a testament to the public’s support for the use of consumer DNA databases to help law enforcement solve violent crimes”',
+    what: 'FamilyTreeDNA press release, 11 April 2019 — Bennett Greenspan, President and Founder: “99% of our customers have chosen to remain in our database after being given the option to opt-out of law enforcement (LE) matching”',
     url: 'https://www.prnewswire.com/news-releases/familytreedna-helps-identify-two-victims-from-the-texas-killing-fields-300831199.html',
   },
   'ftdna-iggm': {
-    what: 'FamilyTreeDNA help centre, “Investigative Genetic Genealogy Matching (IGGM) Introduction” — “You have the option to participate”, and “Participation in IGGM is entirely voluntary”; the companion article describes opting in as switching the toggle on in Account Settings',
+    what: 'FamilyTreeDNA help centre, “Investigative Genetic Genealogy Matching (IGGM) Introduction” — “Participation in IGGM is entirely voluntary”, and its companion article opts a kit in by switching a toggle on in Account Settings',
     url: 'https://help.familytreedna.com/hc/en-us/articles/4413980253967-Investigative-Genetic-Genealogy-Matching-IGGM-Introduction',
   },
   'ancestry-le': {
