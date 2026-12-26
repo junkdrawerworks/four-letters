@@ -104,6 +104,30 @@ test('the tangle holds three spools, each the size the next stop down gives it',
     `the strand between the spools is ${strand.toFixed(1)} units wide, not the helix's ${wantStrand.toFixed(1)}`);
 });
 
+test('the last stop draws the pair as wide as the number printed under it', () => {
+  const { strokes } = run('pair');
+  // The two uprights are the backbones. The short stub that leaves each one at the middle of the picture
+  // ends at a sugar, and sugar to sugar is what the 1.1 nm under the drawing measures.
+  const two = strokes.filter(s => s.points.length === 2);
+  const uprights = two.filter(s => s.points[0][0] === s.points[1][0]);
+  const stubs = two.filter(s => s.points[0][1] === 0 && s.points[1][1] === 0
+    && Math.sign(s.points[0][0]) === Math.sign(s.points[1][0]));
+  assert.equal(uprights.length, 2, 'the pair scene should draw two backbones');
+  assert.equal(stubs.length, 2, 'each backbone should carry one sugar stub');
+  const backbone = width(uprights.flatMap(s => s.points));
+  const sugars = width(stubs.map(s => s.points[1]));
+  // The stop above calls the helix 2 nm; this one prints 1.1. The widest thing in the picture was the pair
+  // itself, drawn a hundred and forty per cent of the width its own number gives it.
+  const want = sizeOf('pair') / sizeOf('helix');
+  assert.ok(Math.abs(sugars / backbone - want) / want < 0.02,
+    `the pair is drawn ${(sugars / backbone * 100).toFixed(0)}% of the gap between the backbones, where`
+    + ` ${metres(sizeOf('pair'))} in ${metres(sizeOf('helix'))} makes it ${(want * 100).toFixed(0)}%`);
+  // And nothing in the picture reaches wider than the backbones, which is the 2 nm the helix stop names.
+  const widest = Math.max(...strokes.flatMap(s => s.points.map(p => Math.abs(p[0])))) * 2;
+  assert.ok(widest <= backbone + 1e-9,
+    `something in the pair scene is drawn ${widest.toFixed(1)} units wide, past the backbones' ${backbone.toFixed(1)}`);
+});
+
 test('between two stops the size names where the zoom has got to', () => {
   // At a stop it is exactly that stop's size, or the readout would lie about the eight things the chapter
   // is made of.

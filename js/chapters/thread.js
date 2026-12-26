@@ -87,6 +87,11 @@ const sizeAt = t => {
 // the halfway point, so the two drawings are never both legible at once and the size above the card
 // always names the one there is to read.
 const fadeOut = f => (1 - f) ** 4;
+
+// The last stop's frame, in the units the scenes are drawn in. See SCALE.backboneX below.
+const BACKBONE_X = 44;
+const SUGAR_X = BACKBONE_X * sizeOf('pair') / sizeOf('helix');
+
 const SCALE = {
   // The cheek-cell outline in the cell scene measures 80.5 units across the frame's hundred, so a nucleus
   // of six micrometres in a cell of fifty comes to a radius of 4.8 — it was drawn at 13, a third of the
@@ -99,6 +104,15 @@ const SCALE = {
   spoolRadius: (100 / 2) * sizeOf('nucleosome') / sizeOf('chromatin'),
   // The DNA running between the spools is the helix itself, two nanometres across.
   strandWidth: 100 * sizeOf('helix') / sizeOf('chromatin'),
+  // The last stop prints 1.1 nm, which is a pair measured from the sugar on one side to the sugar on the
+  // other — and the drawing also carries the two backbones the pair hangs between, which really stand
+  // about twice that apart: the two nanometres the stop above it calls the helix. So the backbones sit 44
+  // units out from the middle, which puts a nanometre at 44 units and the sugars at a little over half of
+  // that. The widest thing in the picture used to be the pair itself, drawn to sugars at 34 units — wider
+  // than the number printed underneath measures. pairBases shrinks that layout onto the real sugars.
+  backboneX: BACKBONE_X,
+  sugarX: SUGAR_X,
+  pairBases: SUGAR_X / 34,
 };
 
 export function mount(root) {
@@ -539,43 +553,46 @@ const SCENES = {
     ctx.save();
     ctx.scale(u, u);
     ctx.lineWidth = 2;
-    // Backbone stubs, one each side, running opposite ways.
+    // Backbone stubs, one each side, running opposite ways, each ending at the sugar the base hangs off.
+    // The two backbones stand the helix's 2 nm apart and the sugars the 1.1 nm printed under the drawing.
+    const back = SCALE.backboneX, sugar = SCALE.sugarX, k = SCALE.pairBases;
     ctx.strokeStyle = c.ink3;
     for (const sx of [-1, 1]) {
       ctx.beginPath();
-      ctx.moveTo(sx * 44, -26);
-      ctx.lineTo(sx * 44, 26);
+      ctx.moveTo(sx * back, -26);
+      ctx.lineTo(sx * back, 26);
       ctx.stroke();
       ctx.beginPath();
-      ctx.moveTo(sx * 44, 0);
-      ctx.lineTo(sx * 34, 0);
+      ctx.moveTo(sx * back, 0);
+      ctx.lineTo(sx * sugar, 0);
       ctx.stroke();
     }
-    // A purine (two rings) on the left, a pyrimidine (one ring) on the right.
-    ring(ctx, -22, 0, 11, 6, withAlpha(c.A, .9), c.ink);
-    ring(ctx, -33, 0, 8, 5, withAlpha(c.A, .9), c.ink);
-    ring(ctx, 24, 0, 11, 6, withAlpha(c.T, .9), c.ink);
+    // A purine (two rings) on the left, a pyrimidine (one ring) on the right — the same drawing as before,
+    // k times the size, so that all of it fits between the two sugars.
+    ring(ctx, -22 * k, 0, 11 * k, 6, withAlpha(c.A, .9), c.ink, 1.2 * k);
+    ring(ctx, -33 * k, 0, 8 * k, 5, withAlpha(c.A, .9), c.ink, 1.2 * k);
+    ring(ctx, 24 * k, 0, 11 * k, 6, withAlpha(c.T, .9), c.ink, 1.2 * k);
     // Two hydrogen bonds between them.
     ctx.strokeStyle = c.ink2;
-    ctx.setLineDash([3, 3]);
-    ctx.lineWidth = 1.6;
-    for (const dy of [-4, 4]) {
+    ctx.setLineDash([3 * k, 3 * k]);
+    ctx.lineWidth = 1.6 * k;
+    for (const dy of [-4 * k, 4 * k]) {
       ctx.beginPath();
-      ctx.moveTo(-11, dy);
-      ctx.lineTo(13, dy);
+      ctx.moveTo(-11 * k, dy);
+      ctx.lineTo(13 * k, dy);
       ctx.stroke();
     }
     ctx.setLineDash([]);
     ctx.fillStyle = c.ink;
-    ctx.font = `600 11px 'Plex Mono', ui-monospace, monospace`;
+    ctx.font = `600 ${(11 * k).toFixed(2)}px 'Plex Mono', ui-monospace, monospace`;
     ctx.textAlign = 'center';
-    ctx.fillText('A', -27, -18);
-    ctx.fillText('T', 24, -18);
+    ctx.fillText('A', -27 * k, -18 * k);
+    ctx.fillText('T', 24 * k, -18 * k);
     ctx.restore();
   },
 };
 
-function ring(ctx, cx, cy, r, sides, fill, stroke) {
+function ring(ctx, cx, cy, r, sides, fill, stroke, width = 1.2) {
   ctx.beginPath();
   for (let i = 0; i < sides; i++) {
     const a = (i / sides) * Math.PI * 2 - Math.PI / 2;
@@ -586,7 +603,7 @@ function ring(ctx, cx, cy, r, sides, fill, stroke) {
   ctx.fillStyle = fill;
   ctx.fill();
   ctx.strokeStyle = stroke;
-  ctx.lineWidth = 1.2;
+  ctx.lineWidth = width;
   ctx.stroke();
 }
 
