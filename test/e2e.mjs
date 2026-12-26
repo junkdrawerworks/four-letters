@@ -1002,6 +1002,50 @@ for (const [from, to] of [['match-list', 'a-face'], ['your-own', 'thread'], ['a-
     `opened from the foot of ${from}, chapter ${to} did not start at its top`);
 }
 
+// A chapter used to end at its sources line and then the site footer: the only way to the next one was to
+// scroll a whole chapter back to the top and work a sideways strip nearly nine hundred pixels wider than a
+// phone screen. The shell draws a way onward at the foot of every chapter out of its own chapter list.
+{
+  const names = ['1. The thread', '2. Reading it', '3. One letter', '4. Not just us', '5. Half of each',
+    '6. The match list', '7. What a hair can say', '8. The face it won\u2019t give you', '9. Your own'];
+  for (const [i, id] of ids.entries()) {
+    await page.click(`a[href="#${id}"]`);
+    await page.waitForFunction(c => document.getElementById('stage').dataset.chapter === c, id);
+    const feet = await page.evaluate(() => [...document.querySelectorAll('#onward a')].map(a => ({
+      cls: a.className, text: a.textContent.replace(/\s+/g, ' ').trim(), href: a.getAttribute('href'),
+      // It has to be at the foot of the chapter, under everything the chapter drew, not beside it.
+      below: a.getBoundingClientRect().top > document.getElementById('stage').getBoundingClientRect().bottom - 1,
+    })));
+    const next = feet.find(f => f.cls === 'onward-next');
+    const prev = feet.find(f => f.cls === 'onward-prev');
+    assert.ok(next, `chapter ${i + 1} has no way onward at its foot`);
+    assert.ok(feet.every(f => f.below), `chapter ${i + 1}'s way onward is not below the chapter`);
+    if (i === ids.length - 1) {
+      // The last chapter is the recap, so its way on is back to the first rather than nothing at all.
+      assert.equal(next.text, `Start again — ${names[0]}`);
+      assert.equal(next.href, '#thread');
+    } else {
+      assert.equal(next.text, `Next — ${names[i + 1]}`, `chapter ${i + 1}'s next link`);
+      assert.equal(next.href, `#${ids[i + 1]}`);
+    }
+    if (i === 0) assert.equal(prev, undefined, 'chapter 1 offers a previous chapter');
+    else {
+      assert.equal(prev.text, `Previous — ${names[i - 1]}`, `chapter ${i + 1}'s previous link`);
+      assert.equal(prev.href, `#${ids[i - 1]}`);
+    }
+  }
+  // And it works: pressing it from the foot of one chapter opens the next one at its own top.
+  await page.click('a[href="#not-just-us"]');
+  await page.waitForFunction(() => document.getElementById('stage').dataset.chapter === 'not-just-us');
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await settle();
+  await page.click('#onward .onward-next');
+  await page.waitForFunction(() => document.getElementById('stage').dataset.chapter === 'half-of-each');
+  await settle();
+  assert.equal(await page.evaluate(() => Math.round(scrollY)), 0,
+    'the way onward opened the next chapter part way down');
+}
+
 // Pressing a control must not throw focus away. Four chapters redrew the block the pressed control sat
 // in, so focus landed on BODY and a reader working by keyboard had to tab from the top of the page again
 // after every step of a nine-step walkthrough.

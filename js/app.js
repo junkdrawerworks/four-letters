@@ -1,23 +1,16 @@
 // Four Letters — the shell. Nine chapters, one on screen at a time, each one its own module that is only
 // fetched when you open it. The hash is the address of a chapter, so any chapter can be linked to or
 // shared; an instrument inside a chapter may add its own setting after a slash (see js/address.js).
+//
+// The nine themselves are in js/contents.js, which is also what the way onward at the foot of a chapter
+// is drawn from.
 
 import { parseHash, openedAt, currentHash, readSetting, mounted } from './address.js';
-
-const CHAPTERS = [
-  { id: 'thread', n: '1', title: 'The thread', load: () => import('./chapters/thread.js') },
-  { id: 'reading', n: '2', title: 'Reading it', load: () => import('./chapters/reading.js') },
-  { id: 'one-letter', n: '3', title: 'One letter', load: () => import('./chapters/one-letter.js') },
-  { id: 'not-just-us', n: '4', title: 'Not just us', load: () => import('./chapters/not-just-us.js') },
-  { id: 'half-of-each', n: '5', title: 'Half of each', load: () => import('./chapters/half-of-each.js') },
-  { id: 'match-list', n: '6', title: 'The match list', load: () => import('./chapters/match-list.js') },
-  { id: 'a-hair', n: '7', title: 'What a hair can say', load: () => import('./chapters/a-hair.js') },
-  { id: 'a-face', n: '8', title: 'The face it won’t give you', load: () => import('./chapters/a-face.js') },
-  { id: 'your-own', n: '9', title: 'Your own', load: () => import('./chapters/your-own.js') },
-];
+import { CHAPTERS, chapterAt, numbered } from './contents.js';
 
 const rail = document.getElementById('rail');
 const stage = document.getElementById('stage');
+const onward = document.getElementById('onward');
 
 rail.innerHTML = CHAPTERS.map(c =>
   `<li><a href="#${c.id}" data-id="${c.id}"><span class="n">${c.n}</span>${c.title}</a></li>`).join('');
@@ -31,10 +24,29 @@ let leave = null;        // what it left behind to clean up (timers, listeners, 
 // the skip link's own target is one of those, and so is anything mistyped or re-shared wrong.
 // A trailing slash and a capital letter are how a hash gets mistyped or retyped, and neither is worth a
 // dead link, so both are read through to the chapter they meant (see parseHash).
-const chapterFor = hash => CHAPTERS.find(c => c.id === parseHash(hash).name) ?? null;
+const chapterFor = hash => chapterAt(parseHash(hash).name);
 // What the address carries after the chapter name, but only when it names one: junk like "#bogus/x" opens
 // chapter 1, and chapter 1's address is not the place to put the junk's tail.
 const settingIn = hash => (chapterFor(hash) ? parseHash(hash).setting : '');
+
+// The way onward, at the foot of whichever chapter is on screen. The nine are written as one argument in
+// order — chapter 6 opens by pointing back at chapter 5, chapter 8 at chapter 6, chapter 9 at all eight —
+// and a chapter used to end at its sources line with nothing after it but the site footer. Reaching the
+// next one meant scrolling a whole chapter back to the top and working a sideways strip that is wider than
+// a phone screen. It is drawn here rather than in the nine chapter files so that not one of them has to
+// know it exists, and so that it cannot disagree with the bar about what comes next.
+//
+// The last chapter's "next" is the first one: chapter 9 is the recap, and a reader who reaches the end of
+// it should be offered the way back in rather than a dead end.
+function drawOnward(chapter) {
+  const i = CHAPTERS.indexOf(chapter);
+  const prev = i > 0 ? CHAPTERS[i - 1] : null;
+  const next = i < CHAPTERS.length - 1 ? CHAPTERS[i + 1] : CHAPTERS[0];
+  const link = (kind, word, c) => `<a class="onward-${kind}" href="#${c.id}"><span class="onward-dir">${word}
+    —</span> <span class="onward-name">${numbered(c)}</span></a>`;
+  onward.innerHTML = (prev ? link('prev', 'Previous', prev) : '')
+    + link('next', i === CHAPTERS.length - 1 ? 'Start again' : 'Next', next);
+}
 
 async function show(chapter, { focus = false, setting = '' } = {}) {
   // A link into the chapter already on screen, set to something else — pasted into the bar, or followed
@@ -59,6 +71,7 @@ async function show(chapter, { focus = false, setting = '' } = {}) {
 
   for (const [id, a] of links) a.setAttribute('aria-current', String(id === chapter.id));
   links.get(chapter.id)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  drawOnward(chapter);
 
   stage.replaceChildren();
   stage.dataset.chapter = chapter.id;

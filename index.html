@@ -41,6 +41,10 @@
       <!-- Not a live region: a chapter is up to 1,600 words, and js/app.js moves focus here instead, which
            is what tells a screen reader where the new content is without reading all of it out again. -->
       <div id="stage" class="stage"></div>
+      <!-- The way on to the next chapter, drawn by js/app.js out of the chapter list. It sits outside
+           #stage because a chapter replaces everything inside that, and because none of the nine should
+           have to carry a link to the other eight. -->
+      <nav class="onward" id="onward" aria-label="The chapter before and the chapter after"></nav>
     </div>
   </main>
 
