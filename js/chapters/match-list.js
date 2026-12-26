@@ -359,10 +359,11 @@ function drawShapes() {
     <p class="legend"><span><b class="key s-match"></b>the same stretch</span>
       <span><b class="key s-both"></b>the same stretch on both copies, hatched</span></p>
     <div class="shapes">
-      ${shapeRow('A parent and child', parentRow(), false, `<strong>${commas(parentCm)} cM</strong>, in
-        ${MAP.length} stretches: one whole chromosome each, end to end, with no gaps and the longest
-        ${commas(parentLong)} cM. None of it matches on both copies, because the child’s other copy of
-        every chromosome came from the other parent. This row never changes.`)}
+      ${shapeRow('A parent and child', parentRow(), false, `<strong>${commas(parentCm)} cM</strong> — one
+        whole copy of the genome, as a testing company counts it — in ${MAP.length} stretches: one whole
+        chromosome each, end to end, with no gaps and the longest ${commas(parentLong)} cM. None of it
+        matches on both copies, because the child’s other copy of every chromosome came from the other
+        parent. This row never changes.`)}
       ${shapeRow('Two full siblings', siblingRow(pair), true, `<strong>${commas(sibCm)} cM</strong>, in
         ${commas(sibSegs)} stretches with gaps between them, the longest ${commas(Math.round(reportedCm(sibLong)))} cM.
         <strong>${Math.round((sibBoth / TOTAL_CM) * 100)}%</strong> of the genome matches on both copies at
