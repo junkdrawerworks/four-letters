@@ -434,9 +434,13 @@ assert.equal(await page.evaluate(() => document.getElementById('cmnote').hidden)
 // looking at the same person twice, or identical twins", and the Shared cM Project it cites says no such
 // thing: 3,720 is the highest figure anyone submitted for a parent and child, the report has no entry for
 // twins anywhere in it, and whether twins report above a parent and child depends on a matching
-// convention the page cannot source. It rests on two figures the site already has instead — a whole copy
-// of a genome is about 3,475 cM, and a parent hands on exactly that — and points at the card below, which
-// is the picture of a total in two different shapes.
+// convention the page cannot source. It rests instead on what a parent has to hand on — one whole copy of
+// a genome, and a whole copy is all there is — and points at the card below, which is the picture of a
+// total in two different shapes. It does not price that copy in cM here. It used to, as "about 3,475 cM,
+// as a testing company counts it", and 3,475 is smaller than the 3,720 in the same sentence, so the aside
+// read as a ceiling below the figure it was explaining; the two are measured differently and the page
+// cannot source why. The 3,475 cM figure still sits on the parent row of the shapes card below (checked
+// further down this file), where no larger number sits beside it.
 {
   const bounds = await page.evaluate(() => ({
     box: document.getElementById('cmin').max,
@@ -461,12 +465,16 @@ assert.equal(await page.evaluate(() => document.getElementById('cmnote').hidden)
     assert.match(said, /No recorded relationship shares this much\./, `${cm} cM answers "${said.slice(0, 120)}"`);
     assert.match(said, /The most anybody submitted for anything is 3,720 cM/,
       `${cm} cM does not say what the top of the recorded scale is: ${said.slice(0, 200)}`);
-    assert.match(said, /about 3,475 cM/,
-      `${cm} cM does not say how much a whole copy of a genome is: ${said.slice(0, 200)}`);
+    assert.match(said, /a parent hands on one whole copy of a genome, and a whole copy is all there is to hand on/,
+      `${cm} cM does not say why nothing is recorded above the scale: ${said.slice(0, 200)}`);
     assert.match(said, /the same total in a different shape/,
       `${cm} cM does not say what an identical twin is: ${said.slice(0, 200)}`);
     assert.doesNotMatch(said, /Above about 3,720 cM you are looking at/,
       `${cm} cM is back to claiming twins share more than the report records`);
+    // The aside that priced a whole copy at 3,475 cM in the same sentence as 3,720, where the smaller
+    // figure read as a ceiling below the number it was explaining.
+    assert.doesNotMatch(said, /3,475|as a testing company counts it/,
+      `${cm} cM is back to pricing a whole copy next to 3,720 cM: ${said.slice(0, 200)}`);
     assert.doesNotMatch(said, /collected nothing at this figure/,
       `${cm} cM answers with a line that nothing on the scale can reach`);
   }

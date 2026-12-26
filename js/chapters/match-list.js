@@ -45,8 +45,9 @@ let root = null;
 // Read off the table rather than typed in beside it, so the two cannot drift apart.
 const SCALE_TOP = Math.max(...SCP.map(r => r.max));
 // One whole copy of a genome, as a testing company counts it, which is what a parent hands a child. The
-// top of the first instrument's scale and the parent row of the card below both quote it, so it is
-// worked out once here rather than twice.
+// parent row of the card below is the one place on the page that quotes it; the line above the scale used
+// to quote it too, next to the 3,720 cM the report records, where the smaller figure read as a ceiling
+// below the number it was explaining.
 const WHOLE_COPY = Math.round(reportedCm(TOTAL_CM));
 // Where the box and the slider stop, which is deliberately past the top of the recorded scale. Every
 // whole number from the reporting floor to SCALE_TOP has at least one relationship against it — there is
@@ -257,11 +258,10 @@ function drawLookup() {
         the absence of one.</p>` : `
       <p class="qsay"><b>No recorded relationship shares this much.</b> The most anybody submitted for
         anything is ${commas(SCALE_TOP)} cM, for a parent and child, and nothing was submitted above it:
-        a parent hands on one whole copy of a genome — about ${commas(WHOLE_COPY)} cM, as a testing
-        company counts it — and a whole copy is all there is to hand on. The same person twice, or an
-        identical twin, is not more DNA than that. It is the same total in a different shape: matching on
-        both copies the whole way along, where a parent and child match on one. Shape against amount is
-        the card below.</p>`)
+        a parent hands on one whole copy of a genome, and a whole copy is all there is to hand on. The
+        same person twice, or an identical twin, is not more DNA than that. It is the same total in a
+        different shape: matching on both copies the whole way along, where a parent and child match on
+        one. Shape against amount is the card below.</p>`)
     : `
       <p class="qsay"><b>${hits.length} recorded relationship${hits.length === 1 ? '' : 's'}</b>
         shared ${commas(cm)} cM${hits.length > 1
