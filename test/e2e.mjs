@@ -1167,6 +1167,33 @@ await page.evaluate(() => {
   document.querySelector('#thread-labels').click();
 });
 
+// The last stop's line says A–T is held by two hydrogen bonds and C–G by three, and then the drawing only
+// ever showed the A–T and its two: the three was the one claim in the chapter nobody could check on the
+// picture. The swap belongs to that stop and no other, and pressing it really does redraw the pair.
+for (const stop of [0, 3, 5, 6, 7]) {
+  await page.evaluate(v => {
+    const z = document.querySelector('#thread-zoom');
+    z.value = String(v);
+    z.dispatchEvent(new Event('input', { bubbles: true }));
+  }, stop);
+  const on = await page.evaluate(() => document.querySelector('#thread-pair-controls').getBoundingClientRect().height > 0);
+  assert.equal(on, stop === 7, `at zoom stop ${stop} the pair swap is ${on ? 'on' : 'off'} the screen`);
+}
+await settle();
+const atPair = await page.evaluate(() => document.querySelector('#thread-canvas').toDataURL());
+assert.equal(await page.textContent('#thread-swap'), 'Show the C–G pair');
+await page.click('#thread-swap');
+await settle();
+const cgPair = await page.evaluate(() => document.querySelector('#thread-canvas').toDataURL());
+assert.notEqual(cgPair, atPair, 'pressing the swap left the pair drawing byte for byte the same');
+assert.equal(await page.textContent('#thread-swap'), 'Show the A–T pair',
+  'the swap does not say how to get back to the pair it started on');
+await page.click('#thread-swap');
+await settle();
+assert.equal(await page.evaluate(() => document.querySelector('#thread-canvas').toDataURL()), atPair,
+  'pressing the swap twice did not come back to the A–T pair');
+assert.equal(await page.textContent('#thread-swap'), 'Show the C–G pair');
+
 // At the helix the four bases are drawn in colour and nothing else, and the chapter's own line says A
 // sits opposite T and C opposite G, but there was no key anywhere in the chapter — so neither claim could
 // be checked against the picture. The key belongs to the two stops that draw bases and to no stop above

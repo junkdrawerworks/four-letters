@@ -371,7 +371,10 @@ button, select, input {
 .stop[aria-current='true'] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 
 .controls .line { margin: 16px 0 0; max-width: 56ch; }
-.helix-only { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+/* The controls that belong to one zoom stop: the helix's two buttons, and the last stop's swap
+   between the two pairs. Both are set `hidden` by the chapter at every other stop, which works
+   because of the `[hidden]` rule at the top of this file. */
+.helix-only, .pair-only { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 /* The key to the four colours. `.legend` and `.key` are chapter 2's, reused here and in chapter 5; only
    the swatch colours are chapter 1's, and they are scoped to `.key` so they cannot reach the letters
    chapter 2 colours with the same `b-` classes. */

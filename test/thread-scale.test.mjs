@@ -8,9 +8,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { _test as thread } from '../js/chapters/thread.js';
-import { metres } from '../js/dna.js';
+import { BONDS, metres } from '../js/dna.js';
 
-const { STOPS, SCENES, SCALE, sizeAt, fadeOut } = thread;
+const { STOPS, SCENES, SCALE, PURINE, sizeAt, fadeOut } = thread;
 const sizeOf = id => STOPS.find(s => s.id === id).size;
 
 // withAlpha keeps a canvas to normalise colours; in node it only ever has to hand back what it was given.
@@ -28,6 +28,7 @@ function recorder() {
   const arcs = [];
   const ellipses = [];
   const strokes = [];
+  const words = [];
   let path = null;
   const state = { lineWidth: 1 };
   const bez = (p0, p1, p2, p3) => {
@@ -51,19 +52,21 @@ function recorder() {
     },
     arc(x, y, r) { const a = { x, y, r }; arcs.push(a); path.arcs.push(a); path.points.push([x - r, y - r], [x + r, y + r]); },
     ellipse(x, y, rx, ry) { const e = { x, y, rx, ry }; ellipses.push(e); path.ellipses.push(e); },
-    fill() {}, fillRect() {}, measureText: () => ({ width: 10 }), fillText() {},
+    fill() {}, fillRect() {}, measureText: () => ({ width: 10 }),
+    fillText(text, x, y) { words.push({ text, x, y, fill: state.fillStyle }); },
     stroke() { strokes.push({ width: state.lineWidth, points: path?.points.slice() ?? [] }); },
   };
   for (const k of ['fillStyle', 'strokeStyle', 'font', 'lineCap', 'lineJoin', 'globalAlpha', 'globalCompositeOperation']) {
     Object.defineProperty(ctx, k, { get: () => state[k], set: v => { state[k] = v; } });
   }
   Object.defineProperty(ctx, 'lineWidth', { get: () => state.lineWidth, set: v => { state.lineWidth = v; } });
-  return { ctx, paths, arcs, ellipses, strokes };
+  return { ctx, paths, arcs, ellipses, strokes, words };
 }
 
-const run = id => {
+const run = (id, extra) => {
   const r = recorder();
-  SCENES[id](r.ctx, COLOURS, 100, { rot: 0.6, unzip: 0, labels: false, dragging: false }, 'ACGTACGTACGT'.repeat(4));
+  const view = { rot: 0.6, unzip: 0, labels: false, dragging: false, pair: 'AT', ...extra };
+  SCENES[id](r.ctx, COLOURS, 100, view, 'ACGTACGTACGT'.repeat(4));
   return r;
 };
 
@@ -137,6 +140,33 @@ test('the last stop draws the pair as wide as the number printed under it', () =
   const widest = Math.max(...strokes.flatMap(s => s.points.map(p => Math.abs(p[0])))) * 2;
   assert.ok(widest <= backbone + 1e-9,
     `something in the pair scene is drawn ${widest.toFixed(1)} units wide, past the backbones' ${backbone.toFixed(1)}`);
+});
+
+test('the last stop draws the C–G pair and its third bond as well as the A–T', () => {
+  // The stop's line says A–T is held by two hydrogen bonds and C–G by three, and the drawing only ever
+  // had the A–T, so the three was the one claim in the chapter a reader could not check on the picture.
+  const bondsIn = ({ strokes }) => strokes.filter(s => s.points.length === 2
+    && s.points[0][1] === s.points[1][1] && s.points[0][0] < 0 && s.points[1][0] > 0);
+  const at = run('pair'), cg = run('pair', { pair: 'CG' });
+  assert.equal(bondsIn(at).length, BONDS.T, 'the A–T pair should be held by two hydrogen bonds');
+  assert.equal(bondsIn(cg).length, BONDS.C, 'the C–G pair should be held by three hydrogen bonds');
+  // Same letters as the chapter's own pairings, and the two-ring base on the left in both, which is how
+  // the drawing shows the ladder keeping its width whichever pair is in it.
+  assert.deepEqual(at.words.map(w => w.text), ['A', 'T']);
+  assert.deepEqual(cg.words.map(w => w.text), ['G', 'C']);
+  for (const { words } of [at, cg]) {
+    const [left, right] = words;
+    assert.ok(PURINE[left.text] && !PURINE[right.text],
+      `${left.text} is on the left and ${right.text} on the right, so the two-ring base is not the left one`);
+    assert.ok(left.x < 0 && right.x > 0, 'the two letters are not one each side of the middle');
+  }
+  // The bonds are the same distance apart in both, so the third reads as a third rather than the same
+  // two shuffled up, and all of them stay between the two bases.
+  const rows = r => bondsIn(r).map(s => s.points[0][1]).sort((a, b) => a - b);
+  const steps = v => v.slice(1).map((y, i) => (y - v[i]).toFixed(4));
+  const spacing = new Set([...steps(rows(at)), ...steps(rows(cg))]);
+  assert.equal(spacing.size, 1, `the bonds are ${[...spacing].join(' and ')} units apart in the two pairs`);
+  assert.ok(rows(cg).every(y => Math.abs(y) < 11 * SCALE.pairBases), 'a hydrogen bond runs past the bases');
 });
 
 test('between two stops the size names where the zoom has got to', () => {

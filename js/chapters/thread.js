@@ -153,6 +153,14 @@ export function mount(root) {
           <button class="btn" id="thread-labels" aria-pressed="false">Show the measurements</button>
           <p class="hint">Drag the drawing to turn it.</p>
         </div>
+
+        <!-- The last stop's own control. Its line says A–T is held by two hydrogen bonds and C–G by
+             three, and the drawing only ever showed the A–T and its two, so the three was the one claim
+             in the chapter a reader had to take on trust. The two-ring base stays on the left in both,
+             which is how you can see the ladder keep its width. .pair-only is chapter 1's. -->
+        <div class="pair-only" id="thread-pair-controls" hidden>
+          <button class="btn" id="thread-swap">Show the C–G pair</button>
+        </div>
       </div>
     </div>
   `;
@@ -169,6 +177,8 @@ export function mount(root) {
   const keyEl = root.querySelector('#thread-key');
   const unzipBtn = root.querySelector('#thread-unzip');
   const labelsBtn = root.querySelector('#thread-labels');
+  const pairControls = root.querySelector('#thread-pair-controls');
+  const swapBtn = root.querySelector('#thread-swap');
 
   stopsEl.innerHTML = STOPS.map((s, i) =>
     `<button class="stop" data-i="${i}" type="button">${s.name}</button>`).join('');
@@ -184,6 +194,7 @@ export function mount(root) {
     wantUnzip: false,
     labels: false,
     dragging: false,
+    pair: 'AT',        // which pair the last stop draws: 'AT' or 'CG'
   };
 
   let raf = 0, last = 0;
@@ -217,6 +228,8 @@ export function mount(root) {
     // pair scene ignores the view these controls change, so both buttons were there and inert while the
     // hint went on saying the drawing could be turned.
     helixControls.hidden = !(view.t > HELIX - 0.5 && view.t < HELIX + 0.5);
+    // And the swap belongs to the one stop that draws a pair of letters on its own.
+    pairControls.hidden = !(view.t > HELIX + 0.5);
     // The key belongs to the two stops where the drawing is bases. Above them the four colours are the
     // nucleus's territories and the tangle's spools, which are not letters and must not be read as them.
     keyEl.hidden = !(view.t > HELIX - 0.5);
@@ -291,6 +304,14 @@ export function mount(root) {
     unzipBtn.setAttribute('aria-pressed', String(view.wantUnzip));
     unzipBtn.textContent = view.wantUnzip ? 'Let it close' : 'Unzip it';
     if (still.matches) view.unzip = view.wantUnzip ? 1 : 0;
+    draw();
+  });
+
+  // The button says what pressing it will do, and once pressed it says how to get back — the same way
+  // Unzip it does, so a reader who cannot see the drawing is still told which pair is on it.
+  swapBtn.addEventListener('click', () => {
+    view.pair = view.pair === 'AT' ? 'CG' : 'AT';
+    swapBtn.textContent = view.pair === 'AT' ? 'Show the C–G pair' : 'Show the A–T pair';
     draw();
   });
 
@@ -554,11 +575,16 @@ const SCENES = {
 
   helix: drawHelix,
 
-  pair(ctx, c, s) {
+  pair(ctx, c, s, view) {
     const u = s / 100;
     ctx.save();
     ctx.scale(u, u);
     ctx.lineWidth = 2;
+    // Which of the two pairs is on screen. The purine — the big two-ring base — is on the left in both,
+    // so swapping shows the ladder keeping its width, and shows the third hydrogen bond the line under
+    // the drawing promises and the drawing used never to have.
+    const small = view?.pair === 'CG' ? 'C' : 'T';   // the one-ring base, on the right
+    const big = PAIR[small];                         // its two-ring partner, on the left
     // Backbone stubs, one each side, running opposite ways, each ending at the sugar the base hangs off.
     // The two backbones stand the helix's 2 nm apart and the sugars the 1.1 nm printed under the drawing.
     const back = SCALE.backboneX, sugar = SCALE.sugarX, k = SCALE.pairBases;
@@ -575,14 +601,17 @@ const SCENES = {
     }
     // A purine (two rings) on the left, a pyrimidine (one ring) on the right — the same drawing as before,
     // k times the size, so that all of it fits between the two sugars.
-    ring(ctx, -22 * k, 0, 11 * k, 6, withAlpha(c.A, .9), c.ink, 1.2 * k);
-    ring(ctx, -33 * k, 0, 8 * k, 5, withAlpha(c.A, .9), c.ink, 1.2 * k);
-    ring(ctx, 24 * k, 0, 11 * k, 6, withAlpha(c.T, .9), c.ink, 1.2 * k);
-    // Two hydrogen bonds between them.
+    ring(ctx, -22 * k, 0, 11 * k, 6, withAlpha(c[big], .9), c.ink, 1.2 * k);
+    ring(ctx, -33 * k, 0, 8 * k, 5, withAlpha(c[big], .9), c.ink, 1.2 * k);
+    ring(ctx, 24 * k, 0, 11 * k, 6, withAlpha(c[small], .9), c.ink, 1.2 * k);
+    // The hydrogen bonds between them: two for A–T, three for C–G, the same distance apart in both, so
+    // the third one is plainly a third and not the same picture drawn closer together.
+    const bonds = BONDS[small];
     ctx.strokeStyle = c.ink2;
     ctx.setLineDash([3 * k, 3 * k]);
     ctx.lineWidth = 1.6 * k;
-    for (const dy of [-4 * k, 4 * k]) {
+    for (let b = 0; b < bonds; b++) {
+      const dy = (b - (bonds - 1) / 2) * 8 * k;
       ctx.beginPath();
       ctx.moveTo(-11 * k, dy);
       ctx.lineTo(13 * k, dy);
@@ -592,8 +621,8 @@ const SCENES = {
     ctx.fillStyle = c.ink;
     ctx.font = `600 ${(11 * k).toFixed(2)}px 'Plex Mono', ui-monospace, monospace`;
     ctx.textAlign = 'center';
-    ctx.fillText('A', -27 * k, -18 * k);
-    ctx.fillText('T', 24 * k, -18 * k);
+    ctx.fillText(big, -27 * k, -18 * k);
+    ctx.fillText(small, 24 * k, -18 * k);
     ctx.restore();
   },
 };
