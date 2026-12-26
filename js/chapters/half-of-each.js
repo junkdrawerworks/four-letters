@@ -7,6 +7,7 @@
 import { MAP, TOTAL_CM, MALE_TOTAL_CM, FEMALE_TOTAL_CM, reportedCm } from '../genetic-map.js';
 import { SCP, SCP_SUBMITTED, SCP_ANALYSED, REPORTING_FLOOR } from '../shared-cm.js';
 import { rng, gamete, siblings, ancestry, cousins } from '../meiosis.js';
+import { bar } from '../karyo.js';
 import { cite } from '../sources.js';
 import { commas } from '../format.js';
 import { chapterLink } from '../contents.js';
@@ -19,43 +20,6 @@ const sum = segs => segs.reduce((t, s) => t + (s.to - s.from), 0);
 // rather than being typed in beside them.
 const FIRST_COUSIN = SCP.find(r => r.rel === 'First cousin');
 const SIB = SCP.find(r => r.rel === 'Full sibling');
-
-// A chromosome drawn as a bar: a CSS gradient with hard stops, so it stays crisp at any size and costs nothing.
-// Gradient stops have to run in order or the browser clamps them, so the gaps between segments are filled in here
-// rather than left to the bar's own background.
-// A chromosome as a bar of hard-stop gradient. hatchOf marks the stretches that carry the diagonal hatch
-// as well as their colour: the father's side, which was told from the mother's by a blue against an amber
-// and nothing else — 1.75:1 apart in light, 1.31:1 in dark, and 1.11:1 under the commonest kind of colour
-// blindness. The hatch is laid on in three background layers, because a background layer cannot be
-// clipped to part of another: the full bar at the bottom, the hatch over the whole width above it, and on
-// top a copy of the bar with the hatched stretches cut out, which lets the hatch through only there.
-// (Background layers paint first-on-top.)
-function bar(cm, segs, colourOf, width, gap = 'transparent', hatchOf = null) {
-  const pct = x => `${((x / cm) * 100).toFixed(3)}%`;
-  const stops = [];
-  const over = [];          // the same bar with the hatched stretches left out
-  let at = 0;
-  for (const s of [...segs].sort((a, b) => a.from - b.from)) {
-    if (s.to <= at) continue;
-    if (s.from > at) {
-      stops.push(`${gap} ${pct(at)}`, `${gap} ${pct(s.from)}`);
-      over.push(`${gap} ${pct(at)}`, `${gap} ${pct(s.from)}`);
-    }
-    const c = colourOf(s);
-    const o = hatchOf?.(s) ? 'transparent' : c;
-    stops.push(`${c} ${pct(Math.max(at, s.from))}`, `${c} ${pct(s.to)}`);
-    over.push(`${o} ${pct(Math.max(at, s.from))}`, `${o} ${pct(s.to)}`);
-    at = s.to;
-  }
-  if (at < cm) {
-    stops.push(`${gap} ${pct(at)}`, `${gap} 100%`);
-    over.push(`${gap} ${pct(at)}`, `${gap} 100%`);
-  }
-  const layers = [`linear-gradient(90deg, ${stops.join(', ')})`];
-  if (hatchOf) layers.unshift(`linear-gradient(90deg, ${over.join(', ')})`, 'var(--hatch-lines)');
-  return `<span class="chrbar" style="--w:${((cm / width) * 100).toFixed(3)}%;
-    background-image: ${layers.join(', ')}"></span>`;
-}
 
 export function mount(root) {
   let pending = null;                     // an animation frame, cancelled on the way out

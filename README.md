@@ -95,6 +95,8 @@ node tools/fetch-frequencies.mjs # re-reads the variant frequencies from gnomAD 
   gnomAD with the date they were read.
 - `js/genetic-map.js`, `js/meiosis.js`: per-chromosome centimorgans from Bhérer et al. 2017, and a crossover
   engine checked against published crossover counts and the Shared cM Project.
+- `js/karyo.js`: one chromosome drawn as a bar with stretches marked along it, which chapters 5 and 6 both
+  use — one drawing rather than two that drift apart.
 - `js/species.js`, `js/shared-cm.js`, `js/case.js`, `js/evidence.js`, `js/phenotype.js`, `js/consumer.js`:
   the data behind chapters 4 and 6 to 9.
 - `fonts/`: IBM Plex Sans and Mono, served from here so nothing loads from elsewhere. They are IBM's, not

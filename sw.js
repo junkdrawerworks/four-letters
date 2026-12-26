@@ -7,8 +7,8 @@
 // refreshed only when a page that loads it is visited online, and the copy could mix two releases. So FILES is a
 // fingerprint of every file in SHELL: change any of them and test/e2e.mjs fails until FILES is changed to match (it
 // says what to), which changes this file, so every copy is made whole again at once.
-const CACHE = 'four-letters-v6'; // bump the number when the file list changes
-const FILES = 'cd3a8e5c'; // test/e2e.mjs checks this
+const CACHE = 'four-letters-v7'; // bump the number when the file list changes
+const FILES = '94e06c0b'; // test/e2e.mjs checks this
 const SHELL = [
   './', 'index.html', 'sources.html', 'icon.svg', 'manifest.webmanifest',
   // The home-screen icons: index.html loads icon-180 and the manifest names the other three. og.png is left
@@ -17,7 +17,7 @@ const SHELL = [
   'css/app.css',
   'js/app.js', 'js/address.js', 'js/contents.js', 'js/sources-page.js',
   'js/dna.js', 'js/codons.js', 'js/genes.js', 'js/sources.js', 'js/format.js', 'js/terms.js',
-  'js/genetic-map.js', 'js/meiosis.js', 'js/variants.js', 'js/frequencies.js',
+  'js/genetic-map.js', 'js/meiosis.js', 'js/karyo.js', 'js/variants.js', 'js/frequencies.js',
   'js/species.js', 'js/shared-cm.js', 'js/case.js', 'js/evidence.js', 'js/phenotype.js', 'js/consumer.js',
   'js/chapters/thread.js', 'js/chapters/reading.js', 'js/chapters/one-letter.js',
   'js/chapters/not-just-us.js', 'js/chapters/half-of-each.js', 'js/chapters/match-list.js',
