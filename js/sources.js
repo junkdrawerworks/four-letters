@@ -224,7 +224,7 @@ export const SOURCES = {
     url: 'https://doi.org/10.1038/s41576-018-0004-3',
   },
   'thednageek-2026': {
-    what: 'Leah Larkin, “Autosomal DNA database sizes”, The DNA Geek, 14 March 2026 — figures collected from the companies themselves',
+    what: 'Leah Larkin, “Autosomal DNA database sizes”, The DNA Geek, 14 March 2026 — figures collected from the companies themselves, except GEDmatch’s, which the post projects from its earlier growth',
     url: 'https://thednageek.com/database-sizes-march-2026/',
   },
   'yougov-2025': {
