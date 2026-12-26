@@ -9,6 +9,7 @@ import { TRAITS, TEST_SET, CANNOT, INCIDENTS } from '../phenotype.js';
 import { cite } from '../sources.js';
 import { commas } from '../format.js';
 import { chapterLink } from '../contents.js';
+import { term } from '../terms.js';
 
 let trait = 'eye';
 let showInter = false;
@@ -174,7 +175,8 @@ export function mount(el) {
 
     <section class="card inst">
       <h3>The face, specifically</h3>
-      <p>Facial shape is strongly heritable. Families look alike; identical twins look very alike. None of
+      <p>Facial shape is strongly ${term('heritable')}. Families look alike; identical twins look very
+        alike. None of
         that is in dispute, and it is exactly what makes the claim sound reasonable.</p>
       <p>What heritability does not give you is prediction. The variation is spread across an enormous
         number of positions, each contributing almost nothing, and a genome-wide study of facial shape has

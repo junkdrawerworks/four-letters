@@ -361,6 +361,41 @@ button, select, input {
 }
 .chapref:hover, .chapref:focus-visible { text-decoration-color: currentColor; }
 
+/* A word the piece teaches, with its meaning a tap away ------------------- */
+
+/* The word stays a word: same face, same colour, same line, with a dotted rule under it. A real <button>
+   would be inline-block whatever this file said, and a two-word term could then not break across a line. */
+.term { position: relative; }
+.termword {
+  cursor: help;
+  text-decoration: underline dotted var(--ink-3);
+  text-underline-offset: 3px;
+}
+.termword:hover { text-decoration-color: currentColor; }
+
+/* Out of the flow, so opening one moves nothing on the page — which on a phone would otherwise push the
+   sentence being read out from under the reader. js/terms.js nudges it back inside the screen. */
+.termdef {
+  display: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 12;
+  width: max-content;
+  max-width: min(34ch, calc(100vw - 24px));   /* js/terms.js pins it 12px from the side */
+  padding: 10px 13px;
+  border: 1px solid var(--rule-2);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1.45;
+  text-align: left;
+  white-space: normal;
+}
+.term.open .termdef { display: block; }
+
 /* The sources page -------------------------------------------------------- */
 
 /* Its own page, reached from the footer: the same registry the chapters cite from, in one place. The

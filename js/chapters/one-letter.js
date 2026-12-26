@@ -9,6 +9,7 @@ import { VARIANTS, BIGGER, KINDS, carriers } from '../variants.js';
 import { FREQ, GROUPS, READ_ON, SOURCE } from '../frequencies.js';
 import { cite } from '../sources.js';
 import { chapterLink } from '../contents.js';
+import { term } from '../terms.js';
 import { commas } from '../format.js';
 
 const FLOOR = 1e-7;      // the left-hand end of the scale: one in ten million
@@ -64,7 +65,7 @@ export function mount(root) {
 
   root.innerHTML = `
     <h2>One letter</h2>
-    <p class="intro">Your genome differs from the next person’s in millions of places. Almost every one of those
+    <p class="intro">Your ${term('genome')} differs from the next person’s in millions of places. Almost every one of those
       differences does nothing whatsoever. Here are fifteen that have been studied closely enough to say what
       they do — laid out by how common they are, which is not the same question as how much they matter.</p>
 
@@ -95,7 +96,7 @@ export function mount(root) {
       <h3>Two changes that leave the protein exactly as it was</h3>
       <p>${chapterLink('reading', 'Chapter 2’s bench')} has a preset for this — a change that does
         nothing. Both of these swap one
-        letter for another and the cell builds precisely the same amino acid. One of
+        letter for another and the cell builds precisely the same ${term('amino-acid', 'amino acid')}. One of
         them is carried by about ${peoplePct(FREQ.rs1801406.af)} of people and does nothing — the scale above
         counts copies and everybody has two, so ${pct(FREQ.rs1801406.af)} of copies is that many people with
         at least one. The other causes a disease that ages a child.</p>

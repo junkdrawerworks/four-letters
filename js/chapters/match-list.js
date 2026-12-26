@@ -9,6 +9,7 @@ import { cite } from '../sources.js';
 import { commas } from '../format.js';
 import { readSetting, writeSetting } from '../address.js';
 import { chapterLink } from '../contents.js';
+import { term } from '../terms.js';
 
 // How big the pool police may search is, in millions, written once and used twice in the step below and
 // again by chapter 9. It comes off the two searchable rows of the kit counts chapter 9 charts, so the two
@@ -625,7 +626,8 @@ export function mount(el) {
     <h2>The match list</h2>
     <p class="intro">${chapterLink('half-of-each', 'Chapter 5')} showed how DNA moves between people.
       This one is about what that makes
-      findable. A number of shared centimorgans is the only thing a database gives you about a stranger,
+      findable. A number of shared ${term('centimorgan', 'centimorgans')} is the only thing a database
+      gives you about a stranger,
       and the first instrument here is about how little that number says on its own. The second is a cold
       case, invented, worked by the method exactly as it is really done.</p>
 

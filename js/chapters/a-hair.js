@@ -7,6 +7,7 @@ import { cite } from '../sources.js';
 import { commas } from '../format.js';
 import { readSetting, writeSetting } from '../address.js';
 import { chapterLink } from '../contents.js';
+import { term } from '../terms.js';
 
 const DEFAULT_ITEM = 'hair-wgs';
 let item = DEFAULT_ITEM;
@@ -164,9 +165,10 @@ export function mount(el) {
 
     <section class="card inst">
       <h3>The hair, properly</h3>
-      <p>A shed hair has no follicle and no living cells. What is in the shaft is the wreckage of nuclear
-        DNA: an enzyme cuts it up as the hair is made, and the pieces stay where they fall, embedded in
-        keratin. They are 30 to 60 letters long — shorter than the 147 letters that wrap one nucleosome,
+      <p>A shed hair has no ${term('follicle')} and no living cells. What is in the shaft is the
+        wreckage of nuclear DNA: an enzyme cuts it up as the hair is made, and the pieces stay where they
+        fall, embedded in ${term('keratin')}. They are 30 to 60 letters long — shorter than the 147
+        letters that wrap one ${term('nucleosome')},
         so not even a complete turn of the spool survives.</p>
       <p>The standard forensic test amplifies stretches several hundred letters long. It is not that there
         is too little DNA in a rootless hair. It is that every piece is shorter than the shortest thing the
@@ -263,8 +265,8 @@ export function mount(el) {
     <section class="card inst">
       <h3>And mixtures</h3>
       <p>One person’s DNA on an object is the easy case. Two or more is where the argument is. The US
-        standards body spent four years reviewing it and concluded, among other things, that a likelihood
-        ratio is <em>assigned</em> and not measured — that different analysts, using the same software on
+        standards body spent four years reviewing it and concluded, among other things, that a
+        ${term('likelihood-ratio', 'likelihood ratio')} is <em>assigned</em> and not measured — that different analysts, using the same software on
         the same evidence, may assign different values, and that for any given sample there is no single
         true likelihood ratio.</p>
       <p class="read">Its other finding is quieter and harder: the proficiency tests that certify analysts

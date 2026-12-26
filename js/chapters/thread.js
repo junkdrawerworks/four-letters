@@ -4,6 +4,7 @@
 
 import { BASES, BONDS, FULL_NAME, PAIR, PURINE, palette, sequenceFrom, metres } from '../dna.js';
 import { cite } from '../sources.js';
+import { term } from '../terms.js';
 
 // Each stop: how wide the thing is, what it's called, and what you're told when you get there.
 const STOPS = [
@@ -120,7 +121,8 @@ export function mount(root) {
   root.innerHTML = `
     <h2>The thread</h2>
     <p class="intro">Eight stops between a whole person and one pair of letters, each drawn at the size it
-      really is. It opens on the helix, two nanometres across; zoom out to get back to the person.</p>
+      really is. It opens on the helix, two ${term('nanometre', 'nanometres')} across; zoom out to get
+      back to the person.</p>
 
     <div class="thread-grid">
       <div class="card figure">

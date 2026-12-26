@@ -8,6 +8,11 @@
 import { parseHash, openedAt, currentHash, readSetting, mounted } from './address.js';
 import { CHAPTERS, chapterAt, numbered } from './contents.js';
 import { spell } from './format.js';
+import { armTerms } from './terms.js';
+
+// A word the piece teaches opens its own one-line definition when it is tapped. The words are inside the
+// chapters, which rewrite their own markup, so the listeners live out here and are set once.
+armTerms();
 
 const rail = document.getElementById('rail');
 const stage = document.getElementById('stage');

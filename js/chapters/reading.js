@@ -5,6 +5,7 @@
 import { PAIR } from '../dna.js';
 import { AMINO, CLASS_NOTE, CODE, compare, codonsOf, transcribe, translate } from '../codons.js';
 import { HBB } from '../genes.js';
+import { term } from '../terms.js';
 
 const PRESETS = [
   {
@@ -69,7 +70,7 @@ export function mount(root) {
 
   root.innerHTML = `
     <h2>Reading it</h2>
-    <p class="intro">These are the first twenty codons of a real human gene: <strong>${HBB.gene}</strong>, which
+    <p class="intro">These are the first twenty ${term('codon', 'codons')} of a real human gene: <strong>${HBB.gene}</strong>, which
       makes ${HBB.protein}. ${HBB.about.replace(/\s+/g, ' ')} Change a letter and watch what the cell
       would build instead.</p>
 

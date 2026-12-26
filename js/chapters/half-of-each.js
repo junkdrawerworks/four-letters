@@ -10,6 +10,7 @@ import { rng, gamete, siblings, ancestry, cousins } from '../meiosis.js';
 import { cite } from '../sources.js';
 import { commas } from '../format.js';
 import { chapterLink } from '../contents.js';
+import { term } from '../terms.js';
 
 const rand = rng(`half-of-each:${Math.random()}`);
 const sum = segs => segs.reduce((t, s) => t + (s.to - s.from), 0);
@@ -160,7 +161,8 @@ export function mount(root) {
         <div class="line">
           <h4>Mitochondrial DNA</h4>
           <p>16,569 letters in the cell’s power plants, handed down by mothers only, to sons and daughters alike.
-            It does not recombine, so it reaches you as a near-copy of your mother’s mother’s mother’s.</p>
+            It does not ${term('recombine')}, so it reaches you as a near-copy of your mother’s mother’s
+            mother’s.</p>
           <p class="read">A change lands somewhere in the whole molecule about once every
             <strong>3,600 years</strong>. So two people whose mitochondrial DNA matches share a mother’s-side
             ancestor somewhere in the last few thousand years: almost no help in a family tree, and a great deal
@@ -196,7 +198,8 @@ export function mount(root) {
         knew how they were related, the ones that fell in the 48 relationships the project analyses, of
         ${commas(SCP_SUBMITTED)} sent in over four years.</p>
       <p class="read small">The simulation lands on what is expected, and a little under it the further out
-        you go, because it throws away every shared stretch below ${REPORTING_FLOOR} cM, the way the next
+        you go, because it throws away every shared stretch below ${REPORTING_FLOOR}
+        ${term('centimorgan', 'cM')}, the way the next
         chapter does: without that floor the simulated column sits on the expected one, and with it these
         are the figures a test would actually report. What people report sits above both, and
         the reason is different at each end of the table. Out at fourth cousins, those averages leave out

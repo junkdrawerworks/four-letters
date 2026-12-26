@@ -14,6 +14,8 @@ import assert from 'node:assert/strict';
 import { SCP, stepsApart } from '../js/shared-cm.js';
 // The citation registry, so the sources page can be checked against the same list the chapters cite from.
 import { SOURCES } from '../js/sources.js';
+// The words the piece teaches, so the check below can ask for them by name rather than by what they say.
+import { TERMS } from '../js/terms.js';
 
 const require = createRequire(import.meta.url);
 let pw;
@@ -1089,6 +1091,111 @@ for (const [from, to] of [['match-list', 'a-face'], ['your-own', 'thread'], ['a-
   await settle();
   assert.equal(await page.evaluate(() => Math.round(scrollY)), 0,
     'the way onward opened the next chapter part way down');
+}
+
+// The words the piece teaches are defined once, in prose, in the chapter they first turn up in — and a
+// chapter address is a link somebody sends, so a reader could land on chapter 6 and meet "centimorgans"
+// with the definition four chapters behind them and nothing to look it up in. The word is marked now and
+// the definition opens in place. It must work for a finger and for a keyboard, it must say what it is to
+// a reader being read to, and on a phone it must move nothing on the page.
+{
+  await page.setViewportSize({ width: 390, height: 844 });
+  const marked = {};
+  for (const id of ids) {
+    await page.click(`a[href="#${id}"]`);
+    await page.waitForFunction(c => document.getElementById('stage').dataset.chapter === c
+      && document.querySelector('#stage h2'), id);
+    marked[id] = await page.evaluate(() => [...document.querySelectorAll('#stage .term')].map(t => ({
+      word: t.querySelector('.termword').textContent,
+      key: t.querySelector('.termdef').id.replace(/^def-/, ''),
+      said: t.querySelector('.termword').getAttribute('aria-describedby'),
+      role: t.querySelector('.termword').getAttribute('role'),
+      focusable: t.querySelector('.termword').tabIndex === 0,
+      shut: getComputedStyle(t.querySelector('.termdef')).display === 'none',
+    })));
+  }
+  const all = Object.values(marked).flat();
+  // Every word in the list is used, and every mark names a word in the list.
+  assert.deepEqual([...new Set(all.map(t => t.key))].sort(), Object.keys(TERMS).sort(),
+    'a word the piece defines is marked nowhere, or a mark names a word that is not defined');
+  for (const t of all) {
+    assert.equal(t.role, 'button', `"${t.word}" cannot be pressed`);
+    assert.equal(t.focusable, true, `"${t.word}" cannot be reached by keyboard`);
+    assert.equal(t.said, `def-${t.key}`, `"${t.word}" is not described by its own definition`);
+    assert.equal(t.shut, true, `"${t.word}" starts with its definition already open`);
+  }
+  // Twice in one chapter would be two elements with one id, and the second would describe the first.
+  for (const [id, ts] of Object.entries(marked)) {
+    assert.equal(new Set(ts.map(t => t.key)).size, ts.length, `chapter ${id} marks one word twice`);
+  }
+
+  // Chapter 6's own: the one the question is actually asked about.
+  await page.click('a[href="#match-list"]');
+  await page.waitForFunction(() => document.getElementById('stage').dataset.chapter === 'match-list'
+    && document.querySelector('.term'));
+  const where = () => page.evaluate(() => {
+    const t = document.querySelector('#stage .term');
+    const def = t.querySelector('.termdef');
+    const box = def.getBoundingClientRect();
+    return {
+      open: getComputedStyle(def).display !== 'none',
+      says: t.querySelector('.termword').getAttribute('aria-expanded'),
+      // Where the sentence under the marked word sits: opening a definition must not move it.
+      below: Math.round(document.querySelector('#stage section').getBoundingClientRect().top),
+      inside: box.left >= -0.5 && box.right <= innerWidth + 0.5,
+      text: def.textContent.trim(),
+    };
+  });
+  const before = await where();
+  assert.equal(before.open, false);
+  await page.click('#stage .termword');
+  await settle();
+  let now = await where();
+  assert.equal(now.open, true, 'tapping a marked word opened nothing');
+  assert.equal(now.says, 'true', 'the marked word does not say it is open');
+  assert.equal(now.text, TERMS.centimorgan, 'the definition is not the one the registry holds');
+  assert.equal(now.below, before.below, 'opening a definition moved the page under it');
+  assert.equal(now.inside, true, 'the definition hangs off the side of a 390px screen');
+  // Escape puts it away and leaves you on the word.
+  await page.keyboard.press('Escape');
+  await settle();
+  now = await where();
+  assert.equal(now.open, false, 'Escape did not close the definition');
+  assert.equal(await page.evaluate(() => document.activeElement?.className), 'termword',
+    'Escape left the reader nowhere');
+  // And a keyboard opens it: Enter, then Space, on the word the Tab key reached.
+  for (const key of ['Enter', ' ']) {
+    await page.keyboard.press(key);
+    await settle();
+    assert.equal((await where()).open, true, `${key === ' ' ? 'Space' : key} did not open the definition`);
+    await page.keyboard.press(key);
+    await settle();
+    assert.equal((await where()).open, false, `${key === ' ' ? 'Space' : key} did not close it again`);
+  }
+  // A press anywhere else puts it away.
+  await page.click('#stage .termword');
+  await settle();
+  await page.click('#stage h2');
+  await settle();
+  assert.equal((await where()).open, false, 'the definition stayed open after a press elsewhere');
+  // Near the right-hand edge of a phone it is nudged back on screen rather than cut off by overflow.
+  await page.click('a[href="#a-hair"]');
+  await page.waitForFunction(() => document.getElementById('stage').dataset.chapter === 'a-hair'
+    && document.querySelectorAll('.term').length > 2);
+  const edges = await page.evaluate(async () => {
+    const out = [];
+    for (const t of document.querySelectorAll('#stage .term')) {
+      t.querySelector('.termword').click();
+      await new Promise(r => requestAnimationFrame(r));
+      const b = t.querySelector('.termdef').getBoundingClientRect();
+      out.push([t.querySelector('.termword').textContent, Math.round(b.left), Math.round(b.right)]);
+      t.querySelector('.termword').click();
+    }
+    return out;
+  });
+  for (const [word, left, right] of edges) {
+    assert.ok(left >= 0 && right <= 390, `"${word}" opens its definition from ${left} to ${right} on a 390px screen`);
+  }
 }
 
 // Nothing a reader could see said how many chapters there were, which one they were in, or how much of

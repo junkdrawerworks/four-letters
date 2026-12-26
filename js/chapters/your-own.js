@@ -5,6 +5,7 @@ import { TESTS, DATABASES, DATABASES_AS_OF, REACH, relatives, FOUND, PANEL, DELE
 import { cite } from '../sources.js';
 import { commas } from '../format.js';
 import { chapterLink } from '../contents.js';
+import { term } from '../terms.js';
 
 let test = 'array';
 let kids = 2;
@@ -294,7 +295,7 @@ export function mount(el) {
         1977. The parts that look like magic on television are, every one of them, arithmetic — and the
         arithmetic has edges, which is the most useful thing to know about it.</p>
       <p class="read">Nothing you did on this page was recorded. There is nowhere here to enter a real
-        genotype, and no result that belongs to anybody. That was deliberate: the point was never to tell
+        ${term('genotype')}, and no result that belongs to anybody. That was deliberate: the point was never to tell
         you about you. It was to show you what the machinery can and cannot do, so that the next time
         somebody on television says the DNA told them who it was, you know which part of that is true.</p>
     </section>

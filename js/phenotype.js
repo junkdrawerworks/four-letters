@@ -13,6 +13,8 @@
 //   spec  specificity: of the people who do not, the share it correctly leaves alone.
 //   bal   balanced accuracy, the average of the two. 0.5 means no better than guessing.
 
+import { term } from './terms.js';
+
 export const TRAITS = {
   eye: {
     name: 'Eye colour',
@@ -24,7 +26,7 @@ export const TRAITS = {
     ],
     note: `Read the middle row again. The model has never once correctly called an intermediate eye — green,
            hazel, blue-green — and its balanced accuracy for that category is 0.50, which is a coin toss. Yet
-           its AUC is 0.74, which in a summary table looks like a working predictor.`,
+           its ${term('auc', 'AUC')} is 0.74, which in a summary table looks like a working predictor.`,
   },
   hair: {
     name: 'Hair colour',
