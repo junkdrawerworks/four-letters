@@ -2012,6 +2012,91 @@ await page.waitForSelector('#read-c');
     '"Run it again" gave the same run thirteen times: it is redrawing, not re-running');
 }
 
+// What one ancestor was handed was in a hover tooltip and nowhere else, the same as the histogram's bars.
+// Each dot is a button now, with its figure in a readout that rides down the screen with the reader: at the
+// top of the slider's range the strip is 1,821px tall, so a line fixed above four thousand dots would be two
+// screens away from whichever one was tapped.
+{
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => {
+    const r = document.getElementById('back');
+    r.value = '4';
+    r.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  const kinds = await page.$$eval('.dots .dot', els => els.map(e => e.tagName));
+  assert.equal(kinds.length, 16, `4 generations back is 16 ancestors, and the strip drew ${kinds.length}`);
+  assert.deepEqual([...new Set(kinds)], ['BUTTON'], 'the ancestor dots are still not controls');
+  assert.equal(await page.$$eval('.dots .dot', els => els.filter(e => e.tabIndex === 0).length), 1,
+    'the strip is not one stop in the tab order');
+  assert.match(await page.textContent('#dotsay'), /^Tap any dot/);
+
+  const dot = i => `.dot[data-d="${i}"]`;
+  const want = await page.getAttribute(dot(5), 'title');
+  assert.match(want, /^Ancestor 6 of 16: /, `a dot says "${want}"`);
+  assert.equal(await page.getAttribute(dot(5), 'aria-label'), want, 'a dot has no name of its own');
+  await page.hover(dot(5));
+  assert.equal(await page.textContent('#dotsay'), want, 'hovering a dot does not fill the readout');
+  await page.click(dot(5));
+  assert.equal(await page.getAttribute(dot(5), 'aria-pressed'), 'true', 'a tapped dot is not marked');
+  await page.hover('#read-c');
+  assert.equal(await page.textContent('#dotsay'), want, 'the figure left with the pointer');
+
+  // The arrows walk the strip: right by one, down by a row, and whatever they land on is read out.
+  await page.focus(dot(5));
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.evaluate(() => Number(document.activeElement.dataset.d)), 6,
+    'the right arrow did not move along the strip');
+  assert.equal(await page.textContent('#dotsay'), await page.getAttribute(dot(6), 'title'),
+    'the dot the arrows landed on is not read out');
+  const row = await page.evaluate(() => {
+    const d = [...document.querySelectorAll('.dots .dot')];
+    const top = d[0].offsetTop;
+    return Math.max(1, d.findIndex(e => e.offsetTop !== top));
+  });
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await page.evaluate(() => Number(document.activeElement.dataset.d)), Math.min(15, 6 + row),
+    `the down arrow did not move a row of ${row}`);
+  await page.keyboard.press('End');
+  assert.equal(await page.evaluate(() => Number(document.activeElement.dataset.d)), 15,
+    'End did not reach the last ancestor');
+
+  // A fresh roll is a fresh set of shares, so what was picked off the last one goes with it.
+  await page.click('#again-c');
+  assert.match(await page.textContent('#dotsay'), /^Tap any dot/, 'the readout survived a new run');
+  assert.equal(await page.$$eval('.dots .dot[aria-pressed="true"]', els => els.length), 0,
+    'a dot from the last run is still marked');
+
+  // And the line stays under the chapter rail while four thousand dots scroll past it.
+  await page.evaluate(() => {
+    const r = document.getElementById('back');
+    r.value = '12';
+    r.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  const where = await page.evaluate(() => {
+    const strip = document.getElementById('dots');
+    const box = strip.getBoundingClientRect();
+    document.scrollingElement.scrollTop += box.top + box.height / 2;
+    return null;
+  });
+  void where;
+  const seen2 = await page.evaluate(() => ({
+    say: document.getElementById('dotsay').getBoundingClientRect().top,
+    rail: document.querySelector('.rail').getBoundingClientRect().bottom,
+    strip: document.getElementById('dots').getBoundingClientRect(),
+  }));
+  assert.ok(seen2.strip.top < 0 && seen2.strip.bottom > 844,
+    'the strip is not tall enough here for the check to mean anything');
+  assert.ok(seen2.say >= seen2.rail - 1 && seen2.say < seen2.rail + 12,
+    `the readout sat at ${Math.round(seen2.say)}px with the rail ending at ${Math.round(seen2.rail)}px: `
+    + 'it is not riding under the rail while the dots scroll past');
+  await page.evaluate(() => { document.scrollingElement.scrollTop = 0; });
+  await page.evaluate(() => {
+    const r = document.getElementById('back');
+    r.value = '7';
+    r.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+
 // And the sentence has to be where the slider that produces it is. One dot per ancestor is 4,096 of them at
 // the top of the slider's own range, which on a phone is a strip 1,821px tall: with the sentence under the
 // strip it sat 1,839px — two and a bit screens — below the control, and walked further off with every

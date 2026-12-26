@@ -122,7 +122,11 @@ export function mount(root) {
            further off with every generation added. Above the strip it stays under the reader's thumb at
            every setting, and the wall of dots runs on below it. -->
       <p class="read" id="read-c"></p>
-      <div class="dots" id="dots"></div>
+      <!-- The line one dot gives back. It rides down the screen with the reader rather than sitting still
+           above four thousand dots, for the same reason the sentence above it is here and not under the
+           strip: at the top of the slider's range the strip is two and a bit phone screens tall. -->
+      <p class="dotsay" id="dotsay"></p>
+      <div class="dots" id="dots" role="group"></div>
       ${cite('coop-2013')}
     </section>
 
@@ -241,6 +245,15 @@ export function mount(root) {
     renderHist();
   }
 
+  // One stop in the tab order for a strip of controls, with the arrows moving along it. Twenty-four bars and
+  // up to four thousand dots would otherwise be that many stops for a reader on their way past the card.
+  const roving = (list, i, move) => {
+    const at = Math.max(0, Math.min(list.length - 1, i));
+    for (const [j, el] of list.entries()) el.tabIndex = j === at ? 0 : -1;
+    if (move) list[at].focus();
+    return at;
+  };
+
   // ---- the histogram's own controls --------------------------------------------------------------------
   // The count in a bar was in a hover tooltip and nowhere else: on a phone there was no way to read any bar
   // of the twenty-four, and by keyboard no way to reach one. Each bar is a button now, with the figure in a
@@ -256,13 +269,7 @@ export function mount(root) {
     + `${commas(bins[i])} pair${bins[i] === 1 ? '' : 's'}`;
   const histSay = () => { $('hsay').textContent = shown === null ? HIST_HINT : binSay(shown); };
 
-  // Twenty-four bars would be twenty-four stops in the tab order of a reader on their way past the card, so
-  // the chart is one stop and the arrows move along it, the way a chart's own controls usually do.
-  const focusBar = (i, move) => {
-    hfocus = Math.max(0, Math.min(NBINS - 1, i));
-    for (const [j, b] of hbars.entries()) b.tabIndex = j === hfocus ? 0 : -1;
-    if (move) hbars[hfocus].focus();
-  };
+  const focusBar = (i, move) => { hfocus = roving(hbars, i, move); };
 
   function buildHist() {
     const at = cm => ((cm - BIN0) / (NBINS * BINW)) * 100;
@@ -337,13 +344,82 @@ export function mount(root) {
          other matches three times in four.`;
   }
 
+  // ---- the ancestors' own controls ---------------------------------------------------------------------
+  // What one ancestor was handed was in a hover tooltip and nowhere else, the same as the histogram's bars:
+  // on a phone there was no way to read a dot and by keyboard no way to reach one. Each dot is a button now
+  // and its figure goes in a readout above the strip, which rides down the screen with the reader — at the
+  // top of the slider's range the strip is 1,821px tall, so a line fixed above four thousand dots would be
+  // two screens from whichever one was tapped.
+  let ddots = [];
+  let dfocus = 0;
+  let dpicked = null;
+  let dshown = null;
+  let perRow = 0;                         // how many dots fit across, for the up and down arrows
+
+  const DOTS_HINT = 'Tap any dot to read what that ancestor was handed.';
+  const dotSay = i => {
+    const share = tree.share(i);
+    return `Ancestor ${commas(i + 1)} of ${commas(tree.total)}: `
+      + (share > 0 ? `${(share * 100).toFixed(2)}% of the genome in this run` : 'nothing');
+  };
+  const saySelected = () => { $('dotsay').textContent = dshown === null ? DOTS_HINT : dotSay(dshown); };
+
+  function wireDots() {
+    const strip = $('dots');
+    const enter = e => {
+      const d = e.target.closest('.dot');
+      if (!d) return;
+      dshown = Number(d.dataset.d);
+      saySelected();
+    };
+    const leave = () => { dshown = dpicked; saySelected(); };
+    strip.addEventListener('pointerover', enter);
+    strip.addEventListener('focusin', enter);
+    strip.addEventListener('pointerout', leave);
+    strip.addEventListener('focusout', leave);
+    strip.addEventListener('click', e => {
+      const d = e.target.closest('.dot');
+      if (!d) return;
+      const i = Number(d.dataset.d);
+      dpicked = dpicked === i ? null : i;
+      dshown = dpicked === null ? i : dpicked;
+      for (const [j, o] of ddots.entries()) o.setAttribute('aria-pressed', String(j === dpicked));
+      dfocus = roving(ddots, i, false);
+      saySelected();
+    });
+    // The dots wrap, so up and down move a row rather than a dot. How long a row is is measured off the
+    // strip itself: it is 29 dots across a phone and 97 across a desk, and it changes with the window.
+    strip.addEventListener('keydown', e => {
+      if (!perRow) {
+        const top = ddots[0].offsetTop;
+        perRow = Math.max(1, ddots.findIndex(d => d.offsetTop !== top));
+      }
+      const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: perRow, ArrowUp: -perRow }[e.key];
+      if (step === undefined && e.key !== 'Home' && e.key !== 'End') return;
+      e.preventDefault();
+      dfocus = roving(ddots, e.key === 'Home' ? 0 : e.key === 'End' ? ddots.length - 1 : dfocus + step, true);
+    });
+  }
+
   function renderC() {
     const n = tree.total;
+    // A fresh roll is a fresh set of shares, so whatever was picked off the last one is let go with it.
+    dpicked = null;
+    dshown = null;
+    perRow = 0;
+    $('dots').setAttribute('aria-label', `One dot for each of the ${commas(n)} ancestors ${back} `
+      + 'generations back, and what each of them was handed in this run');
     $('dots').innerHTML = Array.from({ length: n }, (_, i) => {
       const share = tree.share(i);
-      return `<span class="dot${share > 0 ? '' : ' off'}" style="--s:${Math.min(1, share * n).toFixed(3)}"
-                    title="${share > 0 ? `${(share * 100).toFixed(2)}% of the genome in this run` : 'nothing'}"></span>`;
+      const say = dotSay(i);
+      return `<button class="dot${share > 0 ? '' : ' off'}" type="button" data-d="${i}"
+                      tabindex="${i === 0 ? 0 : -1}" aria-pressed="false"
+                      style="--s:${Math.min(1, share * n).toFixed(3)}"
+                      title="${say}" aria-label="${say}"></button>`;
     }).join('');
+    ddots = [...$('dots').children];
+    dfocus = 0;
+    saySelected();
     $('back-out').textContent = back;
     const dp = n > 500 ? 2 : 1;
     // The tree is true of everybody; the run is not. Everything the simulation decided is voiced as the
@@ -451,6 +527,7 @@ export function mount(root) {
 
   renderA();
   renderB();
+  wireDots();
   renderC();
   runRel();
 
