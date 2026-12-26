@@ -224,8 +224,8 @@ export function mount(el) {
         </div>`).join('')}
       </div>
       <p class="read small">Kits, not people, and as they stood in ${DATABASES_AS_OF}: many testers are in
-        more than one, and these count everyone ever tested rather than active accounts. *AncestryDNA’s and
-        GEDmatch’s figures are outside projections, not company numbers.</p>
+        more than one, and these count everyone ever tested rather than active accounts. *GEDmatch’s figure
+        is an outside projection, not a company number.</p>
       <p class="read">Chapter 6’s arithmetic lands here. The 2018 projection was that about
         ${(REACH.enough / 1000000).toFixed(0)} million people of one ancestry would be enough to put a third
         cousin within reach of almost anybody in that group. There are now

@@ -56,12 +56,14 @@ export const DATABASES_AS_OF = 'March 2026';
 // those two pages, so neither can state a policy the other contradicts.
 //
 // `est: true` marks a figure the count's own author projected rather than took from the company, and the
-// chapter puts an asterisk beside it. GEDmatch's 2.2 million is "Based on prior growth rates, I project
-// that they're at about 2.2 million"; Ancestry's 30 million is "will be at 30 million DNA kits 'any day
-// now'". Ancestry's carried no asterisk while GEDmatch's did, although by that one source both are the
-// same kind of number.
+// chapter puts an asterisk beside it. Only GEDmatch's is one: "I'm still waiting on updated numbers from
+// GEDmatch. Based on prior growth rates, I project that they're at about 2.2 million." Ancestry's is not,
+// although it is written "about 30 million" in chapter 6: the post opens by saying it got new numbers at
+// RootsTech "particularly from AncestryDNA", puts the company's "any day now" in quotation marks, and
+// then measures its own forecast against the figure — "AncestryDNA outpaced my prediction by about 4%".
+// It is the company's number for a milestone it said in March 2026 it was days from reaching.
 export const DATABASES = [
-  { name: 'AncestryDNA', kits: 30000000, police: false, est: true },
+  { name: 'AncestryDNA', kits: 30000000, police: false },
   { name: '23andMe', kits: 14000000, police: false },
   { name: 'MyHeritage DNA', kits: 9600000, police: false },
   { name: 'GEDmatch', kits: 2200000, police: 'opt-in', est: true },

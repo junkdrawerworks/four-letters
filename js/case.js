@@ -27,7 +27,8 @@ export const SAMPLE = {
 // "more than 28 million" — the company's own public figure — while chapter 9 charted the 30 million from
 // that post, so the picker mixed two vintages. It is 30 million in both now, and it is written as "about"
 // because the post gives it as an expectation: Ancestry "will be at 30 million DNA kits 'any day now'".
-// Chapter 9's footnote marks it a projection, as it does GEDmatch's.
+// It is still the company's own figure, reported to that post at RootsTech, so chapter 9's chart leaves
+// it unmarked; the asterisk there is for GEDmatch's, which the post projects rather than reports.
 export const DATABASES = [
   {
     name: 'GEDmatch PRO',
