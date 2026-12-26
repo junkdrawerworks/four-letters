@@ -424,11 +424,19 @@ assert.equal(await page.evaluate(() => document.getElementById('cmnote').hidden)
     'the line stayed up after an example figure put the box back on the scale');
 }
 
-// The best line this instrument has — above the recorded scale you are looking at the same person twice,
-// or identical twins — could not be reached. Every whole number from 7 cM to 3,720 has a relationship
-// against it (test/match-list.test.mjs checks there is no gap), and the box and the slider stopped at
-// 3,720, so the answer for a figure with nothing against it was written and unreachable. The controls go
-// past the scale now, by a band wide enough to drag onto rather than a single step at the very end.
+// The best line this instrument has — what it means that nothing is recorded past the top of the scale —
+// could not be reached. Every whole number from 7 cM to 3,720 has a relationship against it
+// (test/match-list.test.mjs checks there is no gap), and the box and the slider stopped at 3,720, so the
+// answer for a figure with nothing against it was written and unreachable. The controls go past the scale
+// now, by a band wide enough to drag onto rather than a single step at the very end.
+//
+// What the line says matters as much as reaching it. It used to say that above about 3,720 cM "you are
+// looking at the same person twice, or identical twins", and the Shared cM Project it cites says no such
+// thing: 3,720 is the highest figure anyone submitted for a parent and child, the report has no entry for
+// twins anywhere in it, and whether twins report above a parent and child depends on a matching
+// convention the page cannot source. It rests on two figures the site already has instead — a whole copy
+// of a genome is about 3,475 cM, and a parent hands on exactly that — and points at the card below, which
+// is the picture of a total in two different shapes.
 {
   const bounds = await page.evaluate(() => ({
     box: document.getElementById('cmin').max,
@@ -451,10 +459,42 @@ assert.equal(await page.evaluate(() => document.getElementById('cmnote').hidden)
   for (const cm of [3721, 4000]) {
     const said = await answer(cm);
     assert.match(said, /No recorded relationship shares this much\./, `${cm} cM answers "${said.slice(0, 120)}"`);
-    assert.match(said, /the same person twice, or identical twins/,
-      `${cm} cM does not reach the line about the top of the scale: ${said.slice(0, 160)}`);
+    assert.match(said, /The most anybody submitted for anything is 3,720 cM/,
+      `${cm} cM does not say what the top of the recorded scale is: ${said.slice(0, 200)}`);
+    assert.match(said, /about 3,475 cM/,
+      `${cm} cM does not say how much a whole copy of a genome is: ${said.slice(0, 200)}`);
+    assert.match(said, /the same total in a different shape/,
+      `${cm} cM does not say what an identical twin is: ${said.slice(0, 200)}`);
+    assert.doesNotMatch(said, /Above about 3,720 cM you are looking at/,
+      `${cm} cM is back to claiming twins share more than the report records`);
     assert.doesNotMatch(said, /collected nothing at this figure/,
       `${cm} cM answers with a line that nothing on the scale can reach`);
+  }
+  // And the same line by dragging the slider, which is how a reader gets there. A press on the thumb and
+  // a pull past the right-hand end: the band past 3,720 cM is only reachable because MAX_CM sits above it.
+  {
+    await page.click('[data-cm="73"]');
+    // The rect is in viewport coordinates and page.mouse is too, so the track has to be on screen before
+    // it is read: by this point in the run the page is scrolled somewhere else entirely.
+    const track = await page.$eval('#cmrange', el => {
+      el.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const r = el.getBoundingClientRect();
+      return { x: r.x, y: r.y + r.height / 2, w: r.width };
+    });
+    const at = Number(await page.inputValue('#cmrange')) / 4000;
+    await page.mouse.move(track.x + track.w * at, track.y);
+    await page.mouse.down();
+    await page.mouse.move(track.x + track.w + 80, track.y, { steps: 20 });
+    await page.mouse.up();
+    assert.equal(await page.inputValue('#cmrange'), '4000',
+      'dragging the shared-DNA slider off its right-hand end did not reach the top');
+    const dragged = (await page.textContent('#lookup-out')).replace(/\s+/g, ' ');
+    assert.match(dragged, /No recorded relationship shares this much\./,
+      `dragging to the top answers "${dragged.slice(0, 160)}"`);
+    assert.match(dragged, /not more DNA than that/,
+      `the top of the scale does not say an identical twin is not more DNA: ${dragged.slice(0, 220)}`);
+    assert.match(dragged, /the card below/,
+      'the top of the scale does not point at the parent-against-sibling card');
   }
   // The band is wide enough to land on by dragging, not one step at the end of the track.
   const band = await page.evaluate(() => {

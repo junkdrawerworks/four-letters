@@ -37,14 +37,17 @@ let root = null;
 // The highest figure the report records against anything, which is the top of a parent and child's range.
 // Read off the table rather than typed in beside it, so the two cannot drift apart.
 const SCALE_TOP = Math.max(...SCP.map(r => r.max));
+// One whole copy of a genome, as a testing company counts it, which is what a parent hands a child. The
+// top of the first instrument's scale and the parent row of the card below both quote it, so it is
+// worked out once here rather than twice.
+const WHOLE_COPY = Math.round(reportedCm(TOTAL_CM));
 // Where the box and the slider stop, which is deliberately past the top of the recorded scale. Every
 // whole number from the reporting floor to SCALE_TOP has at least one relationship against it — there is
 // no gap, and test/match-list.test.mjs fails if one ever appears — so a control stopping at SCALE_TOP can
 // never produce an empty list, and the card's answer for a figure above the scale could not be reached at
-// all. It is the one place the chapter says what more shared DNA than a parent and child means, which is
-// also the top end of the instrument: the point where shared DNA stops being about relatives. A round
-// figure past the scale leaves a band of the slider, rather than a single step at its very end, that
-// reaches it.
+// all. It is the one place the chapter says why there is nothing up there: a parent already hands on a
+// whole copy, so a bigger number is not more DNA. A round figure past the scale leaves a band of the
+// slider, rather than a single step at its very end, that reaches it.
 const MAX_CM = 4000;
 // How many relationships the list shows before the rest are folded away. The list runs to thirty rows at
 // the low end, which is more than a phone should open on.
@@ -245,8 +248,13 @@ function drawLookup() {
         coincidence. And plenty of real pairs in the project, third cousins and further out, shared nothing
         detectable with each other at all, so this end of the scale is not a distant relationship. It is
         the absence of one.</p>` : `
-      <p class="qsay"><b>No recorded relationship shares this much.</b> Above about
-        ${commas(SCALE_TOP)} cM you are looking at the same person twice, or identical twins.</p>`)
+      <p class="qsay"><b>No recorded relationship shares this much.</b> The most anybody submitted for
+        anything is ${commas(SCALE_TOP)} cM, for a parent and child, and nothing was submitted above it:
+        a parent hands on one whole copy of a genome — about ${commas(WHOLE_COPY)} cM, as a testing
+        company counts it — and a whole copy is all there is to hand on. The same person twice, or an
+        identical twin, is not more DNA than that. It is the same total in a different shape: matching on
+        both copies the whole way along, where a parent and child match on one. Shape against amount is
+        the card below.</p>`)
     : `
       <p class="qsay"><b>${hits.length} recorded relationship${hits.length === 1 ? '' : 's'}</b>
         shared ${commas(cm)} cM${hits.length > 1
@@ -349,7 +357,6 @@ function drawShapes() {
   const sibSegs = pair.perChr.reduce((n, c) => n + c.shared.length, 0);
   const sibBoth = pair.perChr.reduce((t, c) => t + lengthOf(c.bothSides), 0);
   const sibLong = Math.max(...pair.perChr.flatMap(c => c.shared.map(x => x.to - x.from)), 0);
-  const parentCm = Math.round(reportedCm(TOTAL_CM));
   const parentLong = Math.round(reportedCm(MAP[0].cm));
   // Where this run falls against the band in which the list above names both. Most land inside it; the
   // ones that do not are worth saying out loud, because there the number does settle it.
@@ -359,7 +366,7 @@ function drawShapes() {
     <p class="legend"><span><b class="key s-match"></b>the same stretch</span>
       <span><b class="key s-both"></b>the same stretch on both copies, hatched</span></p>
     <div class="shapes">
-      ${shapeRow('A parent and child', parentRow(), false, `<strong>${commas(parentCm)} cM</strong> — one
+      ${shapeRow('A parent and child', parentRow(), false, `<strong>${commas(WHOLE_COPY)} cM</strong> — one
         whole copy of the genome, as a testing company counts it — in ${MAP.length} stretches: one whole
         chromosome each, end to end, with no gaps and the longest ${commas(parentLong)} cM. None of it
         matches on both copies, because the child’s other copy of every chromosome came from the other
