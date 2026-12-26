@@ -355,8 +355,12 @@ const SRC_FOR = {
   chromosome: cite('t2t-2022'),
   chromatin: cite('ou-2017'),
   nucleosome: cite('luger-1997', 'richmond-davey-2003'),
-  helix: cite('watson-crick-1953', 'franklin-gosling-1953'),
-  pair: cite('watson-crick-1953'),
+  // The last two stops cited the 1953 paper for numbers it does not carry. It gives the two nanometres and
+  // the strands running opposite ways, and the pairing itself, so it stays on both; but it says ten letters
+  // to a turn, not ten and a half, and two hydrogen bonds to every pair, not three to C–G. Both figures on
+  // the page are right — they are later measurements — so the words are unchanged and the credit is not.
+  helix: cite('watson-crick-1953', 'franklin-gosling-1953', 'wang-1979', 'rhodes-klug-1980'),
+  pair: cite('watson-crick-1953', 'pauling-corey-1956'),
 };
 
 /* The scenes ------------------------------------------------------------------------------------------- */

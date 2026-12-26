@@ -19,6 +19,27 @@ export const SOURCES = {
     url: 'https://www.nature.com/articles/171740a0',
     in: ['thread'],
   },
+  // The 1953 paper gives two hydrogen bonds for every pair, in so many words: “purine position 1 to
+  // pyrimidine position 1; purine position 6 to pyrimidine position 6”. The third bond of C–G was proposed
+  // three years later, and the last stop's button is built around it, so it carries its own paper.
+  'pauling-corey-1956': {
+    what: 'Pauling & Corey, “Specific hydrogen-bond formation between pyrimidines and purines in deoxyribonucleic acids”, Archives of Biochemistry and Biophysics 65, 164–181 (1956) — where the third bond of C–G was first proposed',
+    url: 'https://doi.org/10.1016/0003-9861(56)90185-0',
+    in: ['thread'],
+  },
+  // And the same for the turn. The 1953 paper says ten letters, not ten and a half: “the structure repeats
+  // after 10 residues on each chain, that is, after 34 A”. Ten and a half is the modern figure, measured in
+  // water rather than in a dried fibre, and it is these two papers that bracket it.
+  'wang-1979': {
+    what: 'Wang, “Helical repeat of DNA in solution”, PNAS 76, 200–203 (1979) — 10.4 base pairs per turn',
+    url: 'https://doi.org/10.1073/pnas.76.1.200',
+    in: ['thread'],
+  },
+  'rhodes-klug-1980': {
+    what: 'Rhodes & Klug, “Helical periodicity of DNA determined by enzyme digestion”, Nature 286, 573–578 (1980) — 10.6 ± 0.1',
+    url: 'https://www.nature.com/articles/286573a0',
+    in: ['thread'],
+  },
   'nhgri-chromosomes': {
     what: 'National Human Genome Research Institute, Chromosomes fact sheet — “if all the DNA molecules in a single human cell were unwound from their histones and placed end-to-end, they would stretch 6 feet”',
     url: 'https://www.genome.gov/about-genomics/fact-sheets/Chromosomes-Fact-Sheet',
