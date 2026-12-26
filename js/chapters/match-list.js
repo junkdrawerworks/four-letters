@@ -1,10 +1,14 @@
-// Chapter 6 — The match list. Two instruments: what a shared-cM number can and cannot tell you, and an
-// invented cold case worked by the real method, one step at a time, with the reader doing the narrowing.
+// Chapter 6 — The match list. Three instruments: what a shared-cM number can and cannot tell you, the
+// one thing that separates the two names it most often cannot, and an invented cold case worked by the
+// real method, one step at a time, with the reader doing the narrowing.
 
 import { SCP, SCP_ANALYSED, stepsApart, stepsAway, REPORTING_FLOOR, consistentWith, groupsIn }
   from '../shared-cm.js';
 import { SAMPLE, DATABASES, MATCHES, TAIL, CLUSTERS, FILTERS, START_POOL, SNAGS } from '../case.js';
 import { REACH } from '../consumer.js';
+import { MAP, TOTAL_CM, reportedCm } from '../genetic-map.js';
+import { rng, siblings } from '../meiosis.js';
+import { bar, markBoth } from '../karyo.js';
 import { cite } from '../sources.js';
 import { commas } from '../format.js';
 import { readSetting, writeSetting } from '../address.js';
@@ -278,8 +282,10 @@ function drawLookup() {
         different answers that the amount shared does not choose between.`
     : 'Even where one expected amount fits, the names inside it are interchangeable to the DNA.'}
         If the number you typed is one of your own, that is still the answer: this is what it is consistent
-        with, not what it is, and nothing narrows it but the rest of a family. The number went nowhere — the
-        page keeps nothing and sends nothing anywhere.</p>`}
+        with, not what it is. What narrows it is the rest of a family — and, between the two names this
+        list most often cannot choose between, the shape of what is shared rather than the amount, which
+        is the card below. The number went nowhere — the page keeps nothing and sends nothing
+        anywhere.</p>`}
     ${cite('shared-cm-v4')}`;
 
   // The button is inside what it rewrites, so the press has to be put back on it afterwards.
@@ -287,6 +293,111 @@ function drawLookup() {
     showAll = !showAll;
     drawLookup();
     el.querySelector('#showrest')?.focus();
+  });
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Instrument A2: a parent against a sibling, which is the one pair of names this chapter's first
+// instrument raises and cannot settle.
+//
+// The two recorded ranges overlap over a thousand centimorgans wide, so inside that band the list above
+// names both and the total chooses neither. What does choose is the shape: a parent hands a child one
+// complete copy of every chromosome, and two siblings get a patchwork of the four copies their parents
+// carried. Chapter 5 already simulates exactly that, on the same published genetic map, so this draws
+// both out of the same engine rather than illustrating them.
+
+const PARENT = SCP.find(r => r.rel === 'Parent / child');
+const SIBLING = SCP.find(r => r.rel === 'Full sibling');
+// Its own stream, seeded per visit like chapter 5's, so the pair is a run and not a picture.
+const rand = rng(`match-list:${Math.random()}`);
+let shapePair = null;
+
+const lengthOf = segs => segs.reduce((t, x) => t + (x.to - x.from), 0);
+
+// A parent and child, which needs no simulation: the child carries one of the parent's two copies of
+// every chromosome, whole. That is the whole point of the row.
+const parentRow = () => MAP.map(c => ({
+  chr: c.name, cm: c.cm, segs: [{ from: 0, to: c.cm, both: false }],
+}));
+
+const siblingRow = pair => pair.perChr.map(c => ({
+  chr: c.chr, cm: c.cm, segs: markBoth(c.shared, c.bothSides),
+}));
+
+// `hatch` is off for the parent row: nothing there is doubled, and asking for the hatch would lay three
+// background layers on every bar to show none of it.
+function shapeRow(name, cells, hatch, say) {
+  const width = MAP[0].cm;
+  return `
+    <div class="shaperow">
+      <h4>${name}</h4>
+      <div class="karyo" role="img" aria-label="The 22 numbered chromosomes as bars, longest first, with
+        the stretches ${name.toLowerCase()} share marked along them. The figures are in the sentence
+        below.">${cells.map(c => `
+        <div class="chrow"><span class="chrn">${c.chr}</span>
+          ${bar(c.cm, c.segs, () => 'var(--match)', width, 'var(--grid)',
+    hatch ? x => x.both : null)}</div>`).join('')}
+      </div>
+      <p class="read small">${say}</p>
+    </div>`;
+}
+
+function drawShapes() {
+  const el = root.querySelector('#shapes');
+  const pair = shapePair;
+  const sibCm = Math.round(reportedCm(pair.totalCm));
+  const sibSegs = pair.perChr.reduce((n, c) => n + c.shared.length, 0);
+  const sibBoth = pair.perChr.reduce((t, c) => t + lengthOf(c.bothSides), 0);
+  const sibLong = Math.max(...pair.perChr.flatMap(c => c.shared.map(x => x.to - x.from)), 0);
+  const parentCm = Math.round(reportedCm(TOTAL_CM));
+  const parentLong = Math.round(reportedCm(MAP[0].cm));
+  // Where this run falls against the band in which the list above names both. Most land inside it; the
+  // ones that do not are worth saying out loud, because there the number does settle it.
+  const inside = sibCm >= PARENT.min && sibCm <= PARENT.max;
+
+  el.innerHTML = `
+    <p class="legend"><span><b class="key s-match"></b>the same stretch</span>
+      <span><b class="key s-both"></b>the same stretch on both copies, hatched</span></p>
+    <div class="shapes">
+      ${shapeRow('A parent and child', parentRow(), false, `<strong>${commas(parentCm)} cM</strong>, in
+        ${MAP.length} stretches: one whole chromosome each, end to end, with no gaps and the longest
+        ${commas(parentLong)} cM. None of it matches on both copies, because the child’s other copy of
+        every chromosome came from the other parent. This row never changes.`)}
+      ${shapeRow('Two full siblings', siblingRow(pair), true, `<strong>${commas(sibCm)} cM</strong>, in
+        ${commas(sibSegs)} stretches with gaps between them, the longest ${commas(Math.round(reportedCm(sibLong)))} cM.
+        <strong>${Math.round((sibBoth / TOTAL_CM) * 100)}%</strong> of the genome matches on both copies at
+        once, where these two happened to be handed the same stretch by both parents.`)}
+    </div>
+    <p class="read">${inside
+    ? `This pair shares ${commas(sibCm)} cM, and the list above names a parent and child at that figure
+       too: the least any recorded parent and child shared is ${commas(PARENT.min)} cM, and the most any
+       recorded pair of siblings shared is ${commas(SIBLING.max)}, so over those
+       ${commas(SIBLING.max - PARENT.min)} cM the amount settles nothing.`
+    : `This pair shares ${commas(sibCm)} cM, which is under the ${commas(PARENT.min)} cM that the lowest
+       recorded parent and child shared — so this is one of the runs where the amount does settle it.
+       Most land in the band between ${commas(PARENT.min)} and ${commas(SIBLING.max)} cM, where it does
+       not. Run another pair.`}
+      The shapes are not alike at any figure. A parent hands on one complete copy of every chromosome, so
+      the match runs from one end of each to the other, in one piece, and is never doubled. Two siblings
+      are handed a patchwork of the four copies their parents carried: a match covers about three
+      quarters of the genome, cut into dozens of stretches with gaps between them, and on about a quarter
+      of it — on average; this run is its own — they match on both copies at once, which is the part
+      where two siblings are as alike as identical twins.</p>
+    <p class="read">Both rows are run here, by the engine
+      ${chapterLink('half-of-each', 'chapter 5')} uses, on the same published genetic map; that chapter
+      is where the three quarters and the quarter come from. The amount shared is one number taken off a
+      picture like these. The second figure on the case’s match list further down this chapter — the
+      longest unbroken stretch — is one more, and it is as much of the shape as a match list ever
+      prints.</p>
+    <div class="runrow">
+      <button class="btn" type="button" id="again-sib">Another pair</button>
+    </div>
+    ${cite('shared-cm-v4', 'bherer-2017')}`;
+
+  el.querySelector('#again-sib').addEventListener('click', () => {
+    shapePair = siblings(rand);
+    drawShapes();
+    root.querySelector('#again-sib').focus({ preventScroll: true });
   });
 }
 
@@ -676,6 +787,7 @@ export function mount(el) {
   if (asked && !example) writeSetting('');
   showAll = false;
   step = 0;
+  shapePair = siblings(rand);
   picked = new Set();
   revealed = false;
   read = new Set();
@@ -687,8 +799,9 @@ export function mount(el) {
       This one is about what that makes
       findable. A number of shared ${term('centimorgan', 'centimorgans')} is the only thing a database
       gives you about a stranger,
-      and the first instrument here is about how little that number says on its own. The second is a cold
-      case, invented, worked by the method exactly as it is really done.</p>
+      and the first instrument here is about how little that number says on its own. The second answers
+      the one question it leaves standing most often. The third is a cold case, invented, worked by the
+      method exactly as it is really done.</p>
 
     <section class="card inst">
       <h3>What does a number mean?</h3>
@@ -696,6 +809,15 @@ export function mount(el) {
         figure, from ${commas(SCP_ANALYSED)} comparisons between people who already knew how they
         were related.</p>
       <div id="lookup">${lookupControls()}</div>
+    </section>
+
+    <section class="card inst">
+      <h3>A parent, or a sibling?</h3>
+      <p>That is the hardest pair on the whole scale. A parent and a full sibling are expected to share
+        different amounts, but the ranges people have actually reported overlap by more than a thousand
+        cM, and inside the overlap the list above names both and the total chooses neither. The shape
+        does, every time. Here are the two of them drawn chromosome by chromosome.</p>
+      <div id="shapes"></div>
     </section>
 
     <section class="card inst">
@@ -728,6 +850,7 @@ export function mount(el) {
   drawLookup();
   arrange();
   PHONE.addEventListener('change', arrange);
+  drawShapes();
   drawCase();
 }
 
@@ -735,6 +858,7 @@ export function leave() {
   PHONE.removeEventListener('change', arrange);
   root = null;
   showAll = false;
+  shapePair = null;
   picked = new Set();
   revealed = false;
   read = new Set();

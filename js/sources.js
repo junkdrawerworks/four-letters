@@ -327,7 +327,7 @@ export const SOURCES = {
   'bherer-2017': {
     what: 'Bhérer, Campbell & Auton, “Refined genetic maps reveal sexual dimorphism in human meiotic recombination”, Nature Communications 8, 14994 (2017)',
     url: 'https://doi.org/10.1038/ncomms14994',
-    in: ['half-of-each'],
+    in: ['half-of-each', 'match-list'],
   },
   'palsson-2025': {
     what: 'Pálsson et al., “Complete human recombination maps”, Nature 639, 700–707 (2025)',

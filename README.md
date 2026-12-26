@@ -24,7 +24,8 @@ and what a consumer test reads, which is less than a thousandth of you.
    are, with gnomAD v4.1 frequencies read on the date the page prints.
 4. **Not just us.** What we share with seventeen other species — and where the "60% banana" figure came from.
 5. **Half of each.** A working meiosis: crossovers from a published genetic map, chromosome by chromosome.
-6. **The match list.** What a number of shared centimorgans means, and an invented cold case worked end to end.
+6. **The match list.** What a number of shared centimorgans means, what separates a parent from a
+   sibling when the number cannot, and an invented cold case worked end to end.
 7. **What a hair can say.** An evidence table, and the half-life of DNA at four burial temperatures.
 8. **The face it won't give you.** Appearance prediction, in the numbers its own authors publish.
 9. **Your own.** What a spit test reads, how many relatives it speaks for, and what deletion reaches.

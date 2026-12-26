@@ -42,3 +42,23 @@ export function bar(cm, segs, colourOf, width, gap = 'transparent', hatchOf = nu
   return `<span class="chrbar" style="--w:${((cm / width) * 100).toFixed(3)}%;
     background-image: ${layers.join(', ')}"></span>`;
 }
+
+// Cut a list of stretches wherever a second list overlaps it, marking the overlapping parts `both`, so
+// one bar can draw a stretch and a stretch-inside-a-stretch in one pass: chapter 6 draws what two
+// siblings share, and inside it the part they share on both copies at once, which carries the hatch.
+// `inner` is expected to lie inside `outer` — what matches on both sides is always part of what matches
+// on one — so this only ever splits a stretch. It never adds or drops any of it.
+export function markBoth(outer, inner) {
+  const out = [];
+  for (const s of outer) {
+    let at = s.from;
+    for (const b of inner.filter(x => x.to > s.from && x.from < s.to).sort((x, y) => x.from - y.from)) {
+      const from = Math.max(b.from, s.from), to = Math.min(b.to, s.to);
+      if (from > at) out.push({ from: at, to: from, both: false });
+      if (to > at) out.push({ from: Math.max(at, from), to, both: true });
+      at = Math.max(at, to);
+    }
+    if (at < s.to) out.push({ from: at, to: s.to, both: false });
+  }
+  return out;
+}

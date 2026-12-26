@@ -9,6 +9,9 @@ import { SCP, SCP_SUBMITTED, SCP_ANALYSED, stepsApart, stepsAway, consistentWith
   from '../js/shared-cm.js';
 import { MATCHES, FILTERS, START_POOL, DATABASES } from '../js/case.js';
 import { DATABASES as CHARTED } from '../js/consumer.js';
+import { MAP, TOTAL_CM, reportedCm } from '../js/genetic-map.js';
+import { rng, siblings } from '../js/meiosis.js';
+import { markBoth } from '../js/karyo.js';
 import { readFile } from 'node:fs/promises';
 
 test('the project’s two counts are the report’s two counts, and chapters 5 and 6 share them', () => {
@@ -214,6 +217,89 @@ test('the recorded scale has no gap in it, which is what the card above it rests
   for (let cm = 0; cm < REPORTING_FLOOR; cm++) {
     assert.equal(consistentWith(cm).length, 0, `${cm} cM is below the reporting floor and lists something`);
   }
+});
+
+test('a parent and a sibling overlap on the scale, which is what the second card is for', () => {
+  // The second instrument answers the one question the first raises: a figure can fit both a parent and
+  // a full sibling, and only the shape chooses. It is worth the card only while the two ranges overlap.
+  const parent = SCP.find(r => r.rel === 'Parent / child');
+  const sibling = SCP.find(r => r.rel === 'Full sibling');
+  assert.ok(sibling.max > parent.min, 'a parent and a full sibling no longer overlap at all');
+  assert.ok(sibling.max - parent.min > 1000, 'the overlap is no longer a thousand cM wide');
+  assert.notEqual(parent.grp, sibling.grp, 'the two are expected to share the same amount after all');
+  // And inside it the list really does name both, which is the claim under the picture.
+  for (const cm of [parent.min, 2613, 3000, sibling.max]) {
+    const names = consistentWith(cm).map(h => h.rel);
+    assert.ok(names.includes('Parent / child') && names.includes('Full sibling'),
+      `${cm} cM is inside the overlap and the list names ${names.join(', ')}`);
+  }
+});
+
+test('markBoth cuts the stretches to draw without adding or dropping any of them', () => {
+  // The sibling row of chapter 6's picture draws what two siblings share and, inside it, the part they
+  // share on both copies at once, which carries the hatch. The cutting must keep the stretches exactly:
+  // a bar that quietly gained or lost a few centimorgans would disagree with the figure printed under it.
+  const len = segs => segs.reduce((t, s) => t + (s.to - s.from), 0);
+  const cases = [
+    [[{ from: 0, to: 100 }], [{ from: 20, to: 50 }]],
+    [[{ from: 0, to: 100 }], []],
+    [[{ from: 0, to: 100 }], [{ from: 0, to: 100 }]],
+    [[{ from: 10, to: 40 }, { from: 60, to: 90 }], [{ from: 30, to: 70 }]],
+    [[{ from: 0, to: 50 }], [{ from: 40, to: 80 }]],      // an inner stretch running off the end
+    [[{ from: 0, to: 60 }], [{ from: 5, to: 15 }, { from: 15, to: 25 }]],   // two that meet
+  ];
+  for (const [outer, inner] of cases) {
+    const cut = markBoth(outer, inner);
+    const said = JSON.stringify([outer, inner]);
+    assert.ok(Math.abs(len(cut) - len(outer)) < 1e-9, `${said}: the cut pieces come to a different length`);
+    for (let i = 1; i < cut.length; i++) {
+      assert.ok(cut[i].from >= cut[i - 1].to - 1e-9, `${said}: the cut pieces overlap each other`);
+    }
+    for (const c of cut) assert.ok(c.to > c.from, `${said}: an empty piece came out of the cut`);
+    // What is marked is exactly the part of `outer` that `inner` covers.
+    const want = outer.reduce((t, s) => t + inner.reduce(
+      (u, b) => u + Math.max(0, Math.min(s.to, b.to) - Math.max(s.from, b.from)), 0), 0);
+    assert.ok(Math.abs(len(cut.filter(c => c.both)) - want) < 1e-9,
+      `${said}: the hatched part is not the overlap`);
+  }
+});
+
+test('a parent’s row is the whole genome and a sibling’s is a patchwork of it', () => {
+  // The two rows of the picture, as numbers, over enough runs that the claims under them have to hold:
+  // a parent and child share every chromosome end to end and nothing twice over, and two siblings share
+  // about three quarters of the genome in dozens of pieces, about a quarter of it on both copies.
+  assert.equal(Math.round(reportedCm(TOTAL_CM)), 3475, 'a whole genome, as a testing company counts it');
+  assert.equal(MAP.length, 22, 'the picture says 22 stretches, one whole chromosome each');
+  const rand = rng('match-list-test');
+  const len = segs => segs.reduce((t, s) => t + (s.to - s.from), 0);
+  let cover = 0, both = 0, pieces = 0, inBand = 0;
+  const runs = 300;
+  const parent = SCP.find(r => r.rel === 'Parent / child');
+  const sibling = SCP.find(r => r.rel === 'Full sibling');
+  for (let i = 0; i < runs; i++) {
+    const pair = siblings(rand);
+    cover += pair.totalCm / TOTAL_CM;
+    both += pair.perChr.reduce((t, c) => t + len(c.bothSides), 0) / TOTAL_CM;
+    pieces += pair.perChr.reduce((n, c) => n + c.shared.length, 0);
+    const cm = Math.round(reportedCm(pair.totalCm));
+    if (cm >= parent.min && cm <= sibling.max) inBand++;
+    // Every stretch they share on both copies is inside one they share at all, which is what the cutting
+    // for the hatch assumes.
+    for (const c of pair.perChr) {
+      for (const b of c.bothSides) {
+        assert.ok(c.shared.some(s => s.from <= b.from + 1e-9 && s.to >= b.to - 1e-9),
+          `chromosome ${c.chr}: a both-copies stretch is not inside a shared one`);
+      }
+    }
+  }
+  const pct = x => (x / runs) * 100;
+  assert.ok(Math.abs(pct(cover) - 75) < 2, `siblings cover ${pct(cover).toFixed(1)}% of the genome, not three quarters`);
+  assert.ok(Math.abs(pct(both) - 25) < 2, `${pct(both).toFixed(1)}% is shared on both copies, not a quarter`);
+  assert.ok(pieces / runs > 20, `a sibling pair shares ${(pieces / runs).toFixed(0)} stretches, which is not dozens`);
+  // Most runs land where the amount cannot choose between a parent and a sibling, which is the card's
+  // point; the ones that do not say so on the page instead, so both branches have to be reachable.
+  assert.ok(inBand / runs > 0.8, `only ${Math.round((inBand / runs) * 100)}% of pairs land inside the overlap`);
+  assert.ok(inBand < runs, 'no run ever falls below the overlap, so the page says so for nothing');
 });
 
 test('exactly two of the four databases could be searched', () => {

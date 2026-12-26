@@ -721,6 +721,10 @@ button, select, input {
 .key.s-a { background: var(--side-a); }
 .key.s-b { background: var(--side-b); background-image: var(--hatch-lines); }
 .key.s-match { background: var(--match); }
+/* Chapter 6's second instrument: the stretches two siblings match on both copies at once. The same
+   green as a plain match, with the same hatch chapter 5 puts on the father's side, because what it has
+   to say is "this, twice over" and not "a different thing". */
+.key.s-both { background: var(--match); background-image: var(--hatch-lines); }
 
 .karyo {
   display: grid;
@@ -1070,6 +1074,15 @@ table.rel td { font-family: 'Plex Mono', ui-monospace, monospace; font-variant-n
 .dbverdict.yes { color: var(--match); }
 .dbverdict.no { color: var(--T); }
 .dbnote { margin-top: 4px; font-size: 13.5px; line-height: 1.5; color: var(--ink-2); }
+
+/* Chapter 6: a parent and child against two full siblings, each the 22 chromosomes as a block. Side by
+   side where two blocks fit, stacked where they do not; either way both blocks lay their chromosomes
+   out the same way, so the same number is in the same place in each. The minimum is capped at the
+   card's own width, or a single column stays 420px wide inside a 330px card and the figures under it
+   run off the right-hand edge. */
+.shapes { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); }
+.shaperow h4 { margin: 0 0 2px; font-size: 16px; }
+.shaperow .karyo { margin-top: 4px; }
 
 .mlist { display: grid; gap: 1px; margin: 14px 0 6px; }
 .mrow {

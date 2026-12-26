@@ -689,6 +689,70 @@ const CAPTION = new Map(SCP.map(r => [r.rel, stepsApart(r)]));
   assert.equal(await page.inputValue('#cmin'), '218', 'a number a reader typed came back to them on their return');
 }
 
+// The list leaves one question standing that it cannot answer: 2,600 cM fits a full sibling and a parent
+// equally well, and no total separates them anywhere in the 1,112 cM the two recorded ranges share. The
+// shape does. The card under the list draws both out of chapter 5's own meiosis, on the same published
+// map — a parent and child matching along every chromosome end to end and nothing twice over, two
+// siblings a patchwork with gaps and about a quarter of it doubled.
+{
+  const { SCP: TABLE } = await import('../js/shared-cm.js');
+  const parent = TABLE.find(r => r.rel === 'Parent / child');
+  const sibling = TABLE.find(r => r.rel === 'Full sibling');
+  await page.waitForSelector('#shapes .shaperow');
+  // The colour a bar paints where there is no match, resolved off a bar rather than named here: it is
+  // the bar's own background colour, under the gradient.
+  const gap = await page.$eval('#shapes .chrbar', b => getComputedStyle(b).backgroundColor);
+  const read = async () => page.$$eval('#shapes .shaperow', rs => rs.map(r => ({
+    name: r.querySelector('h4').textContent.trim(),
+    bars: [...r.querySelectorAll('.chrbar')].map(b => getComputedStyle(b).backgroundImage),
+    said: r.querySelector('.read').textContent.replace(/\s+/g, ' ').trim(),
+  })));
+  const first = await read();
+  assert.equal(first.length, 2, `chapter 6's second card draws ${first.length} rows`);
+  const [par, sib] = first;
+  assert.match(par.name, /^A parent and child$/, `the first row is "${par.name}"`);
+  assert.match(sib.name, /^Two full siblings$/, `the second row is "${sib.name}"`);
+  for (const r of first) assert.equal(r.bars.length, 22, `${r.name} drew ${r.bars.length} chromosomes`);
+  // A parent's row is one colour from end to end on every chromosome: no gap colour in it, and no hatch,
+  // because none of it is shared twice over. That is the whole claim the row makes.
+  for (const [i, bg] of par.bars.entries()) {
+    assert.doesNotMatch(bg, /repeating-linear-gradient/, `the parent's chromosome ${i + 1} carries a hatch`);
+    assert.ok(!bg.includes(gap), `the parent's chromosome ${i + 1} has a gap in it: ${bg}`);
+  }
+  assert.ok(sib.bars.filter(b => /repeating-linear-gradient/.test(b)).length > 5,
+    'almost none of the siblings’ chromosomes carry the hatch that marks a doubled stretch');
+  assert.ok(sib.bars.filter(b => b.includes(gap)).length > 5,
+    'almost none of the siblings’ chromosomes have a gap in them');
+  assert.match(par.said, /3,475 cM/, `the parent row's figure reads "${par.said.slice(0, 80)}"`);
+  assert.match(par.said, /22 stretches/, 'the parent row does not say it is 22 stretches');
+  assert.match(par.said, /None of it matches on both copies/, 'the parent row does not say nothing is doubled');
+  assert.match(sib.said, /matches on both copies at once/, 'the sibling row does not say what the hatch is');
+  const sibCm = Number(sib.said.match(/^([\d,]+) cM/)[1].replace(/,/g, ''));
+  assert.ok(sibCm > sibling.min && sibCm < sibling.max,
+    `the simulated pair shares ${sibCm} cM, outside what the project records for full siblings`);
+  // And the card says where the overlap is, in the table's own figures.
+  const band = (await page.textContent('section.inst:has(#shapes) .read:not(.small)')).replace(/\s+/g, ' ');
+  for (const n of [parent.min, sibling.max, sibling.max - parent.min]) {
+    assert.ok(band.includes(n.toLocaleString('en-GB')), `the card does not name ${n} cM: ${band.slice(0, 200)}`);
+  }
+  // "Another pair" is another run of the meiosis. The parent's row cannot move: there is nothing in it
+  // to throw.
+  const seen = new Set([sib.said]);
+  for (let i = 0; i < 8; i++) {
+    await page.click('#again-sib');
+    const [p2, s2] = await read();
+    assert.equal(p2.said, par.said, 'the parent row changed between runs, and there is nothing in it to change');
+    seen.add(s2.said);
+  }
+  assert.ok(seen.size > 1, '"Another pair" gave the same pair nine times: it is redrawing, not re-running');
+  // The list above hands off to it rather than closing the question itself.
+  const closing = (await page.textContent('#lookup-out')).replace(/\s+/g, ' ');
+  assert.doesNotMatch(closing, /nothing narrows it but the rest of a family/,
+    'the list still says nothing narrows a figure, with the card that narrows one underneath it');
+  assert.match(closing, /the shape of what is shared rather than the amount/,
+    'the list does not point at the card that answers it');
+}
+
 // Walking forward through the chapters must not park the one you are on flush against the right edge of the
 // rail, with the one before it cut in half: scrollIntoView stops as soon as the link is inside the box.
 await page.click('a[href="#thread"]');
