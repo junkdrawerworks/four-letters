@@ -487,22 +487,28 @@ const SCENES = {
     const u = s / 100;
     ctx.save();
     ctx.scale(u, u);
-    ctx.rotate(0.3);
-    // A length of fibre: spools threaded on a strand, each one the eleven nanometres the next stop down
-    // gives it, so three of them cross the thirty-nanometre frame and the strand between them is the
-    // helix's two. The fibre runs out of the frame at both ends, because this is a window on it.
-    const spools = 3;
+    // The crowd rocks rather than spins, the way the spool at the next stop down does, so that dragging
+    // the drawing still turns it.
+    ctx.rotate(Math.sin(view.rot * .15) * .09);
+    // A crowd of spools, each one the eleven nanometres the next stop down gives it, so a little over
+    // two and a half cross the thirty-nanometre frame and a square of it holds about seven side by side
+    // and front to back. Three strung in a line were the right size but the wrong picture: on a phone
+    // the two outer ones ran off the edges of the card and the card was empty above and below them,
+    // where the words under the drawing say the spools are packed together and that inside a living
+    // nucleus it looks like an irregular tangle. The fibre runs out of the frame at both ends, because
+    // this is a window on it, and the strand between the spools is the helix's two nanometres.
     const rx = SCALE.spoolRadius, ry = rx * 0.78;
-    const at = t => [(t - .5) * 76, Math.sin(t * 2.4 + view.rot * 0.15) * 9 + Math.sin(t * 2.3) * 4];
+    const spools = [[-19, -31], [19, -31], [7, -3], [-31, -3], [-7, 24], [31, 24]];
     ctx.strokeStyle = withAlpha(c.ink2, .85);
     ctx.lineWidth = SCALE.strandWidth;
     ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
     ctx.beginPath();
-    ctx.moveTo(...at(-0.35));
-    for (let t = -0.3; t <= 1.351; t += 0.05) ctx.lineTo(...at(t));
+    ctx.moveTo(-62, -56);
+    for (const [x, y] of spools) ctx.lineTo(x, y);
+    ctx.lineTo(64, 52);
     ctx.stroke();
-    for (let j = 0; j < spools; j++) {
-      const [x, y] = at(j / (spools - 1));
+    for (const [j, [x, y]] of spools.entries()) {
       ctx.beginPath();
       ctx.ellipse(x, y, rx, ry, Math.sin(j * 1.6) * .5, 0, Math.PI * 2);
       // Over the card first, so the strand runs behind the spool instead of showing through it: the

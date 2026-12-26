@@ -85,9 +85,12 @@ test('the cheek cell holds a nucleus the size the next stop down gives it', () =
   assert.equal(specks, arcs.length - 1, 'something in the cell is drawn as large as the nucleus');
 });
 
-test('the tangle holds three spools, each the size the next stop down gives it', () => {
+test('the tangle packs its spools, each the size the next stop down gives it', () => {
   const { ellipses, strokes } = run('chromatin');
-  assert.equal(ellipses.length, 3, 'the tangle should string three spools across its frame');
+  // Six or seven: a thirty-nanometre frame is 2.7 spools across, so 2.7² of them fill it. Three strung
+  // in a line were the right size but left the card empty above and below and ran off both sides.
+  assert.ok(ellipses.length >= 6 && ellipses.length <= 7,
+    `the tangle draws ${ellipses.length} spools, where six or seven fill the frame`);
   const spool = ellipses[0].rx * 2;
   assert.ok(ellipses.every(e => e.rx === ellipses[0].rx), 'the spools are not all one size');
   // The frame is the thirty nanometres the stop names, a hundred units across.
@@ -97,6 +100,14 @@ test('the tangle holds three spools, each the size the next stop down gives it',
     + ` make it ${(want * 100).toFixed(0)}%`);
   // Fewer than three spools fit across the frame at the real size, which is the point of the redraw.
   assert.ok(100 / spool < 3 && 100 / spool > 2, `${(100 / spool).toFixed(1)} spools fit across the frame`);
+  // Packed in two directions, not strung in one: the crowd reaches nearly as far down the frame as it
+  // does across it, and every spool is centred inside the frame rather than hanging off the edge.
+  const spread = v => Math.max(...v) - Math.min(...v);
+  const across = spread(ellipses.map(e => e.x)), down = spread(ellipses.map(e => e.y));
+  assert.ok(down > across * 0.7,
+    `the spools spread ${across.toFixed(0)} units across the frame and only ${down.toFixed(0)} down it`);
+  assert.ok(ellipses.every(e => Math.abs(e.x) < 50 && Math.abs(e.y) < 50),
+    'a spool is centred outside the thirty-nanometre frame');
   // The DNA running between them is the helix, two nanometres across.
   const strand = strokes.at(-1).width;
   const wantStrand = 100 * sizeOf('helix') / sizeOf('chromatin');
