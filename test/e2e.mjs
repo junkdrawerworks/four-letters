@@ -2230,12 +2230,45 @@ await page.waitForSelector('#read-c');
   assert.equal(await page.$$eval('.dots .dot[aria-pressed="true"]', els => els.length), 0,
     'a dot from the last run is still marked');
 
-  // And the line stays under the chapter rail while four thousand dots scroll past it.
+  // The line sits above the strip, and at the top of the slider's range a named ancestor is two lines on
+  // a phone where the hint is one. If it grew on the first tap the whole wall of dots would drop a row,
+  // out from under the finger that had just tapped one, so it keeps two lines' worth either way.
   await page.evaluate(() => {
     const r = document.getElementById('back');
     r.value = '12';
     r.dispatchEvent(new Event('input', { bubbles: true }));
+    document.scrollingElement.scrollTop = 0;
   });
+  const stripTop = () => page.evaluate(() => Math.round(
+    document.getElementById('dots').getBoundingClientRect().top + document.scrollingElement.scrollTop));
+  const beforeTap = await stripTop();
+  assert.match(await page.textContent('#dotsay'), /^Tap any dot/, 'the readout is not on its hint');
+  // The last ancestor that was handed something: "nothing" is a short line, and so is a low number, and
+  // neither would wrap. The longest reading on this strip is a four-figure ancestor with a share.
+  const gave = await page.$$eval('.dots .dot',
+    els => els.reduce((last, e, i) => (e.classList.contains('off') ? last : i), -1));
+  assert.ok(gave > 999, `the deepest ancestor handed anything in this run is number ${gave + 1}`);
+  await page.click(`.dot[data-d="${gave}"]`);
+  const deep = await page.textContent('#dotsay');
+  assert.match(deep, new RegExp(`^Ancestor ${(gave + 1).toLocaleString('en-GB')} of 4,096: \\d`),
+    `the readout reads "${deep}"`);
+  // Measured, not assumed: this only means something while the reading really is too wide for the line.
+  assert.ok(await page.evaluate(() => {
+    const s = document.getElementById('dotsay');
+    const probe = document.createElement('span');
+    probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap';
+    probe.style.font = getComputedStyle(s).font;
+    probe.textContent = s.textContent;
+    s.appendChild(probe);
+    const over = probe.getBoundingClientRect().width > s.clientWidth;
+    probe.remove();
+    return over;
+  }), 'the reading fits on one line here, so this check proves nothing');
+  const afterTap = await stripTop();
+  assert.equal(afterTap, beforeTap,
+    `tapping a dot moved the strip ${afterTap - beforeTap}px, out from under the finger that tapped it`);
+
+  // And the line stays under the chapter rail while four thousand dots scroll past it.
   const where = await page.evaluate(() => {
     const strip = document.getElementById('dots');
     const box = strip.getBoundingClientRect();

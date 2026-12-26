@@ -832,7 +832,15 @@ button, select, input {
   position: sticky; top: 54px; z-index: 1;
   margin: 10px 0 6px; padding: 4px 0;
   background: var(--card);
-  font-size: 13.5px; color: var(--ink-2);
+  font-size: 13.5px; line-height: 1.55; color: var(--ink-2);
+}
+/* Two lines' worth of room whatever it holds. The strip begins directly under this line, and on a phone
+   the hint is one line where a named ancestor is two — the longest reading is 365px wide and the card is
+   328px across at 390px. A line that grew on the first tap would drop the whole wall of dots a row, out
+   from under the finger that had just tapped one. Wider than this the longest reading fits on one line
+   and there is nothing to keep. */
+@media (max-width: 460px) {
+  .dotsay { min-height: calc(2 * 1.55em + 8px); }
 }
 
 .lines { display: grid; gap: var(--gap); grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); }
