@@ -144,6 +144,14 @@ export function mount(root) {
       <label class="slider"><span>Generations back</span>
         <input type="range" id="back" min="2" max="12" step="1" value="${back}">
         <output id="back-out"></output></label>
+      <!-- Which ancestors reach you is thrown, not settled: the same setting gives a different answer every
+           time. The only way to see that was to nudge the slider off its setting and back, which is a
+           control meant for something else, so this is the same roll without the detour. It sits with the
+           slider rather than under the strip of dots, because the strip is two screens tall at the top of
+           the slider's range and a button below it would be off the bottom of the screen. -->
+      <div class="runrow run-again">
+        <button class="btn" type="button" id="again-c">Run it again</button>
+      </div>
       <!-- The sentence comes before the dots, not after them. One dot per ancestor is 4,096 of them at the
            top of the slider's own range: on a phone that strip is 1,821px tall, so the figure the slider
            produces sat 1,839px — two and a bit screens — below the slider that produced it, and drifted
@@ -309,8 +317,10 @@ export function mount(root) {
       (${Math.round((tree.silent / n) * 100)}%). An even split would be
       ${(100 / n).toFixed(dp)}% each; the largest share here is
       <strong>${(tree.biggest * 100).toFixed(dp)}%</strong>. ${back < 6
-        ? 'This close in there are still too few of them to lose one.'
-        : 'Every one of them is your ancestor. Only some of them are your genetic ancestors.'}`;
+        ? `This close in there are still too few of them to lose one: run it again and the shares move,
+           but nobody drops out.`
+        : `Every one of them is your ancestor. Only some of them are your genetic ancestors. Which
+           ones is thrown rather than settled: run it again at this setting and the count changes.`}`;
   }
 
   // The Shared cM Project publishes two columns and this table used to print one of them. `exp` is what the
@@ -398,6 +408,9 @@ export function mount(root) {
     tree = ancestry(back, rand);
     renderC();
   });
+  // The same roll again at the same setting. It leaves the slider alone: this is the one control on the
+  // card that changes nothing but the dice.
+  $('again-c').addEventListener('click', () => { tree = ancestry(back, rand); renderC(); });
 
   renderA();
   renderB();

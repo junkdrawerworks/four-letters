@@ -742,6 +742,9 @@ button, select, input {
    `.controls`, and a `.controls { display: flex }` here reached it and shrank its zoom to the slider's
    own intrinsic width. Class names in this file are shared by all nine chapters: keep them chapter-local. */
 .runrow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+/* The one run button that sits with its control instead of under its picture: the slider already carries
+   14px below it, and the button's own 12px on top of that read as a gap between two unrelated things. */
+.runrow.run-again { margin-top: -6px; }
 .seg { display: inline-flex; gap: 6px; }
 
 .read { margin: 12px 0 0; max-width: 68ch; color: var(--ink-2); font-size: 15px; line-height: 1.6; }

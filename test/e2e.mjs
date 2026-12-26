@@ -1851,6 +1851,41 @@ await page.waitForSelector('#read-c');
   assert.deepEqual(titles.filter(t => /your DNA/.test(t)), [], 'a dot still claims a share of the reader');
 }
 
+// That variation is the card's whole lesson, and the only way to see it twice was to nudge the slider off
+// its setting and back — a control meant for something else. There is a button for the roll itself now. It
+// must leave the setting, and the number of ancestors, exactly where they are and change nothing but the
+// dice: if it moved the slider it would be the same detour with a new label.
+{
+  await page.evaluate(() => {
+    const r = document.getElementById('back');
+    r.value = '7';
+    r.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  const reading = () => page.evaluate(() => ({
+    back: document.getElementById('back').value,
+    out: document.getElementById('back-out').textContent.trim(),
+    dots: document.querySelectorAll('.dots .dot').length,
+    said: document.getElementById('read-c').textContent.replace(/\s+/g, ' ').trim(),
+  }));
+  const seen = [await reading()];
+  for (let i = 0; i < 12; i++) {
+    await page.click('#again-c');
+    seen.push(await reading());
+  }
+  for (const r of seen) {
+    assert.equal(r.back, '7', `"Run it again" moved the generations slider to ${r.back}`);
+    assert.equal(r.out, '7', `the slider's own readout says ${r.out}`);
+    assert.equal(r.dots, 128, `7 generations back is 128 ancestors, and the strip drew ${r.dots}`);
+    assert.match(r.said, /^7 generations back you have 128 ancestors\./, `the sentence reads "${r.said.slice(0, 60)}"`);
+    assert.match(r.said, /run it again at this setting and the count changes/,
+      'nothing on the card says the figures move between runs');
+  }
+  // Thirteen rolls of 128 ancestors that all came out identical would mean the button re-rendered the same
+  // tree rather than running another meiosis.
+  assert.ok(new Set(seen.map(r => r.said)).size > 1,
+    '"Run it again" gave the same run thirteen times: it is redrawing, not re-running');
+}
+
 // And the sentence has to be where the slider that produces it is. One dot per ancestor is 4,096 of them at
 // the top of the slider's own range, which on a phone is a strip 1,821px tall: with the sentence under the
 // strip it sat 1,839px — two and a bit screens — below the control, and walked further off with every
