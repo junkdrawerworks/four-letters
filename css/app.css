@@ -665,15 +665,23 @@ button, select, input {
 .kind-nonsense, .kind-frameshift, .kind-start-lost, .kind-stop-lost { color: var(--T); }
 
 .chain { display: flex; flex-wrap: wrap; gap: 3px; margin: 16px 0 0; }
+/* Each bead is a button: which amino acid it stands for used to be in a hover tooltip and nowhere else, so
+   on a phone the chain was twenty bare capitals. The outline marks the one the line below is naming. */
 .bead {
   width: 28px;
   height: 28px;
+  padding: 0;
+  border: 0;
+  appearance: none;
+  cursor: pointer;
   display: grid;
   place-items: center;
   border-radius: 50%;
   font: 600 13px/1 'Plex Mono', ui-monospace, monospace;
 }
-.bead.at { outline: 2px solid var(--ink); outline-offset: 1px; }
+.bead[aria-pressed='true'] { outline: 2px solid var(--ink); outline-offset: 1px; }
+/* Scoped to the card, because `.verdict p` sets every paragraph in it to no margin at all. */
+.verdict .beadsay { margin: 10px 0 0; min-height: 1.4em; font-size: 13.5px; color: var(--ink-2); }
 
 .legend { margin: 12px 0 0; font-size: 13px; color: var(--ink-3); display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
 /* Each swatch and its word are one item, with less space inside the pair than between pairs: as separate

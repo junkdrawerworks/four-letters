@@ -45,6 +45,17 @@ const PRESETS = [
   },
 ];
 
+// The five kinds of bead, named once. The key under the chain and the line that names one bead are drawn
+// from the same list, so the two cannot drift apart.
+const CLASSES = [
+  { key: 'oily', word: 'oily' },
+  { key: 'watery', word: 'water-loving' },
+  { key: 'negative', word: 'negative' },
+  { key: 'positive', word: 'positive' },
+  { key: 'stop', word: 'stop' },
+];
+const WORD = Object.fromEntries(CLASSES.map(c => [c.key, c.word]));
+
 // The twentieth letter: the one the sickle-cell change lands on, so the chapter opens with the editor
 // already on it and "Put the gene back" returns there.
 const OPENS_AT = 19;
@@ -67,6 +78,26 @@ export function mount(root) {
   // saying "These are the first twenty codons". Every later path — a tap, a preset, Take it out, Put one
   // in, Put the gene back — still brings the letter that changed into the window.
   let opened = false;
+  // The chain under the verdict carried which amino acid each bead stands for in a hover tooltip and
+  // nowhere else: on a phone it is twenty bare capitals. Every bead is a button now, with its full name in
+  // a line under the chain. The outline that used to sit on the position a change landed on is the
+  // selection: it starts there and follows a tap, and the verdict above still names that position in words.
+  let chain = [];
+  let pick = null;                        // the bead the readout is holding on to, or null
+  let shownBead = null;                   // what the readout is showing: picked, or whatever is hovered
+
+  const BEAD_HINT = 'Tap any bead to name it.';
+  const beadSay = i => {
+    const info = AMINO[chain[i]];
+    if (!info) return `Position ${i + 1}: nothing the code names.`;
+    return info.class === 'stop'
+      ? `Position ${i + 1}: a stop, the end of the message.`
+      : `Position ${i + 1}: ${info.name}, ${WORD[info.class]}.`;
+  };
+  const sayBead = () => {
+    const el = root.querySelector('#beadsay');
+    if (el) el.textContent = shownBead === null ? BEAD_HINT : beadSay(shownBead);
+  };
 
   root.innerHTML = `
     <h2>Reading it</h2>
@@ -242,9 +273,17 @@ export function mount(root) {
       'stop-lost': `The stop is gone, so the ribosome carries on into whatever comes next.`,
     }[kind] ?? '';
 
+    // The chain the readout is about, and where the marker starts: on the position this change landed on,
+    // when there is one to land on. Every redraw of the card is a new protein, so both are set here.
+    chain = after;
+    pick = at != null && at >= 0 && at < after.length ? at : null;
+    shownBead = pick;
+
     const beads = after.map((aa, i) => {
       const info = AMINO[aa] ?? { short: '?', class: 'unknown', name: '' };
-      return `<span class="bead c-${info.class}${i === at ? ' at' : ''}" title="${info.name}">${aa}</span>`;
+      return `<button class="bead c-${info.class}" type="button" data-p="${i}"
+                      aria-pressed="${i === pick}" title="${info.name}"
+                      aria-label="${beadSay(i)}">${aa}</button>`;
     }).join('');
 
     // No chain and no colour key when there is no protein to colour.
@@ -252,16 +291,39 @@ export function mount(root) {
       <h3 class="kind kind-${kind}">${head}</h3>
       <p>${noteOverride ?? body}</p>
       ${after.length === 0 ? '' : `
-        <div class="chain" aria-label="The protein the cell would build">${beads}</div>
+        <div class="chain" role="group" aria-label="The protein the cell would build">${beads}</div>
+        <p class="beadsay" id="beadsay">${pick === null ? BEAD_HINT : beadSay(pick)}</p>
         <p class="legend">
-          <span><b class="key c-oily"></b>oily</span>
-          <span><b class="key c-watery"></b>water-loving</span>
-          <span><b class="key c-negative"></b>negative</span>
-          <span><b class="key c-positive"></b>positive</span>
-          <span><b class="key c-stop"></b>stop</span>
+          ${CLASSES.map(c => `<span><b class="key c-${c.key}"></b>${c.word}</span>`).join('')}
         </p>`}
     `;
   }
+
+  // The card's markup is replaced on every change; the card itself is not, so one listener each covers
+  // every chain it will ever hold. A bead fills the readout on hover, on focus and on tap, and the tooltip
+  // stays where it was: it costs nothing on a mouse, it was simply the only route to the name.
+  const overBead = e => {
+    const b = e.target.closest('.bead');
+    if (!b) return;
+    shownBead = Number(b.dataset.p);
+    sayBead();
+  };
+  const offBead = () => { shownBead = pick; sayBead(); };
+  verdictEl.addEventListener('pointerover', overBead);
+  verdictEl.addEventListener('focusin', overBead);
+  verdictEl.addEventListener('pointerout', offBead);
+  verdictEl.addEventListener('focusout', offBead);
+  verdictEl.addEventListener('click', e => {
+    const b = e.target.closest('.bead');
+    if (!b) return;
+    const i = Number(b.dataset.p);
+    pick = pick === i ? null : i;        // a second press on the same bead lets it go again
+    shownBead = pick === null ? i : pick;
+    for (const o of verdictEl.querySelectorAll('.bead')) {
+      o.setAttribute('aria-pressed', String(Number(o.dataset.p) === pick));
+    }
+    sayBead();
+  });
 
   stripEl.addEventListener('click', e => {
     const b = e.target.closest('.base');

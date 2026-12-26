@@ -216,6 +216,60 @@ await page.evaluate(() => { for (let i = 0; i < 60; i++) document.querySelector(
 await page.click('#reset');
 assert.equal(await protein(), 'MVHLTPEEKSAVTALWGKVN', 'Put the gene back did not put the gene back');
 
+// The chain under the verdict was twenty bare capitals with the amino acid each one stands for in a hover
+// tooltip and nowhere else, which on a phone is no readout at all. Every bead is a button now, with its
+// full name in a line under the chain, and the outline that marks the position a change landed on is the
+// selection: it starts there and follows a tap.
+{
+  const bead = i => `#verdict .bead[data-p="${i}"]`;
+  const kinds = await page.$$eval('#verdict .bead', els => els.map(e => e.tagName));
+  assert.equal(kinds.length, 20, `the chain drew ${kinds.length} beads`);
+  assert.deepEqual([...new Set(kinds)], ['BUTTON'], 'the chain is still not made of controls');
+  // Nothing has changed, so nothing is marked and the line says how to use it.
+  assert.equal(await page.$$eval('#verdict .bead[aria-pressed="true"]', els => els.length), 0,
+    'an untouched gene marks a bead');
+  assert.equal(await page.textContent('#beadsay'), 'Tap any bead to name it.');
+
+  // Tapping names it, and the name is the amino acid rather than the letter already on the bead.
+  await page.click(bead(0));
+  assert.equal(await page.textContent('#beadsay'), 'Position 1: methionine, oily.',
+    'tapping the first bead does not name it');
+  assert.equal(await page.getAttribute(bead(0), 'aria-pressed'), 'true', 'the tapped bead is not marked');
+  assert.equal(await page.getAttribute(bead(0), 'aria-label'), 'Position 1: methionine, oily.',
+    'the bead has no name of its own for a reader being read to');
+  await page.hover(bead(2));
+  assert.equal(await page.textContent('#beadsay'), 'Position 3: histidine, positive.',
+    'hovering a bead does not fill the line');
+  await page.hover('#verdict h3');
+  assert.equal(await page.textContent('#beadsay'), 'Position 1: methionine, oily.',
+    'the name left with the pointer');
+  await page.click(bead(0));
+  await page.hover('#verdict h3');
+  assert.equal(await page.textContent('#beadsay'), 'Tap any bead to name it.',
+    'a picked bead cannot be let go');
+  assert.equal(await page.getAttribute(bead(0), 'aria-pressed'), 'false', 'the mark stayed on it');
+
+  // The tooltip is still there for whoever has a mouse: it was kept, it just stopped being the only route.
+  assert.equal(await page.getAttribute(bead(0), 'title'), 'methionine');
+
+  // A change marks the position it landed on and names it, without being asked.
+  await page.click('[data-id="sickle"]');
+  assert.deepEqual(await page.$$eval('#verdict .bead[aria-pressed="true"]',
+    els => els.map(e => e.dataset.p)), ['6'], 'the sickle-cell change does not mark the bead it changed');
+  assert.equal(await page.textContent('#beadsay'), 'Position 7: valine, oily.',
+    'the chain does not say what the seventh bead became');
+
+  // A stop bead is named as what it is rather than as "stop, stop".
+  await page.click('[data-id="nonsense"]');
+  assert.equal(await page.textContent('#beadsay'), 'Position 7: a stop, the end of the message.',
+    'an early stop is not named as the end of the message');
+
+  // The key under the chain and the line that names a bead come from the same list of five.
+  await page.click('#reset');
+  assert.deepEqual(await page.$$eval('#verdict .legend span', els => els.map(e => e.textContent.trim())),
+    ['oily', 'water-loving', 'negative', 'positive', 'stop'], 'the key is not the five kinds of bead');
+}
+
 // Every chapter opens, none of them leaves an error behind, and none of them runs off the side of a phone —
 // at the narrowest width phones come in as well as a common one.
 for (const width of [390, 320]) {
