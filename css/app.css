@@ -1129,13 +1129,13 @@ table.rel td { font-family: 'Plex Mono', ui-monospace, monospace; font-variant-n
 /* The small print on these cards, measured. Every line here is under 24px, so WCAG 2.2 SC 1.4.3
    Contrast (Minimum), level AA — the W3C Recommendation of 12 December 2024 — asks 4.5:1 of all of it,
    and the wash a pick lays under it left no room at all. --ink-3 measures 4.53:1 in dark on a plain card
-   and 3.87:1 on a washed one; --match, which the “Searchable” word was drawn in, measures 4.11:1 in
-   light whether the card is washed or not. So the two grey lines go one ink darker wherever they sit on
-   a washed card — the picked database here and the chosen filter further down, which carries the same
-   wash — and the two verdict words get inks of their own. The wash and the heavier border that mark a
-   pick do not change, and nothing on an unpicked card moves but the verdict word itself, which was under
-   the bar there too. test/contrast.test.mjs measures all five of them, light and dark, washed and
-   plain. */
+   and 3.87:1 on a washed one; --match, which the “Searchable” word was drawn in, was under the bar in
+   light either way — 4.11:1 on a plain card and 3.64:1 on a washed one. So the two grey lines go one ink
+   darker wherever they sit on a washed card — the picked database here and the chosen filter further
+   down, which carries the same wash — and the two verdict words get inks of their own. The wash and the
+   heavier border that mark a pick do not change, and nothing on an unpicked card moves but the verdict
+   word itself, which was under the bar there too. test/contrast.test.mjs measures all five: the three
+   grey lines on the wash, and the two verdict words on a washed card and a plain one, both themes. */
 .db[aria-pressed='true'] .dbsize,
 .db[aria-pressed='true'] .dbsaid,
 .filt[aria-pressed='true'] .fs { color: var(--ink-2); }
