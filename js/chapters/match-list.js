@@ -367,12 +367,22 @@ function body() {
           only if its holder has opted in to matching <em>and</em> opted in to investigative genetic
           genealogy matching — two separate switches — and its help centre calls taking part “entirely
           voluntary”.</p>
+        <p class="read">It has not always run that way, and the history is why a default is worth a
+          paragraph of its own. In 2019 FamilyTreeDNA’s setting pointed the other way: customers were
+          given the option to opt <em>out</em>, which is to say it was already on for them. That April the
+          company’s president said that “99% of our customers have chosen to remain in our database after
+          being given the option to opt-out of law enforcement (LE) matching”, and read it as public
+          support for the method. About one customer in a hundred had gone and moved the switch. It is a
+          2019 figure about a 2019 arrangement and not a count of anybody’s setting since — but it is the
+          plainest thing on this page about what a default does. Almost nobody moves it, whichever way it
+          is set.</p>
         <p class="read">The August 2025 change is the one that stung. Ancestry was never a matching
           database for police, but it is where the <em>records</em> are — the censuses, the newspapers, the
           grave listings — and building a family tree is what this method mostly is. A Toronto cold-case
           detective put it plainly: every public library can buy that data, and every person in the world
           has access to it except police officers.</p>
-        ${cite('ancestry-le', 'gedmatch-privacy', 'ftdna-privacy', 'ftdna-iggm', 'thednageek-2026')}`
+        ${cite('ancestry-le', 'gedmatch-privacy', 'ftdna-privacy', 'ftdna-iggm', 'ftdna-2019-optout',
+               'thednageek-2026')}`
     : `<p class="read small">Pick all ${all} to see what each one allowed.</p>`}`;
   }
 

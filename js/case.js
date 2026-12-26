@@ -42,7 +42,10 @@ export const DATABASES = [
     // Matching" and "opted in to Investigative Genetic Genealogy Matching", and the help centre calls
     // participation "entirely voluntary" and describes opting in as switching a toggle on. So the note
     // states the rule the company states, and the step's prose states it again where a source line can
-    // sit under it, which a note rendered inside a button cannot have.
+    // sit under it, which a note rendered inside a button cannot have. The 2019 arrangement, and the
+    // company president's own figure for how few people moved the switch then, live in that prose for the
+    // same reason: "in spring 2020 about 3% of users had" was cut from this note because nothing published
+    // says it, and the figure that replaces it is from April 2019 and needs its press release under it.
     note: `Opt-in, and two switches deep: a profile reaches a law-enforcement account only if its holder
            turned matching on and then turned investigative genetic genealogy matching on as well.`,
   },

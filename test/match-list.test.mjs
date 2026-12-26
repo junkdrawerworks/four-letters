@@ -292,3 +292,29 @@ test('chapters 6 and 9 state one law-enforcement setting per database', async ()
     }
   }
 });
+
+test('the figure cut out of a database note is back, dated, and under a source line', async () => {
+  // The note on FamilyTreeDNA used to end "in spring 2020 about 3% of users had" turned police matching
+  // off, and nothing published says that, so it was cut and the point was left without a number. The
+  // figure that replaces it is the company president's own, from April 2019: 99 per cent of customers
+  // stayed in after being given the option to opt out. It cannot go back in the note - a note renders
+  // inside a button, where no source line can follow it - so it sits in the step's prose instead, and it
+  // has to say which year it belongs to, because the arrangement it describes is not today's.
+  const chapter = await readFile(new URL('../js/chapters/match-list.js', import.meta.url), 'utf8');
+  const step = chapter.slice(chapter.indexOf("if (s.id === 'upload')"));
+  const upload = step.slice(0, step.indexOf("if (s.id === 'matches')"));
+  const at = upload.indexOf('99%');
+  assert.ok(at > 0, 'the 2019 opt-out figure is not in the step');
+  const opens = upload.lastIndexOf('<p class="read">', at);
+  const said = upload.slice(opens, upload.indexOf('</p>', at));
+  assert.ok(opens > 0 && said.length > 80, 'the figure is not in a paragraph of the step\'s prose');
+  assert.ok(said.indexOf('2019') >= 0 && said.indexOf('2019') < said.indexOf('99%'),
+    'the paragraph has to name the year before it gives the figure');
+  assert.doesNotMatch(said, /\b(now|today|currently|presently)\b/i,
+    'and must not read as a count of whose setting is which at the moment');
+  assert.ok(upload.includes("'ftdna-2019-optout'"),
+    'the step states the figure without the press release it comes from');
+  for (const d of DATABASES) {
+    assert.ok(!d.note.includes('99'), `${d.name}'s note carries the figure again, where no source can follow it`);
+  }
+});
